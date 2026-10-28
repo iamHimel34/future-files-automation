@@ -3,81 +3,81 @@ name: Future Files pipeline
 on:
   workflow_dispatch:
     inputs:
-      publish_existing:
-        description: 'Publish the two confirmed private test videos instead of uploading new videos'
-        required: false
+      publish_new_public:
+        description: 'Upload new videos as public instead of private'
+        required: true
+        type: choice
+        options:
+          - 'false'
+          - 'true'
         default: 'false'
   schedule:
     - cron: '0 14 * * *'
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: future-files-production
+  cancel-in-progress: false
 
 jobs:
   pipeline:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       DRY_RUN: false
       LLM_PROVIDER: none
       CONTENT_MODE: free-local
       VIDEO_PROVIDER: mock
       UPLOAD_TO_YOUTUBE: true
-      YOUTUBE_PRIVACY_STATUS: public
+      YOUTUBE_PRIVACY_STATUS: private
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      TTS_VOICE: en-US-GuyNeural
+      TTS_RATE: +10%
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Install free renderer dependency
-        run: python -m pip install --disable-pip-version-check -r requirements-free.txt
-
-      - name: Install FFmpeg
-        run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
-
-      - name: Run safe pipeline
+      - name: Install free renderer dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-free.txt edge-tts
+      - name: Install FFmpeg and offline narration fallback
+        run: sudo apt-get update -y && sudo apt-get install -y ffmpeg espeak-ng
+      - name: Run pipeline manifest
         run: python src/pipeline.py
-
       - name: Build original episode script and storyboard
         run: python src/story_engine.py
-
-      - name: Collect free licensed visual sources
+      - name: Collect licensed visual sources
         run: python src/free_assets.py
         continue-on-error: true
-
-      - name: Render free local video
+      - name: Generate narration and original audio mix
+        run: python src/audio_pipeline.py
+      - name: Render vertical Short with narration and music
         run: python src/free_video.py
-
-      - name: Render free landscape full episode
+      - name: Render landscape episode with narration and music
         run: python src/free_long_video.py
-
-      - name: Create dark-aesthetic channel assets
+      - name: Create channel branding assets
         run: python src/brand_assets.py
-
-      - name: Install YouTube client (only for private upload)
-        if: env.UPLOAD_TO_YOUTUBE == 'true'
+      - name: Install YouTube client
         run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
-
-      - name: Upload public Short and full episode
-        if: env.UPLOAD_TO_YOUTUBE == 'true' && github.event.inputs.publish_existing != 'true'
+      - name: Upload new Short and landscape episode
         run: python src/upload_youtube.py
-
-      - name: Publish the confirmed existing test videos
-        if: github.event.inputs.publish_existing == 'true'
-        run: python src/publish_existing.py
-
-      - name: Upload run manifest
+      - name: Upload rendered files and attribution as workflow artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: future-files-run-manifest
+          name: future-files-production
+          if-no-files-found: warn
+          retention-days: 14
           path: |
             artifacts/*.json
             artifacts/*.mp4
             artifacts/*.jpg
+            artifacts/*.mp3
+            artifacts/narration/**
             artifacts/source_media/**
