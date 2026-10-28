@@ -14,13 +14,7 @@ jobs:
     env:
       DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
       LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'openai' }}
-      VIDEO_PROVIDER: ${{ vars.VIDEO_PROVIDER || 'runway' }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
-      RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
-      RUNWAY_MODEL: ${{ vars.RUNWAY_MODEL || 'gen4_turbo' }}
-      RUNWAY_RATIO: ${{ vars.RUNWAY_RATIO || '720:1280' }}
-      RUNWAY_DURATION: ${{ vars.RUNWAY_DURATION || '5' }}
+      VIDEO_PROVIDER: free-local
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -33,15 +27,15 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install free renderer dependency
+        run: python -m pip install --disable-pip-version-check -r requirements-free.txt
+
       - name: Validate configured secrets without exposing values
         shell: bash
         run: |
           set -euo pipefail
           missing=0
           names=(OPENAI_API_KEY YOUTUBE_CLIENT_ID YOUTUBE_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN)
-          if [[ "${DRY_RUN,,}" != "true" ]]; then
-            names+=(RUNWAYML_API_SECRET)
-          fi
           for name in "${names[@]}"; do
             if [[ -z "${!name:-}" ]]; then
               echo "Missing required secret: $name"
@@ -56,8 +50,13 @@ jobs:
       - name: Run safe pipeline
         run: python src/pipeline.py
 
+      - name: Render free local video
+        run: python src/free_video.py
+
       - name: Upload run manifest
         uses: actions/upload-artifact@v4
         with:
           name: future-files-run-manifest
-          path: artifacts/*.json
+          path: |
+            artifacts/*.json
+            artifacts/*.mp4

@@ -2,7 +2,11 @@
 
 A GitHub Actions workflow for producing original AI-assisted YouTube Shorts and long-form videos for the **Future Files** channel.
 
-> **Safety default:** the pipeline runs in dry-run mode until `DRY_RUN=false` is explicitly configured. It never commits secrets, uses fake views, or downloads/reuploads copyrighted clips.
+> **Safety default:** the pipeline runs in free local-render mode. It never calls Runway or OpenAI, commits secrets, uses fake views, or downloads/reuploads copyrighted clips.
+
+## Free mode
+
+The zero-cost mode creates an original topic card video with animated gradients, captions, and FFmpeg. It is a free prototype and not a substitute for a full AI-generated cinematic video. Runway and OpenAI remain disabled so the workflow cannot spend credits.
 
 ## Content concept
 
