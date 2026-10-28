@@ -23,7 +23,7 @@ YouTube's current official API references have conflicting statements about priv
 
 ## OAuth limits and thumbnails
 
-The configured upload refresh token uses `youtube.upload`. Newly uploaded videos now receive the generated custom thumbnail where YouTube permits it; the thumbnail API explicitly accepts this scope. <Cite ref="turn951139search0" /> The upload token does not have the broader `youtube` scope needed to update channel branding, and changing code cannot extend the permissions of an existing refresh token.
+The configured upload refresh token uses `youtube.upload`. Newly uploaded videos now receive the generated custom thumbnail where YouTube permits it; the [YouTube thumbnails API](https://developers.google.com/youtube/data/reference/rest/v3/thumbnails/set) explicitly accepts this scope. The upload token does not have the broader `youtube` scope needed to update channel branding, and changing code cannot extend the permissions of an existing refresh token.
 
 To automate the banner, create a separate authorized refresh token with the `youtube` scope, save it as `YOUTUBE_BRANDING_REFRESH_TOKEN`, then run **Actions → Apply Future Files channel branding**. This does not replace the upload token. The avatar still needs to be set in YouTube Studio.
 
