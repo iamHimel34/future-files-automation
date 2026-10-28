@@ -90,11 +90,11 @@ def render(episode_path: Path) -> Path:
         source_image = ARTIFACTS / "source_media" / f"commons-{scene_index + 1:02d}.jpg"
         frame_count = max(1, round(float(scene_seconds[scene_index]) * 2))
         for _ in range(frame_count):
-            frame(scene_index, i, scene["caption"], scene_index + 1, len(data["scenes"]), source_image).save(frame_dir / f"frame-{i:04d}.png")
+            frame(scene_index, i, scene["caption"], scene_index + 1, len(data["scenes"]), source_image).save(frame_dir / f"frame-{i:04d}.jpg", quality=92, optimize=True)
             i += 1
     output = ARTIFACTS / "future-files-long.mp4"
     audio = ARTIFACTS / "future-files-long-mix.mp3"
-    command = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i", str(frame_dir / "frame-%04d.png")]
+    command = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i", str(frame_dir / "frame-%04d.jpg")]
     if audio.exists():
         command += ["-i", str(audio), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "160k", "-shortest"]
     command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", "-preset", "veryfast", str(output)]
