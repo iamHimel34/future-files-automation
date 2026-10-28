@@ -18,6 +18,7 @@ class Scene:
     visual_prompt: str
     caption: str
     narration: str
+    short_narration: str = ""
     seconds: int = 6
 
 
@@ -28,6 +29,7 @@ class Episode:
     tags: list[str]
     hook: str
     scenes: list[Scene]
+    generation_mode: str = "template"
 
 
 def category_for(topic: str) -> str:
@@ -147,10 +149,12 @@ def save_episode(topic: str, out: Path) -> Episode:
                     visual_prompt=row["visual_prompt"].strip(),
                     caption=row["caption"].strip(),
                     narration=row["narration"].strip(),
+                    short_narration=row["short_narration"].strip(),
                     seconds=6,
                 )
                 for index, row in enumerate(generated["scenes"], start=1)
             ],
+            generation_mode="openrouter",
         )
     else:
         episode = build_episode(topic)
@@ -160,6 +164,7 @@ def save_episode(topic: str, out: Path) -> Episode:
             "description": episode.description,
             "tags": episode.tags,
             "hook": episode.hook,
+            "generation_mode": episode.generation_mode,
             "scenes": [asdict(scene) for scene in episode.scenes],
         }, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
