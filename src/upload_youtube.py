@@ -5,6 +5,22 @@ import os
 from pathlib import Path
 
 
+def set_custom_thumbnail(youtube, video_id: str) -> None:
+    """Apply the generated thumbnail when YouTube permits it; never lose a successful video upload."""
+    thumbnail = Path("artifacts/future-files-thumbnail.jpg")
+    if not thumbnail.exists():
+        print("Custom thumbnail skipped: artifacts/future-files-thumbnail.jpg not found.")
+        return
+    try:
+        youtube.thumbnails().set(
+            videoId=video_id,
+            media_body=MediaFileUpload(str(thumbnail), mimetype="image/jpeg"),
+        ).execute()
+        print(f"thumbnail_set_for={video_id}")
+    except Exception as exc:
+        print(f"Custom thumbnail not applied for {video_id} ({type(exc).__name__}); video upload remains successful.")
+
+
 def upload_video(video_path: Path, episode_path: Path, long_form: bool = False) -> str:
     if os.getenv("UPLOAD_TO_YOUTUBE", "false").lower() not in {"1", "true", "yes"}:
         raise RuntimeError("Upload disabled. Enable it explicitly in the workflow.")
@@ -55,6 +71,7 @@ def upload_video(video_path: Path, episode_path: Path, long_form: bool = False) 
     video_id = response.get("id")
     if not video_id:
         raise RuntimeError("YouTube upload response did not include a video ID.")
+    set_custom_thumbnail(youtube, video_id)
     return video_id
 
 
