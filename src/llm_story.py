@@ -58,6 +58,13 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             if not all(isinstance(scene.get(key), str) and scene[key].strip()
                        for key in ("visual_prompt", "caption", "narration")):
                 raise ValueError("LLM scene is missing required text")
+            word_count = len(scene["narration"].split())
+            if not 9 <= word_count <= 22:
+                raise ValueError(
+                    f"Scene narration has {word_count} words; expected 9-22 for Short timing"
+                )
+            if len(scene["caption"].split()) > 5:
+                raise ValueError("Scene caption exceeds five words")
             scene["seconds"] = 6
         if not isinstance(episode.get("title"), str) or not episode["title"].strip():
             raise ValueError("LLM response has no title")
