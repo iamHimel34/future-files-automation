@@ -46,9 +46,11 @@ def main() -> int:
         path = ARTIFACTS / audio_name
         require(path.exists() and path.stat().st_size > 1000, f"audio output missing or empty: {audio_name}")
 
+    generation_mode = audio_manifest.get("generation_mode", "template")
+    long_duration_bounds = (450.0, 600.0) if generation_mode == "openrouter" else (65.0, 80.0)
     expected = {
         short_path: (720, 1280, 15.0, 60.0),
-        long_path: (1280, 720, 65.0, 80.0),
+        long_path: (1280, 720, long_duration_bounds[0], long_duration_bounds[1]),
     }
     results = {}
     for path, (width, height, minimum, maximum) in expected.items():
@@ -75,6 +77,7 @@ def main() -> int:
     print(json.dumps({
         "status": "passed",
         "title": episode.get("title"),
+        "generation_mode": generation_mode,
         "narration_files": len(narration),
         "short_expected_seconds": audio_manifest.get("short_duration_seconds"),
         "videos": results,
