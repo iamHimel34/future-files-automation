@@ -1,20 +1,12 @@
-from __future__ import annotations
+"""Deliberately disabled: existing-video publishing needs fresh OAuth consent.
 
-import os
-from googleapiclient.discovery import build
-from google.oauth2.credentials import Credentials
+The previous refresh token returned invalid_scope when requesting the broader
+youtube scope. Do not repeatedly retry with the same token. Re-authorize the
+channel with the required YouTube Data API scope, then implement and verify an
+explicitly selected video-ID update flow. This script never changes visibility.
+"""
 
-VIDEO_IDS = ["DyUXyyjEos8", "b1VYOnF2Sqs"]
-
-creds = Credentials(
-    token=None,
-    refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
-    token_uri="https://oauth2.googleapis.com/token",
-    client_id=os.environ["YOUTUBE_CLIENT_ID"],
-    client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
-    scopes=["https://www.googleapis.com/auth/youtube"],
+raise SystemExit(
+    "Existing-video publishing is disabled. The saved OAuth refresh token lacks "
+    "the required scope. Re-authorize OAuth before implementing this action."
 )
-youtube = build("youtube", "v3", credentials=creds)
-for video_id in VIDEO_IDS:
-    youtube.videos().update(part="status", body={"id": video_id, "status": {"privacyStatus": "public"}}).execute()
-    print(f"published={video_id}")
