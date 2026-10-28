@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: future-files-production
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   pipeline:
