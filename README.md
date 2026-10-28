@@ -26,12 +26,16 @@ Every episode should have a distinct premise, original script, original/cleared 
 - `config/topics.json` — seed topics and content rules
 - `src/pipeline.py` — dry-run orchestration and validation
 - `src/providers.py` — provider interfaces and environment checks
+- `src/brand_assets.py` — dark-aesthetic avatar, banner, and thumbnail generator
+- `config/channel_profile.json` — channel description, keywords, and brand palette
 - `.github/workflows/generate-and-upload.yml` — scheduled/manual workflow
 - `.env.example` — local configuration template
 
 ## Current behavior
 
 The initial version validates configuration, selects a topic, creates a run manifest, and writes it to `artifacts/`. It intentionally stops before generation/upload until the required secrets and provider choices are configured.
+
+The current free mode additionally renders a vertical MP4 and creates a reusable dark-aesthetic thumbnail, avatar, and banner. The generated files are available in the workflow artifact.
 
 ## Local dry run
 

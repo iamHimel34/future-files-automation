@@ -39,6 +39,9 @@ jobs:
       - name: Render free local video
         run: python src/free_video.py
 
+      - name: Create dark-aesthetic channel assets
+        run: python src/brand_assets.py
+
       - name: Upload run manifest
         uses: actions/upload-artifact@v4
         with:
@@ -46,3 +49,4 @@ jobs:
           path: |
             artifacts/*.json
             artifacts/*.mp4
+            artifacts/*.jpg

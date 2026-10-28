@@ -1,0 +1,15 @@
+{
+  "name": "Future Files",
+  "handle_suggestion": "@FutureFilesLab",
+  "tagline": "One impossible question. One cinematic answer.",
+  "description": "Future Files explores strange science, impossible scenarios, and the human stories hidden inside tomorrow. Every episode asks one question: what happens next? Original speculative storytelling, cinematic experiments, and future scenarios every week.",
+  "keywords": ["future science", "what if", "speculative science", "future technology", "AI storytelling", "human survival", "space mystery", "future scenarios"],
+  "category_id": "24",
+  "default_privacy": "private",
+  "brand_palette": {
+    "midnight": "#030714",
+    "electric_blue": "#69D4FF",
+    "violet": "#B793FF",
+    "ice": "#F4F9FF"
+  }
+}
