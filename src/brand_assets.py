@@ -89,7 +89,11 @@ def make_banner(out: Path) -> None:
 
 def main() -> None:
     manifests = sorted(ARTIFACTS.glob("*.json"))
-    topic = json.loads(manifests[-1].read_text())["topic"] if manifests else "What if Earth lost the Moon for 24 hours?"
+    if manifests:
+        latest = json.loads(manifests[-1].read_text())
+        topic = latest.get("title") or latest.get("topic") or "What if Earth lost the Moon for 24 hours?"
+    else:
+        topic = "What if Earth lost the Moon for 24 hours?"
     ARTIFACTS.mkdir(exist_ok=True)
     make_thumbnail(topic, ARTIFACTS / "future-files-thumbnail.jpg")
     make_avatar(ARTIFACTS / "future-files-avatar.jpg")

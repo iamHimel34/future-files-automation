@@ -1,0 +1,40 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+
+def upload_private(video_path: Path, episode_path: Path) -> str:
+    if os.getenv("UPLOAD_TO_YOUTUBE", "false").lower() not in {"1", "true", "yes"}:
+        raise RuntimeError("Upload disabled. Set UPLOAD_TO_YOUTUBE=true only after reviewing the private test workflow.")
+    if os.getenv("YOUTUBE_PRIVACY_STATUS", "private") != "private":
+        raise RuntimeError("Safety guard: automated uploads are restricted to private videos in this version.")
+
+    from googleapiclient.discovery import build
+    from googleapiclient.http import MediaFileUpload
+    from google.oauth2.credentials import Credentials
+
+    creds = Credentials(
+        token=None,
+        refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=os.environ["YOUTUBE_CLIENT_ID"],
+        client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
+        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+    )
+    youtube = build("youtube", "v3", credentials=creds)
+    episode = json.loads(episode_path.read_text())
+    body = {"snippet": {"title": episode["title"][:100], "description": episode["description"], "tags": episode["tags"], "categoryId": "24"}, "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}}
+    request = youtube.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True))
+    response = request.execute()
+    return response["id"]
+
+
+if __name__ == "__main__":
+    artifacts = Path("artifacts")
+    videos = sorted(artifacts.glob("future-files-*.mp4"))
+    episode = artifacts / "episode.json"
+    if not videos or not episode.exists():
+        raise SystemExit("Missing rendered video or episode manifest")
+    print(upload_private(videos[-1], episode))

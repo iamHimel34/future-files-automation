@@ -1,50 +1,75 @@
 # Future Files Automation
 
-A GitHub Actions workflow for producing original AI-assisted YouTube Shorts and long-form videos for the **Future Files** channel.
+A free-first GitHub Actions pipeline for the **Future Files** YouTube channel.
 
-> **Safety default:** the pipeline runs in free local-render mode. It never calls Runway or OpenAI, commits secrets, uses fake views, or downloads/reuploads copyrighted clips.
+> **Default safety:** no paid AI provider is called, no public upload is performed, and `DRY_RUN=true` plus `UPLOAD_TO_YOUTUBE=false` remain the defaults.
 
-## Free mode
+## What the completed pipeline does
 
-The zero-cost mode creates an original topic card video with animated gradients, captions, and FFmpeg. It is a free prototype and not a substitute for a full AI-generated cinematic video. Runway and OpenAI remain disabled so the workflow cannot spend credits.
+Each scheduled run now:
 
-## Content concept
+1. Selects a topic from `config/topics.json`.
+2. Builds an original six-scene episode with a hook, escalation, twist, and call to follow.
+3. Writes a structured storyboard and metadata to `artifacts/episode.json`.
+4. Renders a multi-scene vertical Short with cinematic motion, captions, progress markers, and brand framing.
+5. Creates a dark-aesthetic thumbnail, avatar, and channel banner.
+6. Packages the MP4, thumbnail, branding, storyboard, and metadata as a GitHub Actions artifact.
+7. Optionally uploads the rendered MP4 to YouTube as **private only** when `UPLOAD_TO_YOUTUBE=true`.
 
-**Future Files — one impossible question, one cinematic answer.**
+The free mode uses Pillow, FFmpeg, and a deterministic story engine. It is a genuine working pipeline with no generation bill, but its visuals are procedural rather than model-generated. Provider adapters can be added later without rewriting the workflow.
 
-The pipeline is designed for original speculative-science and future-scenario stories:
+## Repository layout
 
-- What if Earth lost the Moon for 24 hours?
-- The first city built under the ocean
-- What would happen if humans stopped sleeping?
-- A robot discovers the last human signal
-
-Every episode should have a distinct premise, original script, original/cleared visuals, narration, captions, and sound design.
-
-## Project layout
-
-- `config/topics.json` — seed topics and content rules
-- `src/pipeline.py` — dry-run orchestration and validation
-- `src/providers.py` — provider interfaces and environment checks
+- `src/story_engine.py` — original episode structure, scenes, captions, narration, and metadata
+- `src/free_video.py` — multi-scene vertical video renderer
 - `src/brand_assets.py` — dark-aesthetic avatar, banner, and thumbnail generator
-- `config/channel_profile.json` — channel description, keywords, and brand palette
-- `.github/workflows/generate-and-upload.yml` — scheduled/manual workflow
-- `.env.example` — local configuration template
+- `src/upload_youtube.py` — guarded private-only YouTube uploader
+- `src/pipeline.py` — topic selection and run manifest
+- `config/channel_profile.json` — channel identity, description, keywords, and palette
+- `config/topics.json` — topic seeds and content rules
+- `.github/workflows/generate-and-upload.yml` — daily schedule and manual trigger
 
-## Current behavior
+## GitHub Actions settings
 
-The initial version validates configuration, selects a topic, creates a run manifest, and writes it to `artifacts/`. It intentionally stops before generation/upload until the required secrets and provider choices are configured.
+The workflow uses the following safe defaults:
 
-The current free mode additionally renders a vertical MP4 and creates a reusable dark-aesthetic thumbnail, avatar, and banner. The generated files are available in the workflow artifact.
-
-## Local dry run
-
-```bash
-python3 src/pipeline.py --dry-run
+```text
+DRY_RUN=true
+CONTENT_MODE=free-local
+UPLOAD_TO_YOUTUBE=false
+YOUTUBE_PRIVACY_STATUS=private
 ```
 
-## GitHub Actions
+The existing YouTube OAuth secrets are only used if private upload is explicitly enabled. The code refuses to upload a public video.
 
-The workflow is scheduled for one run per day and can also be started manually. It remains safe by default because `DRY_RUN` defaults to `true`.
+To enable private upload after reviewing an artifact, create the repository variable:
 
-Before enabling real generation/upload, add the secrets listed in `.env.example` to the GitHub repository and confirm the provider choices. Do not paste secrets into issues, commits, logs, or chat.
+```text
+UPLOAD_TO_YOUTUBE=true
+```
+
+Do not change `YOUTUBE_PRIVACY_STATUS` from `private`; the uploader has a hard safety guard.
+
+## Secrets
+
+Required only for private YouTube upload:
+
+```text
+YOUTUBE_CLIENT_ID
+YOUTUBE_CLIENT_SECRET
+YOUTUBE_REFRESH_TOKEN
+```
+
+The OpenAI and Runway secrets are not used in the free workflow. You can leave them absent or delete them.
+
+## Local test
+
+```bash
+python3 -m pip install -r requirements-free.txt
+python3 src/pipeline.py --dry-run
+python3 src/story_engine.py
+python3 src/free_video.py
+python3 src/brand_assets.py
+```
+
+The output is written to `artifacts/`. The scheduled workflow installs FFmpeg on its Ubuntu runner and uploads the generated files as an artifact.

@@ -5,29 +5,29 @@ import math
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+from story_engine import build_episode
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
 W, H = 720, 1280
 
 
-def font(size: int):
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+def font(size: int, bold: bool = True):
+    paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
     ]
-    for path in candidates:
+    for path in paths:
         if Path(path).exists():
             return ImageFont.truetype(path, size)
     return ImageFont.load_default()
 
 
-def wrap(draw, text: str, fnt, max_width: int) -> list[str]:
-    words = text.split()
-    lines: list[str] = []
-    current = ""
-    for word in words:
+def wrap(draw, text, fnt, max_width):
+    lines, current = [], ""
+    for word in text.split():
         candidate = f"{current} {word}".strip()
         if draw.textbbox((0, 0), candidate, font=fnt)[2] <= max_width:
             current = candidate
@@ -40,48 +40,59 @@ def wrap(draw, text: str, fnt, max_width: int) -> list[str]:
     return lines
 
 
-def render_manifest(manifest_path: Path) -> Path:
-    manifest = json.loads(manifest_path.read_text())
-    run_id = manifest["run_id"]
-    topic = manifest["topic"]
+def scene_frame(scene_index: int, frame: int, caption: str, scene_number: int, total: int) -> Image.Image:
+    image = Image.new("RGB", (W, H), (2, 6, 20))
+    px = image.load()
+    phase = (scene_index * 0.21) + frame / 30
+    for y in range(H):
+        for x in range(W):
+            wave = math.sin((x / W * 4 + phase) * math.pi) * 0.5 + 0.5
+            glow = int(35 * wave + 20 * (1 - y / H))
+            px[x, y] = (3 + glow // 6, 7 + glow // 4, 24 + glow)
+    draw = ImageDraw.Draw(image, "RGBA")
+    # Abstract cinematic geometry: eclipse, horizon, and drifting particles.
+    cx = int(W * (0.48 + 0.03 * math.sin(phase)))
+    cy = int(H * (0.32 + 0.02 * math.cos(phase)))
+    r = 210 + int(8 * math.sin(phase * 2))
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(4, 9, 26, 235), outline=(100, 204, 255, 160), width=5)
+    draw.arc((cx - r - 20, cy - r - 20, cx + r + 20, cy + r + 20), 205, 350, fill=(193, 112, 255, 220), width=8)
+    for i in range(20):
+        x = (i * 97 + frame * (i % 3 + 1) * 2) % W
+        y = (i * 131 + scene_index * 77) % (H - 300)
+        draw.ellipse((x, y, x + 3, y + 3), fill=(180, 225, 255, 130))
+    draw.rectangle((0, 0, W, H), fill=(0, 0, 0, 48))
+    draw.rectangle((0, 0, 14, H), fill=(105, 214, 255, 255))
+    draw.text((48, 52), "FUTURE FILES", font=font(28), fill=(150, 224, 255, 255))
+    draw.text((W - 98, 58), f"{scene_number:02d}/{total:02d}", font=font(22), fill=(185, 160, 255, 230))
+    lines = wrap(draw, caption.upper(), font(48), W - 110)
+    y = 790
+    for line in lines[:4]:
+        box = draw.textbbox((0, 0), line, font=font(48))
+        draw.text(((W - box[2]) / 2, y), line, font=font(48), fill=(248, 251, 255, 255), stroke_width=2, stroke_fill=(10, 22, 52, 255))
+        y += 62
+    draw.rounded_rectangle((48, H - 145, W - 48, H - 55), radius=18, fill=(8, 17, 43, 225), outline=(104, 211, 255, 120), width=2)
+    draw.text((72, H - 120), "ONE IMPOSSIBLE QUESTION. ONE CINEMATIC ANSWER.", font=font(19), fill=(173, 206, 232, 245))
+    return image
+
+
+def render_episode(episode_path: Path) -> Path:
+    data = json.loads(episode_path.read_text())
+    run_id = episode_path.stem
     frame_dir = ARTIFACTS / f"frames-{run_id}"
     frame_dir.mkdir(parents=True, exist_ok=True)
-    title_font = font(48)
-    small_font = font(26)
-
-    for i in range(10):
-        image = Image.new("RGB", (W, H), (5, 12, 32))
-        pixels = image.load()
-        phase = i / 9
-        for y in range(H):
-            for x in range(W):
-                glow = int(36 * math.sin((x / W + phase) * math.pi))
-                pixels[x, y] = (5 + glow // 4, 12 + glow // 3, 32 + glow)
-        draw = ImageDraw.Draw(image, "RGBA")
-        draw.ellipse((80 + i * 12, 180 - i * 4, 620 + i * 12, 720 - i * 4), fill=(40, 100, 190, 35))
-        draw.ellipse((230 - i * 8, 480 + i * 3, 700 - i * 8, 980 + i * 3), fill=(150, 70, 210, 30))
-        draw.rounded_rectangle((48, 120, W - 48, H - 150), radius=26, outline=(120, 190, 255, 130), width=2)
-        draw.text((72, 190), "FUTURE FILES", font=small_font, fill=(145, 220, 255, 255))
-        lines = wrap(draw, topic, title_font, W - 150)
-        y = 420
-        for line in lines:
-            box = draw.textbbox((0, 0), line, font=title_font)
-            draw.text(((W - (box[2] - box[0])) / 2, y), line, font=title_font, fill=(245, 250, 255, 255))
-            y += 66
-        draw.text((72, H - 235), "One impossible question. One cinematic answer.", font=small_font, fill=(210, 220, 240, 230))
-        draw.text((72, H - 190), "Original concept • Speculative science", font=small_font, fill=(145, 220, 255, 220))
-        image.save(frame_dir / f"frame-{i:02d}.png")
-
+    frame_index = 0
+    for scene_index, scene in enumerate(data["scenes"]):
+        for _ in range(scene["seconds"] * 2):
+            image = scene_frame(scene_index, frame_index, scene["caption"], scene_index + 1, len(data["scenes"]))
+            image.save(frame_dir / f"frame-{frame_index:04d}.png")
+            frame_index += 1
     output = ARTIFACTS / f"future-files-{run_id}.mp4"
-    subprocess.run([
-        "ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i",
-        str(frame_dir / "frame-%02d.png"), "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", str(output)
-    ], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i", str(frame_dir / "frame-%04d.png"), "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", str(output)], check=True)
     return output
 
 
 if __name__ == "__main__":
     manifests = sorted(ARTIFACTS.glob("*.json"))
     if not manifests:
-        raise SystemExit("No run manifest found")
-    print(render_manifest(manifests[-1]))
+        raise SystemExit("No episode manifest found")
+    print(render_episode(manifests[-1]))

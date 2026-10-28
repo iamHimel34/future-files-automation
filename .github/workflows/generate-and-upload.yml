@@ -13,8 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
-      LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'openai' }}
+      CONTENT_MODE: free-local
       VIDEO_PROVIDER: free-local
+      UPLOAD_TO_YOUTUBE: ${{ vars.UPLOAD_TO_YOUTUBE || 'false' }}
+      YOUTUBE_PRIVACY_STATUS: private
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -36,11 +38,22 @@ jobs:
       - name: Run safe pipeline
         run: python src/pipeline.py
 
+      - name: Build original episode script and storyboard
+        run: python src/story_engine.py
+
       - name: Render free local video
         run: python src/free_video.py
 
       - name: Create dark-aesthetic channel assets
         run: python src/brand_assets.py
+
+      - name: Install YouTube client (only for private upload)
+        if: env.UPLOAD_TO_YOUTUBE == 'true'
+        run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
+
+      - name: Upload private YouTube test
+        if: env.UPLOAD_TO_YOUTUBE == 'true'
+        run: python src/upload_youtube.py
 
       - name: Upload run manifest
         uses: actions/upload-artifact@v4
