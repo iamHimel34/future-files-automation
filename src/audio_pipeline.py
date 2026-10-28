@@ -102,7 +102,8 @@ def mix_track(
     output: Path,
 ) -> None:
     command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(ambience)]
-    for path in clips:\n        command.extend(["-i", str(path)])
+    for path in clips:
+        command.extend(["-i", str(path)])
     filters = [f"[0:a]atrim=duration={duration:.3f},volume=0.12[bg]"]
     labels = ["[bg]"]
     for index, start in enumerate(scene_starts):
