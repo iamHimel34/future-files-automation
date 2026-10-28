@@ -4,11 +4,11 @@ A free-first GitHub Actions pipeline for **Future Files**, scheduled daily at 14
 
 ## What the pipeline creates
 
-Each run creates an original six-scene, topic-adaptive speculative story; a vertical Short; a 16:9 landscape video; a thumbnail; an avatar; a channel banner; and a Wikimedia Commons attribution ledger.
+Each run creates a six-scene speculative story, a vertical Short, a 16:9 landscape video, a thumbnail, an avatar, a channel banner, and a Wikimedia Commons attribution ledger.
 
-Narration uses Edge TTS, with offline `espeak-ng` fallback if the remote voice service fails. FFmpeg creates an original procedural ambient audio bed and mixes narration into both MP4s. The renderers add licensed imagery, caption overlays, drifting particles, and slow pan/zoom camera motion. A validation step checks file presence, dimensions, durations, and audio streams before upload.
+Narration uses Edge TTS, with offline `espeak-ng` fallback if the remote voice service fails. FFmpeg creates an original procedural ambient audio bed and mixes narration into both MP4s. The renderers add licensed still imagery, captions, drifting particles, and slow pan/zoom camera motion. A validation step checks file presence, dimensions, durations, and audio streams before upload.
 
-The story engine supports optional LLM-generated scripts through OpenRouter. If `OPENROUTER_API_KEY` is absent or the request fails, the workflow safely falls back to the built-in topic-aware story templates. Scene artwork is motion-designed from licensed still images, not text-to-video AI generation. Video generation by an external AI provider is not enabled.
+With a working OpenRouter key, the pipeline generates separate short and long narration: the Short targets 35-55 seconds, while the landscape episode targets about eight minutes. If `OPENROUTER_API_KEY` is missing or generation fails validation, a reliable built-in template produces the Short and a 72-second landscape companion instead. The visuals are animated still images—not text-to-video AI footage.
 
 ## Upload behavior
 
@@ -21,15 +21,17 @@ On 28 October 2026, the one-time public Short upload request succeeded and retur
 
 YouTube's current official API references have conflicting statements about private-only restrictions on unverified API projects. Therefore an API success response alone is not proof that viewers can access a video publicly.
 
-## OAuth limits
+## OAuth limits and thumbnails
 
-The configured refresh token works with `youtube.upload`. It previously failed with `invalid_scope` when the code requested the broader `youtube` scope, so the pipeline does not try to update existing videos or channel settings. Reauthorizing OAuth can add scopes to a newly issued token; changing the code alone cannot extend an existing refresh token.
+The configured upload refresh token uses `youtube.upload`. Newly uploaded videos now receive the generated custom thumbnail where YouTube permits it; the thumbnail API explicitly accepts this scope. <Cite ref="turn951139search0" /> The upload token does not have the broader `youtube` scope needed to update channel branding, and changing code cannot extend the permissions of an existing refresh token.
+
+To automate the banner, create a separate authorized refresh token with the `youtube` scope, save it as `YOUTUBE_BRANDING_REFRESH_TOKEN`, then run **Actions → Apply Future Files channel branding**. This does not replace the upload token. The avatar still needs to be set in YouTube Studio.
 
 ## Optional LLM story generation
 
 To enable original model-generated scripts, add `OPENROUTER_API_KEY` under **Repository → Settings → Secrets and variables → Actions → Secrets**. The workflow defaults to the OpenRouter `openrouter/free` router. You can override it with an Actions repository variable named `OPENROUTER_MODEL` containing a model identifier supported by your OpenRouter account. If the key is not set, or generation fails, the run uses the built-in free templates instead.
 
-This only generates the episode script and scene prompts; it does not generate AI video footage. The current visuals are composed from still images with motion effects.
+OpenRouter's free models still require an API key and may be rate-limited; if the service fails, the built-in fallback keeps the workflow running. This generates the story text and shot prompts, not AI video footage. The current visuals are Wikimedia Commons still images with motion effects.
 
 ## Required repository secrets
 
