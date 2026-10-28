@@ -12,6 +12,8 @@ def set_custom_thumbnail(youtube, video_id: str) -> None:
         print("Custom thumbnail skipped: artifacts/future-files-thumbnail.jpg not found.")
         return
     try:
+        from googleapiclient.http import MediaFileUpload
+
         youtube.thumbnails().set(
             videoId=video_id,
             media_body=MediaFileUpload(str(thumbnail), mimetype="image/jpeg"),
