@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import subprocess
+import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -85,7 +86,9 @@ def render_episode(episode_path: Path) -> Path:
     data = json.loads(episode_path.read_text())
     run_id = episode_path.stem
     frame_dir = ARTIFACTS / f"frames-{run_id}"
-    if frame_dir.exists():\n        shutil.rmtree(frame_dir)\n    frame_dir.mkdir(parents=True, exist_ok=True)
+    if frame_dir.exists():
+        shutil.rmtree(frame_dir)
+    frame_dir.mkdir(parents=True, exist_ok=True)
     audio_manifest_path = ARTIFACTS / "audio_manifest.json"
     audio_manifest = json.loads(audio_manifest_path.read_text()) if audio_manifest_path.exists() else {}
     scene_seconds = audio_manifest.get("short_scene_seconds", [scene["seconds"] for scene in data["scenes"]])
