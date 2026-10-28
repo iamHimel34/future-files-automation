@@ -76,7 +76,12 @@ def render(episode_path: Path) -> Path:
             frame(sidx, i, scene["caption"], sidx+1, len(data["scenes"]), sources[sidx % len(sources)] if sources else None).save(frame_dir / f"frame-{i:04d}.png")
             i += 1
     output = ARTIFACTS / "future-files-long.mp4"
-    subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate","2","-i",str(frame_dir/"frame-%04d.png"),"-vf","fps=30,format=yuv420p","-c:v","libx264","-movflags","+faststart",str(output)], check=True)
+    audio = ARTIFACTS / "future-files-long-mix.mp3"
+    command = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i", str(frame_dir / "frame-%04d.png")]
+    if audio.exists():
+        command += ["-i", str(audio), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "160k", "-shortest"]
+    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", str(output)]
+    subprocess.run(command, check=True)
     return output
 
 
