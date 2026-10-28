@@ -7,8 +7,6 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-from story_engine import build_episode
-
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
 W, H = 720, 1280
@@ -40,15 +38,23 @@ def wrap(draw, text, fnt, max_width):
     return lines
 
 
-def scene_frame(scene_index: int, frame: int, caption: str, scene_number: int, total: int) -> Image.Image:
+def scene_frame(scene_index: int, frame: int, caption: str, scene_number: int, total: int, source_image: Path | None = None) -> Image.Image:
     image = Image.new("RGB", (W, H), (2, 6, 20))
+    if source_image and source_image.exists():
+        source = Image.open(source_image).convert("RGB")
+        scale = max(W / source.width, H / source.height)
+        source = source.resize((int(source.width * scale), int(source.height * scale)), Image.Resampling.LANCZOS)
+        left = max(0, (source.width - W) // 2)
+        top = max(0, (source.height - H) // 2)
+        image = source.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(0.7))
     px = image.load()
     phase = (scene_index * 0.21) + frame / 30
-    for y in range(H):
-        for x in range(W):
-            wave = math.sin((x / W * 4 + phase) * math.pi) * 0.5 + 0.5
-            glow = int(35 * wave + 20 * (1 - y / H))
-            px[x, y] = (3 + glow // 6, 7 + glow // 4, 24 + glow)
+    if not source_image or not source_image.exists():
+        for y in range(H):
+            for x in range(W):
+                wave = math.sin((x / W * 4 + phase) * math.pi) * 0.5 + 0.5
+                glow = int(35 * wave + 20 * (1 - y / H))
+                px[x, y] = (3 + glow // 6, 7 + glow // 4, 24 + glow)
     draw = ImageDraw.Draw(image, "RGBA")
     # Abstract cinematic geometry: eclipse, horizon, and drifting particles.
     cx = int(W * (0.48 + 0.03 * math.sin(phase)))
@@ -81,9 +87,11 @@ def render_episode(episode_path: Path) -> Path:
     frame_dir = ARTIFACTS / f"frames-{run_id}"
     frame_dir.mkdir(parents=True, exist_ok=True)
     frame_index = 0
+    source_images = sorted((ARTIFACTS / "source_media").glob("*.jpg"))
     for scene_index, scene in enumerate(data["scenes"]):
+        source_image = source_images[scene_index % len(source_images)] if source_images else None
         for _ in range(scene["seconds"] * 2):
-            image = scene_frame(scene_index, frame_index, scene["caption"], scene_index + 1, len(data["scenes"]))
+            image = scene_frame(scene_index, frame_index, scene["caption"], scene_index + 1, len(data["scenes"]), source_image)
             image.save(frame_dir / f"frame-{frame_index:04d}.png")
             frame_index += 1
     output = ARTIFACTS / f"future-files-{run_id}.mp4"

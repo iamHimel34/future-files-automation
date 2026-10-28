@@ -41,6 +41,10 @@ jobs:
       - name: Build original episode script and storyboard
         run: python src/story_engine.py
 
+      - name: Collect free licensed visual sources
+        run: python src/free_assets.py
+        continue-on-error: true
+
       - name: Render free local video
         run: python src/free_video.py
 
@@ -63,3 +67,4 @@ jobs:
             artifacts/*.json
             artifacts/*.mp4
             artifacts/*.jpg
+            artifacts/source_media/**
