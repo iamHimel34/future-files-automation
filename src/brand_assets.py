@@ -88,9 +88,13 @@ def make_banner(out: Path) -> None:
 
 
 def main() -> None:
+    episode_path = ARTIFACTS / "episode.json"
     manifests = sorted(ARTIFACTS.glob("*.json"))
-    if manifests:
-        latest = json.loads(manifests[-1].read_text())
+    if episode_path.exists():
+        episode = json.loads(episode_path.read_text(encoding="utf-8"))
+        topic = episode.get("title") or "What if Earth lost the Moon for 24 hours?"
+    elif manifests:
+        latest = json.loads(manifests[-1].read_text(encoding="utf-8"))
         topic = latest.get("title") or latest.get("topic") or "What if Earth lost the Moon for 24 hours?"
     else:
         topic = "What if Earth lost the Moon for 24 hours?"
