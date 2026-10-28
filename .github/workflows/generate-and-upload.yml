@@ -12,10 +12,11 @@ jobs:
   pipeline:
     runs-on: ubuntu-latest
     env:
-      DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
+      DRY_RUN: false
+      LLM_PROVIDER: none
       CONTENT_MODE: free-local
-      VIDEO_PROVIDER: free-local
-      UPLOAD_TO_YOUTUBE: ${{ vars.UPLOAD_TO_YOUTUBE || 'false' }}
+      VIDEO_PROVIDER: mock
+      UPLOAD_TO_YOUTUBE: true
       YOUTUBE_PRIVACY_STATUS: private
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
