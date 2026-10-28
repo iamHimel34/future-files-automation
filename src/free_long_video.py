@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import subprocess
+import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -68,7 +69,9 @@ def frame(scene_index, frame, caption, scene_number, total, source_image=None):
 def render(episode_path: Path) -> Path:
     data = json.loads(episode_path.read_text())
     frame_dir = ARTIFACTS / "frames-long"
-    if frame_dir.exists():\n        shutil.rmtree(frame_dir)\n    frame_dir.mkdir(parents=True, exist_ok=True)
+    if frame_dir.exists():
+        shutil.rmtree(frame_dir)
+    frame_dir.mkdir(parents=True, exist_ok=True)
     sources = sorted((ARTIFACTS / "source_media").glob("*.jpg"))
     i = 0
     for sidx, scene in enumerate(data["scenes"]):
