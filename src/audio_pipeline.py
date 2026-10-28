@@ -12,8 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
 NARRATION = ARTIFACTS / "narration"
 FPS = 2
-LONG_SCENE_SECONDS = 12
-LONG_DURATION = 72
+FALLBACK_LONG_SCENE_SECONDS = 12
+AI_LONG_SCENE_SECONDS = 80
+FALLBACK_LONG_DURATION = 72
 
 
 def run(command: list[str]) -> None:
@@ -73,10 +74,9 @@ def synthesize(text: str, path: Path) -> str:
     return "espeak-ng"
 
 
-def generate_ambience(path: Path) -> None:
+def generate_ambience(path: Path, duration: float) -> None:
     # An original procedural ambient bed: filtered pink noise and two quiet synth tones.
     # No commercial song, stock track, or third-party recording is used.
-    duration = LONG_DURATION
     run([
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "lavfi", "-i", f"anoisesrc=color=pink:sample_rate=44100:duration={duration}",
@@ -87,7 +87,7 @@ def generate_ambience(path: Path) -> None:
         "[1:a]volume=0.040[a];"
         "[2:a]volume=0.016[b];"
         "[n][a][b]amix=inputs=3:duration=longest:normalize=0,"
-        "afade=t=in:st=0:d=3,afade=t=out:st=69:d=3,"
+        f"afade=t=in:st=0:d=3,afade=t=out:st={max(0.0, duration - 3):.3f}:d=3,"
         "alimiter=limit=0.85[out]",
         "-map", "[out]", "-t", str(duration), "-ar", "44100", "-ac", "2",
         "-codec:a", "libmp3lame", "-b:a", "128k", str(path),
@@ -137,57 +137,100 @@ def main() -> int:
     if len(scenes) != 6:
         raise SystemExit(f"Expected six scenes, found {len(scenes)}.")
 
+    generation_mode = episode.get("generation_mode", "template")
+    ai_long_form = generation_mode == "openrouter"
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     NARRATION.mkdir(parents=True, exist_ok=True)
-    clips: list[Path] = []
-    durations: list[float] = []
-    engines: list[str] = []
-    for index, scene in enumerate(scenes, start=1):
-        clip = NARRATION / f"scene-{index:02d}.mp3"
-        engine = synthesize(str(scene.get("narration", "")), clip)
-        clips.append(clip)
-        durations.append(media_duration(clip))
-        engines.append(engine)
-        print(f"Narration scene {index}/6: {engine}, {durations[-1]:.1f}s")
 
-    # Leave a brief visual breath after each line, and round scene lengths to video frames.
+    short_clips: list[Path] = []
+    short_durations: list[float] = []
+    short_engines: list[str] = []
+    long_clips: list[Path] = []
+    long_durations: list[float] = []
+    long_engines: list[str] = []
+
+    for index, scene in enumerate(scenes, start=1):
+        short_text = str(scene.get("short_narration") or scene.get("narration", "")).strip()
+        short_clip = NARRATION / f"scene-{index:02d}.mp3"
+        short_engine = synthesize(short_text, short_clip)
+        short_duration = media_duration(short_clip)
+        short_clips.append(short_clip)
+        short_durations.append(short_duration)
+        short_engines.append(short_engine)
+        print(f"Short narration scene {index}/6: {short_engine}, {short_duration:.1f}s")
+
+        if ai_long_form:
+            long_text = str(scene.get("narration", "")).strip()
+            long_clip = NARRATION / f"long-scene-{index:02d}.mp3"
+            long_engine = synthesize(long_text, long_clip)
+            long_duration = media_duration(long_clip)
+            long_clips.append(long_clip)
+            long_durations.append(long_duration)
+            long_engines.append(long_engine)
+            print(f"Long narration scene {index}/6: {long_engine}, {long_duration:.1f}s")
+
+    # Leave a short visual breath after each Short line and round to video frames.
     short_scene_seconds = [
-        max(float(scene.get("seconds", 5)), math.ceil((clip_duration + 0.45) * FPS) / FPS)
-        for scene, clip_duration in zip(scenes, durations)
+        max(float(scene.get("seconds", 6)), math.ceil((clip_duration + 0.45) * FPS) / FPS)
+        for scene, clip_duration in zip(scenes, short_durations)
     ]
     short_duration = sum(short_scene_seconds)
     if short_duration > 58:
         raise RuntimeError(
-            f"Short narration would run {short_duration:.1f}s. Shorten the generated scene narration."
+            f"Short narration would run {short_duration:.1f}s. Shorten the generated short_narration."
         )
 
-    long_scene_seconds = [LONG_SCENE_SECONDS] * len(scenes)
-    long_duration = float(LONG_DURATION)
+    if ai_long_form:
+        # Each long scene lasts at least 80 seconds, or enough to fit its narration plus a brief breath.
+        long_scene_seconds = [
+            max(float(AI_LONG_SCENE_SECONDS), math.ceil((clip_duration + 2.0) * FPS) / FPS)
+            for clip_duration in long_durations
+        ]
+        long_duration = float(sum(long_scene_seconds))
+        long_clips_for_mix = long_clips
+        long_engines_for_manifest = long_engines
+        long_durations_for_manifest = long_durations
+    else:
+        # No key or model outage: keep a working 72-second landscape companion as the safe fallback.
+        long_scene_seconds = [FALLBACK_LONG_SCENE_SECONDS] * len(scenes)
+        long_duration = float(FALLBACK_LONG_DURATION)
+        long_clips_for_mix = short_clips
+        long_engines_for_manifest = short_engines
+        long_durations_for_manifest = short_durations
+
     ambience = ARTIFACTS / "future-files-original-ambient.mp3"
-    generate_ambience(ambience)
+    generate_ambience(ambience, max(short_duration, long_duration))
 
     short_starts: list[float] = []
     cursor = 0.0
     for seconds in short_scene_seconds:
         short_starts.append(cursor)
         cursor += seconds
-    long_starts = [index * LONG_SCENE_SECONDS for index in range(len(scenes))]
+
+    long_starts: list[float] = []
+    cursor = 0.0
+    for seconds in long_scene_seconds:
+        long_starts.append(cursor)
+        cursor += seconds
 
     short_mix = ARTIFACTS / "future-files-short-mix.mp3"
     long_mix = ARTIFACTS / "future-files-long-mix.mp3"
-    mix_track(ambience, clips, short_starts, short_duration, short_mix)
-    mix_track(ambience, clips, long_starts, long_duration, long_mix)
+    mix_track(ambience, short_clips, short_starts, short_duration, short_mix)
+    mix_track(ambience, long_clips_for_mix, long_starts, long_duration, long_mix)
 
     manifest = {
+        "generation_mode": generation_mode,
         "voice": os.getenv("TTS_VOICE", "en-US-GuyNeural"),
-        "tts_engine_per_scene": engines,
-        "narration_clip_durations_seconds": [round(item, 3) for item in durations],
+        "tts_engine_per_short_scene": short_engines,
+        "short_narration_clip_durations_seconds": [round(item, 3) for item in short_durations],
         "short_scene_seconds": [round(item, 3) for item in short_scene_seconds],
         "short_scene_starts_seconds": [round(item, 3) for item in short_starts],
         "short_duration_seconds": round(short_duration, 3),
-        "long_scene_seconds": long_scene_seconds,
-        "long_scene_starts_seconds": long_starts,
-        "long_duration_seconds": long_duration,
+        "tts_engine_per_long_scene": long_engines_for_manifest,
+        "long_narration_clip_durations_seconds": [round(item, 3) for item in long_durations_for_manifest],
+        "long_scene_seconds": [round(item, 3) for item in long_scene_seconds],
+        "long_scene_starts_seconds": [round(item, 3) for item in long_starts],
+        "long_duration_seconds": round(long_duration, 3),
         "music": "original procedural ambient synth generated locally with FFmpeg",
         "short_mix": str(short_mix.relative_to(ROOT)),
         "long_mix": str(long_mix.relative_to(ROOT)),
