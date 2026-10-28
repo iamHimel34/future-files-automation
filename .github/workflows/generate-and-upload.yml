@@ -31,7 +31,7 @@ jobs:
       CONTENT_MODE: free-local
       VIDEO_PROVIDER: mock
       UPLOAD_TO_YOUTUBE: true
-      YOUTUBE_PRIVACY_STATUS: private
+      YOUTUBE_PRIVACY_STATUS: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_new_public == 'true' && 'public' || 'private' }}
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
