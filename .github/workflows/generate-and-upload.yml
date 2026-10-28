@@ -2,6 +2,11 @@ name: Future Files pipeline
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_existing:
+        description: 'Publish the two confirmed private test videos instead of uploading new videos'
+        required: false
+        default: 'false'
   schedule:
     - cron: '0 14 * * *'
 
@@ -17,7 +22,7 @@ jobs:
       CONTENT_MODE: free-local
       VIDEO_PROVIDER: mock
       UPLOAD_TO_YOUTUBE: true
-      YOUTUBE_PRIVACY_STATUS: private
+      YOUTUBE_PRIVACY_STATUS: public
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -59,9 +64,13 @@ jobs:
         if: env.UPLOAD_TO_YOUTUBE == 'true'
         run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
 
-      - name: Upload private Short and full episode
-        if: env.UPLOAD_TO_YOUTUBE == 'true'
+      - name: Upload public Short and full episode
+        if: env.UPLOAD_TO_YOUTUBE == 'true' && github.event.inputs.publish_existing != 'true'
         run: python src/upload_youtube.py
+
+      - name: Publish the confirmed existing test videos
+        if: github.event.inputs.publish_existing == 'true'
+        run: python src/publish_existing.py
 
       - name: Upload run manifest
         uses: actions/upload-artifact@v4

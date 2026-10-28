@@ -8,8 +8,9 @@ from pathlib import Path
 def upload_private(video_path: Path, episode_path: Path, long_form: bool = False) -> str:
     if os.getenv("UPLOAD_TO_YOUTUBE", "false").lower() not in {"1", "true", "yes"}:
         raise RuntimeError("Upload disabled. Set UPLOAD_TO_YOUTUBE=true only after reviewing the private test workflow.")
-    if os.getenv("YOUTUBE_PRIVACY_STATUS", "private") != "private":
-        raise RuntimeError("Safety guard: automated uploads are restricted to private videos in this version.")
+    privacy = os.getenv("YOUTUBE_PRIVACY_STATUS", "private")
+    if privacy not in {"private", "public"}:
+        raise RuntimeError("Safety guard: privacy must be exactly private or public.")
 
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
@@ -26,7 +27,7 @@ def upload_private(video_path: Path, episode_path: Path, long_form: bool = False
     youtube = build("youtube", "v3", credentials=creds)
     episode = json.loads(episode_path.read_text())
     title = f"{episode['title']} — Full Episode" if long_form else f"{episode['title']} — Short"
-    body = {"snippet": {"title": title[:100], "description": episode["description"], "tags": episode["tags"], "categoryId": "24"}, "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}}
+    body = {"snippet": {"title": title[:100], "description": episode["description"], "tags": episode["tags"], "categoryId": "24"}, "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True))
     response = request.execute()
     return response["id"]
