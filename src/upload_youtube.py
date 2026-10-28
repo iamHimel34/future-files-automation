@@ -5,16 +5,21 @@ import os
 from pathlib import Path
 
 
-def upload_private(video_path: Path, episode_path: Path, long_form: bool = False) -> str:
+def upload_video(video_path: Path, episode_path: Path, long_form: bool = False) -> str:
     if os.getenv("UPLOAD_TO_YOUTUBE", "false").lower() not in {"1", "true", "yes"}:
-        raise RuntimeError("Upload disabled. Set UPLOAD_TO_YOUTUBE=true only after reviewing the private test workflow.")
+        raise RuntimeError("Upload disabled. Enable it explicitly in the workflow.")
     privacy = os.getenv("YOUTUBE_PRIVACY_STATUS", "private")
-    if privacy not in {"private", "public"}:
-        raise RuntimeError("Safety guard: privacy must be exactly private or public.")
+    if privacy not in {"private", "public", "unlisted"}:
+        raise RuntimeError("YOUTUBE_PRIVACY_STATUS must be private, unlisted, or public.")
 
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
     from google.oauth2.credentials import Credentials
+
+    required = ("YOUTUBE_REFRESH_TOKEN", "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET")
+    missing = [key for key in required if not os.getenv(key)]
+    if missing:
+        raise RuntimeError("Missing required YouTube secrets: " + ", ".join(missing))
 
     creds = Credentials(
         token=None,
@@ -25,20 +30,60 @@ def upload_private(video_path: Path, episode_path: Path, long_form: bool = False
         scopes=["https://www.googleapis.com/auth/youtube.upload"],
     )
     youtube = build("youtube", "v3", credentials=creds)
-    episode = json.loads(episode_path.read_text())
+    episode = json.loads(episode_path.read_text(encoding="utf-8"))
     title = f"{episode['title']} — Full Episode" if long_form else f"{episode['title']} — Short"
-    body = {"snippet": {"title": title[:100], "description": episode["description"], "tags": episode["tags"], "categoryId": "24"}, "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
-    request = youtube.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True))
+    body = {
+        "snippet": {
+            "title": title[:100],
+            "description": episode["description"],
+            "tags": episode["tags"],
+            "categoryId": "24",
+            "defaultLanguage": "en",
+        },
+        "status": {
+            "privacyStatus": privacy,
+            "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": True,
+        },
+    }
+    request = youtube.videos().insert(
+        part="snippet,status",
+        body=body,
+        media_body=MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True),
+    )
     response = request.execute()
-    return response["id"]
+    video_id = response.get("id")
+    if not video_id:
+        raise RuntimeError("YouTube upload response did not include a video ID.")
+    return video_id
 
 
-if __name__ == "__main__":
+def main() -> int:
     artifacts = Path("artifacts")
     episode = artifacts / "episode.json"
     short = artifacts / "future-files-episode.mp4"
     long_form = artifacts / "future-files-long.mp4"
     if not short.exists() or not long_form.exists() or not episode.exists():
-        raise SystemExit("Missing Short, long-form video, or episode manifest")
-    print(f"short={upload_private(short, episode)}")
-    print(f"long={upload_private(long_form, episode, long_form=True)}")
+        raise SystemExit("Missing Short, landscape video, or episode manifest.")
+
+    kind = os.getenv("YOUTUBE_UPLOAD_KIND", "both").strip().lower()
+    if kind not in {"short", "long", "both"}:
+        raise SystemExit("YOUTUBE_UPLOAD_KIND must be short, long, or both.")
+
+    if kind in {"short", "both"}:
+        video_id = upload_video(short, episode)
+        print(f"short_id={video_id}")
+        print(f"short_url=https://www.youtube.com/watch?v={video_id}")
+        print(f"short_requested_privacy={os.getenv('YOUTUBE_PRIVACY_STATUS', 'private')}")
+
+    if kind in {"long", "both"}:
+        video_id = upload_video(long_form, episode, long_form=True)
+        print(f"long_id={video_id}")
+        print(f"long_url=https://www.youtube.com/watch?v={video_id}")
+        print(f"long_requested_privacy={os.getenv('YOUTUBE_PRIVACY_STATUS', 'private')}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

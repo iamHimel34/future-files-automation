@@ -39,7 +39,8 @@ jobs:
       CONTENT_MODE: free-local
       VIDEO_PROVIDER: mock
       UPLOAD_TO_YOUTUBE: true
-      YOUTUBE_PRIVACY_STATUS: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_new_public == 'true' && 'public' || 'private' }}
+      YOUTUBE_PRIVACY_STATUS: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_new_public == 'true' || github.event_name == 'push' && github.event.head_commit.message == '[PUBLIC TEST] one-time public Short upload') && 'public' || 'private' }}
+      YOUTUBE_UPLOAD_KIND: ${{ github.event_name == 'push' && github.event.head_commit.message == '[PUBLIC TEST] one-time public Short upload' && 'short' || 'both' }}
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -76,10 +77,10 @@ jobs:
       - name: Validate rendered videos and audio
         run: python src/validate_artifacts.py
       - name: Install YouTube client
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' || github.event.head_commit.message == '[PUBLIC TEST] one-time public Short upload'
         run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
       - name: Upload new Short and landscape episode
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' || github.event.head_commit.message == '[PUBLIC TEST] one-time public Short upload'
         run: python src/upload_youtube.py
       - name: Upload rendered files and attribution as workflow artifact
         if: always()
