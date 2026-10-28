@@ -147,7 +147,7 @@ def save_episode(topic: str, out: Path) -> Episode:
                     visual_prompt=row["visual_prompt"].strip(),
                     caption=row["caption"].strip(),
                     narration=row["narration"].strip(),
-                    seconds=12,
+                    seconds=6,
                 )
                 for index, row in enumerate(generated["scenes"], start=1)
             ],
