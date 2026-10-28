@@ -47,7 +47,11 @@ def upload_video(video_path: Path, episode_path: Path, long_form: bool = False) 
     )
     youtube = build("youtube", "v3", credentials=creds)
     episode = json.loads(episode_path.read_text(encoding="utf-8"))
-    title = f"{episode['title']} — Full Episode" if long_form else f"{episode['title']} — Short"
+    if long_form:
+        suffix = "— Full Episode" if episode.get("generation_mode") == "openrouter" else "— Landscape Companion"
+    else:
+        suffix = "— Short"
+    title = f"{episode['title']} {suffix}"
     body = {
         "snippet": {
             "title": title[:100],
