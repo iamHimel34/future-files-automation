@@ -5,6 +5,8 @@ import random
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from llm_story import try_generate_episode
+
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
 TOPICS = ROOT / "config" / "topics.json"
@@ -132,7 +134,26 @@ def build_episode(topic: str) -> Episode:
 
 def save_episode(topic: str, out: Path) -> Episode:
     out.parent.mkdir(parents=True, exist_ok=True)
-    episode = build_episode(topic)
+    generated = try_generate_episode(topic)
+    if generated is not None:
+        episode = Episode(
+            title=generated["title"].strip(),
+            description=generated["description"],
+            tags=[str(tag) for tag in generated["tags"]],
+            hook=generated["hook"],
+            scenes=[
+                Scene(
+                    number=index,
+                    visual_prompt=row["visual_prompt"].strip(),
+                    caption=row["caption"].strip(),
+                    narration=row["narration"].strip(),
+                    seconds=12,
+                )
+                for index, row in enumerate(generated["scenes"], start=1)
+            ],
+        )
+    else:
+        episode = build_episode(topic)
     out.write_text(
         json.dumps({
             "title": episode.title,
