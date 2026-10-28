@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 import math
-import subprocess
 import shutil
+import subprocess
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -40,34 +40,35 @@ def wrap(draw, text, fnt, max_width):
 
 
 def scene_frame(scene_index: int, frame: int, caption: str, scene_number: int, total: int, source_image: Path | None = None) -> Image.Image:
-    image = Image.new("RGB", (W, H), (2, 6, 20))
+    phase = scene_index * 0.21 + frame / 30.0
     if source_image and source_image.exists():
-        source = Image.open(source_image).convert("RGB")
+        with Image.open(source_image) as raw:
+            source = raw.convert("RGB")
         scale = max(W / source.width, H / source.height)
-        source = source.resize((int(source.width * scale), int(source.height * scale)), Image.Resampling.LANCZOS)
-        left = max(0, (source.width - W) // 2)
-        top = max(0, (source.height - H) // 2)
-        image = source.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(0.7))
-    px = image.load()
-    phase = (scene_index * 0.21) + frame / 30
-    if not source_image or not source_image.exists():
+        zoom = 1.02 + 0.045 * (0.5 + 0.5 * math.sin(phase * 0.7))
+        source = source.resize((int(source.width * scale * zoom), int(source.height * scale * zoom)), Image.Resampling.LANCZOS)
+        max_left = max(0, source.width - W)
+        max_top = max(0, source.height - H)
+        left = int(max_left * (0.5 + 0.32 * math.sin(phase * 0.55)))
+        top = int(max_top * (0.5 + 0.32 * math.cos(phase * 0.47)))
+        image = source.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(0.35))
+    else:
+        image = Image.new("RGB", (W, H), (3, 7, 24))
+        draw_bg = ImageDraw.Draw(image)
         for y in range(H):
-            for x in range(W):
-                wave = math.sin((x / W * 4 + phase) * math.pi) * 0.5 + 0.5
-                glow = int(35 * wave + 20 * (1 - y / H))
-                px[x, y] = (3 + glow // 6, 7 + glow // 4, 24 + glow)
+            glow = int(34 * (1 - y / H) + 9 * (0.5 + 0.5 * math.sin(phase)))
+            draw_bg.line((0, y, W, y), fill=(3 + glow // 6, 7 + glow // 4, 24 + glow))
     draw = ImageDraw.Draw(image, "RGBA")
-    # Abstract cinematic geometry: eclipse, horizon, and drifting particles.
     cx = int(W * (0.48 + 0.03 * math.sin(phase)))
     cy = int(H * (0.32 + 0.02 * math.cos(phase)))
     r = 210 + int(8 * math.sin(phase * 2))
-    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(4, 9, 26, 235), outline=(100, 204, 255, 160), width=5)
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(4, 9, 26, 213), outline=(100, 204, 255, 160), width=5)
     draw.arc((cx - r - 20, cy - r - 20, cx + r + 20, cy + r + 20), 205, 350, fill=(193, 112, 255, 220), width=8)
     for i in range(20):
         x = (i * 97 + frame * (i % 3 + 1) * 2) % W
         y = (i * 131 + scene_index * 77) % (H - 300)
         draw.ellipse((x, y, x + 3, y + 3), fill=(180, 225, 255, 130))
-    draw.rectangle((0, 0, W, H), fill=(0, 0, 0, 48))
+    draw.rectangle((0, 0, W, H), fill=(0, 0, 0, 32))
     draw.rectangle((0, 0, 14, H), fill=(105, 214, 255, 255))
     draw.text((48, 52), "FUTURE FILES", font=font(28), fill=(150, 224, 255, 255))
     draw.text((W - 98, 58), f"{scene_number:02d}/{total:02d}", font=font(22), fill=(185, 160, 255, 230))
@@ -83,19 +84,18 @@ def scene_frame(scene_index: int, frame: int, caption: str, scene_number: int, t
 
 
 def render_episode(episode_path: Path) -> Path:
-    data = json.loads(episode_path.read_text())
+    data = json.loads(episode_path.read_text(encoding="utf-8"))
     run_id = episode_path.stem
     frame_dir = ARTIFACTS / f"frames-{run_id}"
     if frame_dir.exists():
         shutil.rmtree(frame_dir)
     frame_dir.mkdir(parents=True, exist_ok=True)
     audio_manifest_path = ARTIFACTS / "audio_manifest.json"
-    audio_manifest = json.loads(audio_manifest_path.read_text()) if audio_manifest_path.exists() else {}
+    audio_manifest = json.loads(audio_manifest_path.read_text(encoding="utf-8")) if audio_manifest_path.exists() else {}
     scene_seconds = audio_manifest.get("short_scene_seconds", [scene["seconds"] for scene in data["scenes"]])
     frame_index = 0
-    source_images = sorted((ARTIFACTS / "source_media").glob("*.jpg"))
     for scene_index, scene in enumerate(data["scenes"]):
-        source_image = source_images[scene_index % len(source_images)] if source_images else None
+        source_image = ARTIFACTS / "source_media" / f"commons-{scene_index + 1:02d}.jpg"
         for _ in range(round(float(scene_seconds[scene_index]) * 2)):
             image = scene_frame(scene_index, frame_index, scene["caption"], scene_index + 1, len(data["scenes"]), source_image)
             image.save(frame_dir / f"frame-{frame_index:04d}.png")
@@ -105,13 +105,13 @@ def render_episode(episode_path: Path) -> Path:
     command = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i", str(frame_dir / "frame-%04d.png")]
     if audio.exists():
         command += ["-i", str(audio), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "160k", "-shortest"]
-    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", str(output)]
-    subprocess.run(command, check=True)
+    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", "-preset", "veryfast", str(output)]
+    subprocess.run(command, cwd=ROOT, check=True)
     return output
 
 
 if __name__ == "__main__":
-    manifests = sorted(ARTIFACTS.glob("*.json"))
-    if not manifests:
+    episode = ARTIFACTS / "episode.json"
+    if not episode.exists():
         raise SystemExit("No episode manifest found")
-    print(render_episode(manifests[-1]))
+    print(render_episode(episode))

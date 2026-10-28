@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 import math
-import subprocess
 import shutil
+import subprocess
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -25,66 +25,74 @@ def wrap(draw, text, fnt, max_width):
         if draw.textbbox((0, 0), candidate, font=fnt)[2] <= max_width:
             current = candidate
         else:
-            if current: lines.append(current)
+            if current:
+                lines.append(current)
             current = word
-    if current: lines.append(current)
+    if current:
+        lines.append(current)
     return lines
 
 
-def frame(scene_index, frame, caption, scene_number, total, source_image=None):
+def frame(scene_index: int, frame_number: int, caption: str, scene_number: int, total: int, source_image: Path | None = None) -> Image.Image:
+    phase = scene_index * 0.21 + frame_number / 60.0
     if source_image and source_image.exists():
-        source = Image.open(source_image).convert("RGB")
+        with Image.open(source_image) as raw:
+            source = raw.convert("RGB")
         scale = max(W / source.width, H / source.height)
-        source = source.resize((int(source.width * scale), int(source.height * scale)), Image.Resampling.LANCZOS)
-        left, top = max(0, (source.width - W)//2), max(0, (source.height - H)//2)
-        image = source.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(0.6))
+        zoom = 1.02 + 0.045 * (0.5 + 0.5 * math.sin(phase * 0.65))
+        source = source.resize((int(source.width * scale * zoom), int(source.height * scale * zoom)), Image.Resampling.LANCZOS)
+        max_left = max(0, source.width - W)
+        max_top = max(0, source.height - H)
+        left = int(max_left * (0.5 + 0.32 * math.sin(phase * 0.50)))
+        top = int(max_top * (0.5 + 0.32 * math.cos(phase * 0.42)))
+        image = source.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(0.3))
     else:
-        image = Image.new("RGB", (W, H), (2, 6, 20))
-        px = image.load()
+        image = Image.new("RGB", (W, H), (3, 7, 24))
+        draw_bg = ImageDraw.Draw(image)
         for y in range(H):
-            for x in range(W):
-                wave = math.sin((x / W * 4 + frame / 60 + scene_index) * math.pi) * .5 + .5
-                glow = int(35 * wave + 20 * (1-y/H))
-                px[x, y] = (3 + glow//6, 7 + glow//4, 24 + glow)
+            glow = int(34 * (1 - y / H) + 9 * (0.5 + 0.5 * math.sin(phase)))
+            draw_bg.line((0, y, W, y), fill=(3 + glow // 6, 7 + glow // 4, 24 + glow))
     draw = ImageDraw.Draw(image, "RGBA")
-    phase = scene_index * .21 + frame / 60
-    cx, cy, r = int(W*.5), int(H*.36), 125 + int(5*math.sin(phase*2))
-    draw.ellipse((cx-r,cy-r,cx+r,cy+r), fill=(4,9,26,235), outline=(100,204,255,180), width=4)
-    draw.arc((cx-r-15,cy-r-15,cx+r+15,cy+r+15),205,350,fill=(193,112,255,220),width=6)
-    draw.rectangle((0,0,W,H), fill=(0,0,0,72))
-    draw.rectangle((0,0,W,10), fill=(105,214,255,255))
-    draw.text((44,30), "FUTURE FILES  |  FULL FILE", font=font(24), fill=(170,225,255,255))
-    draw.text((W-100,34), f"{scene_number:02d}/{total:02d}", font=font(20), fill=(205,180,255,240))
-    lines = wrap(draw, caption.upper(), font(42), W-180)
+    cx, cy, r = int(W * (0.5 + 0.012 * math.sin(phase))), int(H * (0.36 + 0.018 * math.cos(phase))), 125 + int(5 * math.sin(phase * 2))
+    draw.ellipse((cx-r, cy-r, cx+r, cy+r), fill=(4, 9, 26, 206), outline=(100, 204, 255, 180), width=4)
+    draw.arc((cx-r-15, cy-r-15, cx+r+15, cy+r+15), 205, 350, fill=(193, 112, 255, 220), width=6)
+    for i in range(26):
+        x = (i * 127 + frame_number * (i % 3 + 1)) % W
+        y = (i * 71 + scene_index * 53) % (H - 120)
+        draw.ellipse((x, y, x + 3, y + 3), fill=(180, 225, 255, 120))
+    draw.rectangle((0, 0, W, 10), fill=(105, 214, 255, 255))
+    draw.text((44, 30), "FUTURE FILES  |  FULL FILE", font=font(24), fill=(170, 225, 255, 255))
+    draw.text((W - 100, 34), f"{scene_number:02d}/{total:02d}", font=font(20), fill=(205, 180, 255, 240))
+    lines = wrap(draw, caption.upper(), font(42), W - 180)
     y = 470
     for line in lines[:3]:
-        box = draw.textbbox((0,0), line, font=font(42))
-        draw.text(((W-box[2])/2,y), line, font=font(42), fill=(248,251,255,255), stroke_width=2, stroke_fill=(10,22,52,255))
+        box = draw.textbbox((0, 0), line, font=font(42))
+        draw.text(((W - box[2]) / 2, y), line, font=font(42), fill=(248, 251, 255, 255), stroke_width=2, stroke_fill=(10, 22, 52, 255))
         y += 52
-    draw.rounded_rectangle((42,H-82,W-42,H-30), radius=12, fill=(8,17,43,225), outline=(104,211,255,120), width=2)
-    draw.text((64,H-68), "ORIGINAL SPECULATIVE STORY  •  FUTURE FILES", font=font(18), fill=(173,206,232,245))
+    draw.rounded_rectangle((42, H - 82, W - 42, H - 30), radius=12, fill=(8, 17, 43, 225), outline=(104, 211, 255, 120), width=2)
+    draw.text((64, H - 68), "ORIGINAL SPECULATIVE STORY  •  FUTURE FILES", font=font(18), fill=(173, 206, 232, 245))
     return image
 
 
 def render(episode_path: Path) -> Path:
-    data = json.loads(episode_path.read_text())
+    data = json.loads(episode_path.read_text(encoding="utf-8"))
     frame_dir = ARTIFACTS / "frames-long"
     if frame_dir.exists():
         shutil.rmtree(frame_dir)
     frame_dir.mkdir(parents=True, exist_ok=True)
-    sources = sorted((ARTIFACTS / "source_media").glob("*.jpg"))
     i = 0
-    for sidx, scene in enumerate(data["scenes"]):
+    for scene_index, scene in enumerate(data["scenes"]):
+        source_image = ARTIFACTS / "source_media" / f"commons-{scene_index + 1:02d}.jpg"
         for _ in range(12 * 2):
-            frame(sidx, i, scene["caption"], sidx+1, len(data["scenes"]), sources[sidx % len(sources)] if sources else None).save(frame_dir / f"frame-{i:04d}.png")
+            frame(scene_index, i, scene["caption"], scene_index + 1, len(data["scenes"]), source_image).save(frame_dir / f"frame-{i:04d}.png")
             i += 1
     output = ARTIFACTS / "future-files-long.mp4"
     audio = ARTIFACTS / "future-files-long-mix.mp3"
     command = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i", str(frame_dir / "frame-%04d.png")]
     if audio.exists():
         command += ["-i", str(audio), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "160k", "-shortest"]
-    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", str(output)]
-    subprocess.run(command, check=True)
+    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", "-preset", "veryfast", str(output)]
+    subprocess.run(command, cwd=ROOT, check=True)
     return output
 
 
