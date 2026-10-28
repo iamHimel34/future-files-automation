@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 
-def upload_private(video_path: Path, episode_path: Path) -> str:
+def upload_private(video_path: Path, episode_path: Path, long_form: bool = False) -> str:
     if os.getenv("UPLOAD_TO_YOUTUBE", "false").lower() not in {"1", "true", "yes"}:
         raise RuntimeError("Upload disabled. Set UPLOAD_TO_YOUTUBE=true only after reviewing the private test workflow.")
     if os.getenv("YOUTUBE_PRIVACY_STATUS", "private") != "private":
@@ -25,7 +25,8 @@ def upload_private(video_path: Path, episode_path: Path) -> str:
     )
     youtube = build("youtube", "v3", credentials=creds)
     episode = json.loads(episode_path.read_text())
-    body = {"snippet": {"title": episode["title"][:100], "description": episode["description"], "tags": episode["tags"], "categoryId": "24"}, "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}}
+    title = f"{episode['title']} — Full Episode" if long_form else f"{episode['title']} — Short"
+    body = {"snippet": {"title": title[:100], "description": episode["description"], "tags": episode["tags"], "categoryId": "24"}, "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}}
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True))
     response = request.execute()
     return response["id"]
@@ -33,8 +34,10 @@ def upload_private(video_path: Path, episode_path: Path) -> str:
 
 if __name__ == "__main__":
     artifacts = Path("artifacts")
-    videos = sorted(artifacts.glob("future-files-*.mp4"))
     episode = artifacts / "episode.json"
-    if not videos or not episode.exists():
-        raise SystemExit("Missing rendered video or episode manifest")
-    print(upload_private(videos[-1], episode))
+    short = artifacts / "future-files-episode.mp4"
+    long_form = artifacts / "future-files-long.mp4"
+    if not short.exists() or not long_form.exists() or not episode.exists():
+        raise SystemExit("Missing Short, long-form video, or episode manifest")
+    print(f"short={upload_private(short, episode)}")
+    print(f"long={upload_private(long_form, episode, long_form=True)}")
