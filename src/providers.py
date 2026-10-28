@@ -30,7 +30,9 @@ def missing_live_secrets(config: ProviderConfig) -> list[str]:
     ]
     if config.llm_provider == "openai":
         required.append("OPENAI_API_KEY")
-    if config.video_provider != "mock":
+    if config.video_provider == "runway":
+        required.append("RUNWAYML_API_SECRET")
+    elif config.video_provider != "mock":
         required.append("VIDEO_PROVIDER_API_KEY")
 
     return [name for name in required if not os.getenv(name)]

@@ -14,10 +14,13 @@ jobs:
     env:
       DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
       LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'openai' }}
-      VIDEO_PROVIDER: ${{ vars.VIDEO_PROVIDER || 'mock' }}
+      VIDEO_PROVIDER: ${{ vars.VIDEO_PROVIDER || 'runway' }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
-      VIDEO_PROVIDER_API_KEY: ${{ secrets.VIDEO_PROVIDER_API_KEY }}
+      RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
+      RUNWAY_MODEL: ${{ vars.RUNWAY_MODEL || 'gen4_turbo' }}
+      RUNWAY_RATIO: ${{ vars.RUNWAY_RATIO || '720:1280' }}
+      RUNWAY_DURATION: ${{ vars.RUNWAY_DURATION || '5' }}
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -35,7 +38,11 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for name in OPENAI_API_KEY YOUTUBE_CLIENT_ID YOUTUBE_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN; do
+          names=(OPENAI_API_KEY YOUTUBE_CLIENT_ID YOUTUBE_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN)
+          if [[ "${DRY_RUN,,}" != "true" ]]; then
+            names+=(RUNWAYML_API_SECRET)
+          fi
+          for name in "${names[@]}"; do
             if [[ -z "${!name:-}" ]]; then
               echo "Missing required secret: $name"
               missing=1
