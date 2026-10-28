@@ -44,14 +44,14 @@ def main() -> int:
         "created_at": datetime.now(timezone.utc).isoformat(),
         "channel": channel["channel_name"],
         "topic": topic,
-        "format": "short",
-        "status": "dry-run" if dry_run else "ready-for-provider-implementation",
+        "format": "vertical-short-and-landscape-episode",
+        "status": "dry-run" if dry_run else "pipeline-started",
         "next_steps": [
-            "Generate and fact-check an original script",
-            "Generate or license original visuals",
-            "Create narration and captions",
-            "Render vertical video",
-            "Upload through YouTube Data API after review",
+            "Generate a six-scene story with OpenRouter when configured; use the safe template fallback otherwise",
+            "Collect permissively licensed Wikimedia Commons visuals and keep attribution records",
+            "Create narration, original ambience, captions, and video renders",
+            "Validate video dimensions, duration, and audio streams",
+            "Upload videos only on scheduled or explicitly dispatched runs; push builds do not upload",
         ],
     }
 
