@@ -20,10 +20,11 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         "Treat the premise as fiction, not factual reporting. Return ONLY valid JSON with keys: "
         "title, description, tags, hook, scenes. tags must be an array of 5-8 short strings. "
         "scenes must be exactly 6 objects; each object has visual_prompt, caption, narration, seconds. "
-        "Each narration should be 25-45 words, cinematic but clear, and form one coherent story with a "
-        "hook, escalating consequence, twist, adaptation, and memorable ending. Each visual_prompt should "
-        "describe a distinct filmable visual, with no text in the image. captions must be 2-6 words. "
-        "Set seconds to 12. Do not include markdown fences or extra keys."
+        "Each narration must be 11-17 words so all six lines fit a 35-55 second Short. "
+        "Make the six lines a coherent story with a hook, escalating consequence, twist, adaptation, "
+        "and memorable ending. Each visual_prompt should describe a distinct cinematic shot and subject, "
+        "not generic scenery, and must not ask for words rendered in the image. captions must be 2-5 words. "
+        "Set seconds to 6. Do not include markdown fences or extra keys."
     )
     payload = {
         "model": model,
@@ -57,7 +58,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             if not all(isinstance(scene.get(key), str) and scene[key].strip()
                        for key in ("visual_prompt", "caption", "narration")):
                 raise ValueError("LLM scene is missing required text")
-            scene["seconds"] = 12
+            scene["seconds"] = 6
         if not isinstance(episode.get("title"), str) or not episode["title"].strip():
             raise ValueError("LLM response has no title")
         if not isinstance(episode.get("description"), str):
