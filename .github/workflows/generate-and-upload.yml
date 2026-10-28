@@ -1,0 +1,40 @@
+name: Future Files pipeline
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 14 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
+      LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'openai' }}
+      VIDEO_PROVIDER: ${{ vars.VIDEO_PROVIDER || 'mock' }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+      VIDEO_PROVIDER_API_KEY: ${{ secrets.VIDEO_PROVIDER_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run safe pipeline
+        run: python src/pipeline.py
+
+      - name: Upload run manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: future-files-run-manifest
+          path: artifacts/*.json

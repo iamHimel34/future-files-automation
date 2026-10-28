@@ -1,0 +1,42 @@
+# Future Files Automation
+
+A GitHub Actions workflow for producing original AI-assisted YouTube Shorts and long-form videos for the **Future Files** channel.
+
+> **Safety default:** the pipeline runs in dry-run mode until `DRY_RUN=false` is explicitly configured. It never commits secrets, uses fake views, or downloads/reuploads copyrighted clips.
+
+## Content concept
+
+**Future Files — one impossible question, one cinematic answer.**
+
+The pipeline is designed for original speculative-science and future-scenario stories:
+
+- What if Earth lost the Moon for 24 hours?
+- The first city built under the ocean
+- What would happen if humans stopped sleeping?
+- A robot discovers the last human signal
+
+Every episode should have a distinct premise, original script, original/cleared visuals, narration, captions, and sound design.
+
+## Project layout
+
+- `config/topics.json` — seed topics and content rules
+- `src/pipeline.py` — dry-run orchestration and validation
+- `src/providers.py` — provider interfaces and environment checks
+- `.github/workflows/generate-and-upload.yml` — scheduled/manual workflow
+- `.env.example` — local configuration template
+
+## Current behavior
+
+The initial version validates configuration, selects a topic, creates a run manifest, and writes it to `artifacts/`. It intentionally stops before generation/upload until the required secrets and provider choices are configured.
+
+## Local dry run
+
+```bash
+python3 src/pipeline.py --dry-run
+```
+
+## GitHub Actions
+
+The workflow is scheduled for one run per day and can also be started manually. It remains safe by default because `DRY_RUN` defaults to `true`.
+
+Before enabling real generation/upload, add the secrets listed in `.env.example` to the GitHub repository and confirm the provider choices. Do not paste secrets into issues, commits, logs, or chat.

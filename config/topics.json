@@ -1,0 +1,24 @@
+{
+  "channel_name": "Future Files",
+  "tagline": "One impossible question. One cinematic answer.",
+  "language": "en",
+  "shorts_duration_seconds": 45,
+  "longform_duration_minutes": 8,
+  "topics": [
+    "What if Earth lost the Moon for 24 hours?",
+    "The first city built under the ocean",
+    "What would happen if humans stopped sleeping?",
+    "A robot discovers the last human signal",
+    "Life in Bangladesh in the year 2100",
+    "What if scientists found a second Earth?",
+    "The final message sent from Mars"
+  ],
+  "content_rules": [
+    "Write an original script for every episode.",
+    "Do not use copyrighted movie, TV, news, or social-media clips.",
+    "Label realistic synthetic scenes when disclosure is appropriate.",
+    "Avoid medical, political, financial, and dangerous misinformation.",
+    "Use a distinct premise and conclusion for every episode.",
+    "Prefer educational or clearly speculative framing over fabricated facts."
+  ]
+}
