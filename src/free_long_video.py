@@ -80,10 +80,16 @@ def render(episode_path: Path) -> Path:
     if frame_dir.exists():
         shutil.rmtree(frame_dir)
     frame_dir.mkdir(parents=True, exist_ok=True)
+    audio_manifest_path = ARTIFACTS / "audio_manifest.json"
+    audio_manifest = json.loads(audio_manifest_path.read_text(encoding="utf-8")) if audio_manifest_path.exists() else {}
+    scene_seconds = audio_manifest.get("long_scene_seconds", [])
+    if not isinstance(scene_seconds, list) or len(scene_seconds) != len(data["scenes"]):
+        scene_seconds = [12] * len(data["scenes"])
     i = 0
     for scene_index, scene in enumerate(data["scenes"]):
         source_image = ARTIFACTS / "source_media" / f"commons-{scene_index + 1:02d}.jpg"
-        for _ in range(12 * 2):
+        frame_count = max(1, round(float(scene_seconds[scene_index]) * 2))
+        for _ in range(frame_count):
             frame(scene_index, i, scene["caption"], scene_index + 1, len(data["scenes"]), source_image).save(frame_dir / f"frame-{i:04d}.png")
             i += 1
     output = ARTIFACTS / "future-files-long.mp4"
