@@ -30,6 +30,22 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Validate configured secrets without exposing values
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in OPENAI_API_KEY YOUTUBE_CLIENT_ID YOUTUBE_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing required secret: $name"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            exit 1
+          fi
+          echo "Required secret presence check passed. Values were not printed."
+
       - name: Run safe pipeline
         run: python src/pipeline.py
 
