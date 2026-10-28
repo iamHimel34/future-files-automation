@@ -86,16 +86,24 @@ def render_episode(episode_path: Path) -> Path:
     run_id = episode_path.stem
     frame_dir = ARTIFACTS / f"frames-{run_id}"
     frame_dir.mkdir(parents=True, exist_ok=True)
+    audio_manifest_path = ARTIFACTS / "audio_manifest.json"
+    audio_manifest = json.loads(audio_manifest_path.read_text()) if audio_manifest_path.exists() else {}
+    scene_seconds = audio_manifest.get("short_scene_seconds", [scene["seconds"] for scene in data["scenes"]])
     frame_index = 0
     source_images = sorted((ARTIFACTS / "source_media").glob("*.jpg"))
     for scene_index, scene in enumerate(data["scenes"]):
         source_image = source_images[scene_index % len(source_images)] if source_images else None
-        for _ in range(scene["seconds"] * 2):
+        for _ in range(round(float(scene_seconds[scene_index]) * 2)):
             image = scene_frame(scene_index, frame_index, scene["caption"], scene_index + 1, len(data["scenes"]), source_image)
             image.save(frame_dir / f"frame-{frame_index:04d}.png")
             frame_index += 1
     output = ARTIFACTS / f"future-files-{run_id}.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i", str(frame_dir / "frame-%04d.png"), "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", str(output)], check=True)
+    audio = ARTIFACTS / "future-files-short-mix.mp3"
+    command = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "2", "-i", str(frame_dir / "frame-%04d.png")]
+    if audio.exists():
+        command += ["-i", str(audio), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "160k", "-shortest"]
+    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", str(output)]
+    subprocess.run(command, check=True)
     return output
 
 
