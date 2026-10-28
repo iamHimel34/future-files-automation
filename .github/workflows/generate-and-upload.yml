@@ -1,10 +1,18 @@
 name: Future Files pipeline
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'config/**'
+      - 'requirements-free.txt'
+      - 'requirements-youtube.txt'
+      - '.github/workflows/generate-and-upload.yml'
   workflow_dispatch:
     inputs:
       publish_new_public:
-        description: 'Upload new videos as public instead of private'
+        description: 'Upload newly generated videos as public instead of private'
         required: true
         type: choice
         options:
@@ -48,6 +56,8 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r requirements-free.txt edge-tts
       - name: Install FFmpeg and offline narration fallback
         run: sudo apt-get update -y && sudo apt-get install -y ffmpeg espeak-ng
+      - name: Compile Python source
+        run: python -m compileall -q src
       - name: Run pipeline manifest
         run: python src/pipeline.py
       - name: Build original episode script and storyboard
@@ -63,15 +73,19 @@ jobs:
         run: python src/free_long_video.py
       - name: Create channel branding assets
         run: python src/brand_assets.py
+      - name: Validate rendered videos and audio
+        run: python src/validate_artifacts.py
       - name: Install YouTube client
+        if: github.event_name != 'push'
         run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
       - name: Upload new Short and landscape episode
+        if: github.event_name != 'push'
         run: python src/upload_youtube.py
       - name: Upload rendered files and attribution as workflow artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: future-files-production
+          name: future-files-production-${{ github.run_number }}
           if-no-files-found: warn
           retention-days: 14
           path: |
