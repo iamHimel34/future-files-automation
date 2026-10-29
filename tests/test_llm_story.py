@@ -69,5 +69,26 @@ class LLMStoryTests(unittest.TestCase):
                 self.assertIsNone(try_generate_episode("What if the Moon vanished?"))
 
 
+    def test_retries_when_first_response_has_no_text_content(self):
+        empty = FakeResponse({"choices": [{"message": {"content": None}, "finish_reason": "stop"}]})
+        valid = FakeResponse(episode_payload())
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
+            with patch("urllib.request.urlopen", side_effect=[empty, valid]) as mocked:
+                episode = try_generate_episode("What if the Moon vanished?")
+        self.assertIsNotNone(episode)
+        self.assertEqual(mocked.call_count, 2)
+
+    def test_accepts_multipart_text_content(self):
+        payload = episode_payload()
+        raw = payload["choices"][0]["message"]["content"]
+        payload["choices"][0]["message"]["content"] = [{"type": "text", "text": raw}]
+        fake = FakeResponse(payload)
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
+            with patch("urllib.request.urlopen", return_value=fake):
+                episode = try_generate_episode("What if the Moon vanished?")
+        self.assertIsNotNone(episode)
+        self.assertEqual(len(episode["scenes"]), 6)
+
+
 if __name__ == "__main__":
     unittest.main()
