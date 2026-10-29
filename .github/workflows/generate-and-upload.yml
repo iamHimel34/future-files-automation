@@ -21,14 +21,16 @@ on:
           - 'true'
         default: 'false'
   schedule:
-    - cron: '0 14 * * *'
+    # 08:07 Asia/Dhaka (UTC+6). Avoid the heavy top-of-hour queue.
+    - cron: '7 2 * * *'
 
 permissions:
   contents: read
 
+# Do not cancel an in-progress scheduled publish just because another push arrives.
 concurrency:
   group: future-files-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   pipeline:
