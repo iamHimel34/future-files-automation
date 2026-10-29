@@ -6,14 +6,14 @@ A free-first GitHub Actions pipeline for **Future Files**, scheduled daily at 14
 
 Each run creates a six-scene speculative story, a vertical Short, a 16:9 landscape video, a thumbnail, an avatar, a channel banner, and a Wikimedia Commons attribution ledger.
 
-Narration uses Edge TTS, with offline `espeak-ng` fallback if the remote voice service fails. FFmpeg creates an original procedural ambient audio bed and mixes narration into both MP4s. The renderers add licensed still imagery, captions, drifting particles, and slow pan/zoom camera motion. A validation step checks file presence, dimensions, durations, and audio streams before upload.
+Narration uses Edge TTS, with offline `espeak-ng` fallback if the remote voice service fails. FFmpeg creates an original procedural ambient audio bed and mixes narration into both MP4s. The renderers use licensed still imagery with slow pan/zoom movement, subtle particles, scene titles, and approximate phrase-level subtitles. The visual treatment is a motion-animated still-image montage, not AI-generated moving footage. A validation step checks file presence, dimensions, durations, and audio streams before upload.
 
 With a working OpenRouter key, the pipeline generates separate short and long narration: the Short targets 35-55 seconds, while the landscape episode targets about eight minutes. If `OPENROUTER_API_KEY` is missing or generation fails validation, a reliable built-in template produces the Short and a 72-second landscape companion instead. The visuals are animated still images—not text-to-video AI footage.
 
 ## Upload behavior
 
 - **Scheduled and manual runs:** request public visibility for the Short and landscape video (`YOUTUBE_PRIVACY_STATUS=public`). YouTube may still restrict visibility depending on API project verification.
-- **Push runs:** build, render, validate, and store artifacts; do not upload videos.
+- **Push runs:** build, render, validate, and store artifacts; do not upload videos. When `OPENROUTER_API_KEY` is configured, the quality gate also runs on pushes so generation regressions are caught before the next scheduled upload.
 - **Publishing quality gate:** scheduled/manual runs must pass the automated script/title/scene checks and use model-generated content. Template-fallback episodes are not uploaded, to avoid publishing repetitive low-quality videos.
 - **Existing uploads:** the pipeline does not alter existing private videos.
 
@@ -31,7 +31,7 @@ To automate the banner, create a separate authorized refresh token with the `you
 
 To enable original model-generated scripts, add `OPENROUTER_API_KEY` under **Repository → Settings → Secrets and variables → Actions → Secrets**. The workflow defaults to the OpenRouter `openrouter/free` router. You can override it with an Actions repository variable named `OPENROUTER_MODEL` containing a model identifier supported by your OpenRouter account. If the key is not set, or generation fails, the run uses the built-in free templates instead.
 
-OpenRouter's free models still require an API key and may be rate-limited; if the service fails, the built-in fallback keeps the workflow running. This generates the story text and shot prompts, not AI video footage. The current visuals are Wikimedia Commons still images with motion effects.
+OpenRouter's free models still require an API key and may be rate-limited; if the service fails, the built-in fallback can generate a preview artifact, but scheduled/manual publishing is blocked unless the model-generated episode passes the quality gate. The request limits reasoning tokens so the model has budget left for the visible script. This generates story text and shot prompts, not AI video footage. The current visuals are Wikimedia Commons still images with motion effects and phrase-level subtitles.
 
 ## Required repository secrets
 
