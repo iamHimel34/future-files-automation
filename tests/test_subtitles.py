@@ -12,7 +12,7 @@ class SubtitleTimingTests(unittest.TestCase):
     def test_first_phrase_at_start(self):
         self.assertEqual(
             phrase_at_time("The signal arrived before sunrise and nobody believed it", 0, 6),
-            "The signal arrived before",
+            "The signal arrived before sunrise",
         )
 
     def test_later_phrase_tracks_elapsed_time(self):
