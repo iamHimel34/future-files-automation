@@ -1,6 +1,6 @@
 # Future Files Automation
 
-A free-first GitHub Actions pipeline for **Future Files**, scheduled daily at 02:07 UTC (08:07 Bangladesh time).
+A free-first GitHub Actions pipeline for **Future Files**, scheduled daily at 14:00 UTC.
 
 ## What the pipeline creates
 
@@ -12,7 +12,7 @@ With a working OpenRouter key, the pipeline generates separate short and long na
 
 ## Upload behavior
 
-- **Scheduled runs:** run daily at 08:07 Bangladesh time and upload the Short and landscape video as private. GitHub may start scheduled jobs a little later during platform load.
+- **Scheduled runs:** upload the Short and landscape video as private.
 - **Push runs:** build, render, validate, and store artifacts; do not upload videos.
 - **Manual runs:** open **Actions → Future Files pipeline → Run workflow**. Keep `publish_new_public=false` for private uploads; set it to `true` to request public visibility for newly uploaded videos.
 - **Existing uploads:** the pipeline does not alter existing private videos.
