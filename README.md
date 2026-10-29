@@ -12,9 +12,9 @@ With a working OpenRouter key, the pipeline generates separate short and long na
 
 ## Upload behavior
 
-- **Scheduled runs:** upload the Short and landscape video as private.
+- **Scheduled and manual runs:** request public visibility for the Short and landscape video (`YOUTUBE_PRIVACY_STATUS=public`). YouTube may still restrict visibility depending on API project verification.
 - **Push runs:** build, render, validate, and store artifacts; do not upload videos.
-- **Manual runs:** open **Actions → Future Files pipeline → Run workflow**. Keep `publish_new_public=false` for private uploads; set it to `true` to request public visibility for newly uploaded videos.
+- **Publishing quality gate:** scheduled/manual runs must pass the automated script/title/scene checks and use model-generated content. Template-fallback episodes are not uploaded, to avoid publishing repetitive low-quality videos.
 - **Existing uploads:** the pipeline does not alter existing private videos.
 
 On 28 October 2026, the one-time public Short upload request succeeded and returned video ID `1s1bmajMI4M`: https://www.youtube.com/watch?v=1s1bmajMI4M. The upload API accepted the request with requested privacy `public`, but public viewer visibility was not independently confirmed from this environment. Check the link while signed out, or inspect the video status in YouTube Studio, before relying on public publishing for scheduled runs.
@@ -58,3 +58,12 @@ python src/validate_artifacts.py
 ```
 
 The workflow saves MP4s, MP3s, JSON manifests, thumbnails, banner/avatar images, and source attribution as a GitHub Actions artifact for 14 days.
+
+
+## YouTube Agent Skill integration
+
+The original MIT-licensed skill pack is mirrored under `.codex/skills/` for compatible coding agents. It includes the author's script, title/thumbnail, SEO, Shorts, planning, retention, editing, chapters, comments, audit, and viral-research instructions/tools.
+
+GitHub Actions does not automatically execute agent skill instructions. The workflow therefore also uses a native Python quality gate (`src/content_quality.py`) and a stronger OpenRouter story prompt. It writes `artifacts/content_quality_report.json`; scheduled/manual publishing is blocked if the story is only a template fallback or fails basic quality checks. These checks are heuristics, not a guarantee of views or artistic quality.
+
+For original model-generated episodes, configure the `OPENROUTER_API_KEY` repository secret. If generation falls back to a template, the workflow deliberately stops before upload rather than publish the fallback.
