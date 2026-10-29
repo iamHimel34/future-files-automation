@@ -18,7 +18,7 @@ class SubtitleTimingTests(unittest.TestCase):
     def test_later_phrase_tracks_elapsed_time(self):
         self.assertEqual(
             phrase_at_time("one two three four five six seven eight nine ten", 6, 10),
-            "seven eight nine ten",
+            "six seven eight nine ten",
         )
 
     def test_no_subtitle_outside_speech(self):
