@@ -110,7 +110,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         "model": model,
         "temperature": 0.85,
         "max_tokens": 8000,
-        "reasoning": {"effort": "low"},
+        "reasoning": {"effort": "low", "max_tokens": 1200},
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Create one original Future Files episode from this premise: {topic}"},
@@ -126,7 +126,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             payload.pop("response_format", None)
             payload["temperature"] = 0.65
             payload["max_tokens"] = 10000
-            payload["reasoning"] = {"effort": "minimal"}
+            payload["reasoning"] = {"effort": "minimal", "max_tokens": 500}
             payload["messages"][1]["content"] += (
                 "\nReturn the full six-scene episode now. The entire response must be one JSON object, "
                 "with no Markdown, preamble, tool calls, or extra keys."
