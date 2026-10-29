@@ -40,8 +40,21 @@ def _extract_message_text(response_data: Any) -> str:
         if text_parts:
             return "\n".join(text_parts)
 
+    usage = response_data.get("usage", {})
+    completion_tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
+    token_details = usage.get("completion_tokens_details", {}) if isinstance(usage, dict) else {}
+    reasoning_tokens = token_details.get("reasoning_tokens") if isinstance(token_details, dict) else None
+    visible_tokens = (
+        completion_tokens - reasoning_tokens
+        if isinstance(completion_tokens, (int, float)) and isinstance(reasoning_tokens, (int, float))
+        else None
+    )
     finish_reason = str(choice.get("finish_reason", "unknown"))
-    raise ValueError(f"OpenRouter returned no usable text content (finish_reason={finish_reason})")
+    raise ValueError(
+        "OpenRouter returned no usable text content "
+        f"(finish_reason={finish_reason}, completion_tokens={completion_tokens}, "
+        f"reasoning_tokens={reasoning_tokens}, visible_tokens={visible_tokens})"
+    )
 
 
 def _parse_episode_json(raw: str) -> dict[str, Any]:
@@ -96,7 +109,8 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
     base_payload = {
         "model": model,
         "temperature": 0.85,
-        "max_tokens": 5000,
+        "max_tokens": 8000,
+        "reasoning": {"effort": "low"},
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Create one original Future Files episode from this premise: {topic}"},
@@ -111,7 +125,8 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             # Some free endpoints return empty or non-text structured output. Retry in plain text.
             payload.pop("response_format", None)
             payload["temperature"] = 0.65
-            payload["max_tokens"] = 6500
+            payload["max_tokens"] = 10000
+            payload["reasoning"] = {"effort": "minimal"}
             payload["messages"][1]["content"] += (
                 "\nReturn the full six-scene episode now. The entire response must be one JSON object, "
                 "with no Markdown, preamble, tool calls, or extra keys."
