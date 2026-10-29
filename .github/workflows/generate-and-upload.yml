@@ -61,6 +61,11 @@ jobs:
         run: python src/pipeline.py
       - name: Build original episode script and storyboard
         run: python src/story_engine.py
+      - name: Score script, hook, title, and scene originality
+        run: python src/content_quality.py --report-only
+      - name: Block low-quality or template-fallback publishing
+        if: github.event_name != 'push'
+        run: python src/content_quality.py --enforce
       - name: Collect licensed visual sources
         run: python src/free_assets.py
         continue-on-error: true
