@@ -85,7 +85,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         print("OpenRouter key not configured; using built-in free template story.")
         return None
 
-    model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
+    model = os.getenv("OPENROUTER_MODEL", "google/gemma-4-31b-it:free").strip() or "google/gemma-4-31b-it:free"
     system_prompt = (
         "You are the lead writer for a high-retention, cinematic speculative-story channel called Future Files. "
         "Treat the premise as fiction, not factual reporting. Every episode must feel specifically written for its premise, not like a reusable template. Return ONLY valid JSON with keys: "
@@ -110,8 +110,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         "model": model,
         "temperature": 0.85,
         "max_tokens": 8000,
-        "reasoning": {"effort": "low", "max_tokens": 1200},
-        "messages": [
+                "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Create one original Future Files episode from this premise: {topic}"},
         ],
@@ -126,7 +125,6 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             payload.pop("response_format", None)
             payload["temperature"] = 0.65
             payload["max_tokens"] = 10000
-            payload["reasoning"] = {"effort": "minimal", "max_tokens": 500}
             payload["messages"][1]["content"] += (
                 "\nReturn the full six-scene episode now. The entire response must be one JSON object, "
                 "with no Markdown, preamble, tool calls, or extra keys."
@@ -150,6 +148,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
                 body = exc.read().decode("utf-8", errors="replace")[:220]
                 raise ValueError(f"OpenRouter HTTP {exc.code}: {body}") from exc
 
+            actual_model = str(response_data.get("model", model)) if isinstance(response_data, dict) else model
             raw = _extract_message_text(response_data)
             episode = _parse_episode_json(raw)
             scenes = episode.get("scenes")
@@ -188,7 +187,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             episode["tags"] = list(dict.fromkeys(tags + defaults))[:8]
             if not isinstance(episode.get("hook"), str) or not episode["hook"].strip():
                 episode["hook"] = scenes[0]["short_narration"]
-            print(f"Generated episode with OpenRouter model: {model} (attempt {attempt + 1})")
+            print(f"Generated episode with OpenRouter model: {actual_model} (attempt {attempt + 1})")
             return episode
         except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, IndexError) as exc:
             last_error = exc
