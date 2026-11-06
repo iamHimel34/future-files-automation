@@ -82,29 +82,26 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
     """Generate an episode through OpenRouter; return None only after robust retries fail."""
     api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not api_key:
-        print("OpenRouter key not configured; using built-in free template story.")
+        print("OpenRouter key not configured; creating a clearly labelled local preview. No preview is eligible for publishing.")
         return None
 
     model = os.getenv("OPENROUTER_MODEL", "google/gemma-4-31b-it:free").strip() or "google/gemma-4-31b-it:free"
     system_prompt = (
-        "You are the lead writer for a high-retention, cinematic speculative-story channel called Future Files. "
-        "Treat the premise as fiction, not factual reporting. Every episode must feel specifically written for its premise, not like a reusable template. Return ONLY valid JSON with keys: "
-        "title, description, tags, hook, scenes. tags must be an array of 5-8 short strings. "
-        "scenes must be exactly 6 objects; each has visual_prompt, caption, short_narration, narration, seconds. "
-        "short_narration must be 11-17 words for a 35-55 second vertical Short. "
-        "narration must be 190-220 words per scene for an approximately eight-minute landscape episode. "
-        "The six long narrations must connect into one coherent story with a hook, escalating consequences, "
-        "a meaningful twist caused by an earlier event, a concrete choice with a cost, and a memorable ending. "
-        "Each scene must add a NEW event, clue, decision, or consequence; never restate the premise, pad with generic claims, "
-        "or repeat phrases like 'the first surprise', 'the real danger', 'find a way forward', or 'the future'. "
-        "Use specific objects, places, sensory details, measurable stakes when plausible, and cause-and-effect. "
-        "Keep the scenario clearly speculative; do not invent real-world statistics or present fiction as news. "
-        "Write titles under 60 characters that create a specific curiosity gap without generic clickbait. "
-        "The hook must immediately establish a concrete strange event and an unanswered question; do not start with 'Imagine' or channel branding. "
-        "Every visual_prompt must describe a different, physically specific cinematic shot that could be illustrated; vary shot size, setting, action, and lighting. "
-        "No generic space scenery unless the scene actually takes place in space. Do not ask for words rendered in the image. "
-        "Captions must be 2-5 words and should tease the scene rather than summarize it. Set seconds to 6. "
-        "Description must clearly state the speculative premise and include a natural viewer question. Do not include markdown fences or extra keys."
+        "You are the original lead writer for Future Files After Dark, a channel publishing three-part fictional suspense anthologies. "
+        "Create grounded, original first-person stories with the restrained pacing of an audio storyteller: intimate, conversational, observant, and quietly unsettling. "
+        "Use broad suspense/horror genre conventions only. Do not imitate any existing creator's exact voice, signature phrases, scripts, branding, or known story premises. "
+        "The episode contains exactly THREE distinct fictional stories. Use exactly six scenes: scenes 1-2 are story one, scenes 3-4 are story two, and scenes 5-6 are story three. "
+        "Each pair must be a complete mini-story with its own narrator, ordinary setting, specific unsettling incident, escalation, and satisfying or lingering ending. "
+        "Narrate every story in first person ('I', 'my', 'we') as a personal account, but clearly label the work as fiction in the description. Never claim the stories are true, verified, submitted by viewers, or real events. "
+        "The long narration must be 190-215 words per scene, for an approximately 8-10 minute landscape episode. Keep spoken English natural, use contractions, and vary sentence length. "
+        "The six short_narration lines must each be 11-17 words and work together as a 35-55 second teaser without revealing every ending. "
+        "Each story should open with a concrete detail or event, build tension through plausible cause and effect, and avoid generic filler, repeated beats, and over-explaining the mystery. "
+        "Use fresh settings and varied endings. Avoid cliches such as 'I will never forget', 'you won't believe', 'the real danger', or 'it was only the beginning'. "
+        "Keep the suspense non-graphic: no gore, explicit injury detail, sexual content, or instructions for wrongdoing. Do not involve identifiable real people. "
+        "Visual prompts must begin with a concise searchable subject/place (for example, 'Empty apartment hallway, ...'), then describe a different realistic cinematic still for that scene. Vary location, object, framing, and lighting. No text rendered inside images. "
+        "Captions must be 2-5 words, punchy but not clickbait. Set seconds to 6. "
+        "Write a specific title under 60 characters without claiming the stories are true. Description must say these are original fictional stories and include one natural viewer question. "
+        "Return ONLY valid JSON with keys title, description, tags, hook, scenes. tags must be an array of 5-8 short strings. Each scene needs visual_prompt, caption, short_narration, narration, seconds. No extra keys, markdown fences, or preamble."
     )
     base_payload = {
         "model": model,
@@ -112,7 +109,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         "max_tokens": 8000,
                 "messages": [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": f"Create one original Future Files episode from this premise: {topic}"},
+            {"role": "user", "content": f"Create one original After Dark episode from this collection premise: {topic}. The three stories must be distinct fictional first-person accounts."},
         ],
         "response_format": {"type": "json_object"},
     }
@@ -195,5 +192,5 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             if attempt == 0:
                 print("Retrying once with plain-text JSON output.")
     error_name = type(last_error).__name__ if last_error else "unknown"
-    print(f"OpenRouter generation failed after two attempts ({error_name}); using built-in template story.")
+    print(f"OpenRouter generation failed after two attempts ({error_name}); using a clearly labelled local preview story.")
     return None
