@@ -45,9 +45,9 @@ def make_thumbnail(topic: str, out: Path) -> None:
     draw = ImageDraw.Draw(image, "RGBA")
     mark(draw, 1060, 135, 74)
     draw.rectangle((0, 0, W, H), fill=(0, 0, 0, 42))
-    draw.rectangle((0, 0, 24, H), fill=(104, 211, 255, 255))
+    draw.rectangle((0, 0, 24, H), fill=(166, 86, 92, 255))
     draw.text((72, 68), "FUTURE FILES", font=fnt(30), fill=(142, 224, 255, 255))
-    draw.text((72, 115), "ONE IMPOSSIBLE QUESTION", font=fnt(22), fill=(173, 144, 255, 230))
+    draw.text((72, 115), "AFTER DARK • FICTIONAL HORROR", font=fnt(22), fill=(173, 144, 255, 230))
     words = topic.upper().split()
     lines, current = [], ""
     title_font = fnt(58)
@@ -65,7 +65,7 @@ def make_thumbnail(topic: str, out: Path) -> None:
         draw.text((72, y), line, font=title_font, fill=(247, 250, 255, 255), stroke_width=2, stroke_fill=(22, 35, 70, 255))
         y += 76
     draw.rounded_rectangle((72, 590, 430, 652), radius=16, fill=(116, 71, 180, 210))
-    draw.text((98, 605), "WATCH THE FUTURE UNFOLD", font=fnt(20), fill=(255, 255, 255, 255))
+    draw.text((98, 605), "3 STORIES • ONE NIGHT", font=fnt(20), fill=(255, 255, 255, 255))
     image.save(out, quality=95)
 
 
@@ -82,8 +82,8 @@ def make_banner(out: Path) -> None:
     draw = ImageDraw.Draw(image, "RGBA")
     mark(draw, 1970, 420, 220)
     draw.text((260, 460), "FUTURE FILES", font=fnt(112), fill=(244, 249, 255, 255))
-    draw.text((270, 610), "ONE IMPOSSIBLE QUESTION. ONE CINEMATIC ANSWER.", font=fnt(38), fill=(135, 220, 255, 245))
-    draw.text((270, 710), "SPECULATIVE SCIENCE • STRANGE FUTURES • HUMAN SURVIVAL", font=fnt(26), fill=(183, 147, 255, 220))
+    draw.text((270, 610), "ORIGINAL STORIES FOR THE HOURS AFTER MIDNIGHT.", font=fnt(38), fill=(135, 220, 255, 245))
+    draw.text((270, 710), "FICTIONAL SUSPENSE • FIRST-PERSON STORIES • AFTER DARK", font=fnt(26), fill=(183, 147, 255, 220))
     image.save(out, quality=95)
 
 
