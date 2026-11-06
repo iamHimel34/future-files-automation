@@ -1,4 +1,4 @@
-name: Future Files pipeline
+name: Future Files After Dark pipeline
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       TTS_VOICE: en-US-GuyNeural
-      TTS_RATE: +10%
+      TTS_RATE: '-7%'
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
