@@ -73,7 +73,17 @@ def upload_video(video_path: Path, episode_path: Path, long_form: bool = False) 
         body=body,
         media_body=MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True),
     )
-    response = request.execute()
+    try:
+        response = request.execute()
+    except Exception as exc:
+        from google.auth.exceptions import RefreshError
+
+        if isinstance(exc, RefreshError):
+            raise RuntimeError(
+                "YouTube OAuth refresh failed. The YOUTUBE_REFRESH_TOKEN is expired or revoked; "
+                "reauthorize the channel and replace that GitHub Actions secret."
+            ) from exc
+        raise
     video_id = response.get("id")
     if not video_id:
         raise RuntimeError("YouTube upload response did not include a video ID.")
