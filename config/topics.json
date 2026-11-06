@@ -1,24 +1,33 @@
 {
   "channel_name": "Future Files",
-  "tagline": "One impossible question. One cinematic answer.",
+  "tagline": "Original stories for the hours after midnight.",
   "language": "en",
   "shorts_duration_seconds": 45,
-  "longform_duration_minutes": 8,
+  "longform_duration_minutes": 9,
+  "format": "three original first-person fictional suspense stories per episode",
   "topics": [
-    "What if Earth lost the Moon for 24 hours?",
-    "The first city built under the ocean",
-    "What would happen if humans stopped sleeping?",
-    "A robot discovers the last human signal",
-    "Life in Bangladesh in the year 2100",
-    "What if scientists found a second Earth?",
-    "The final message sent from Mars"
+    "3 Unsettling Night Shift Stories",
+    "3 Disturbing Encounters on Empty Roads",
+    "3 Strange Apartment Hallway Stories",
+    "3 Creepy Experiences in Roadside Motels",
+    "3 Unsettling Stories About Unexpected Visitors",
+    "3 Strange Encounters While Home Alone",
+    "3 Disturbing Late-Night Delivery Stories",
+    "3 Eerie Experiences on the Last Train",
+    "3 Unsettling Stories from Quiet Neighborhoods",
+    "3 Strange Encounters at Empty Offices",
+    "3 Creepy Stories from Overnight Security Shifts",
+    "3 Unsettling Encounters in Old Buildings"
   ],
   "content_rules": [
-    "Write an original script for every episode.",
-    "Do not use copyrighted movie, TV, news, or social-media clips.",
-    "Label realistic synthetic scenes when disclosure is appropriate.",
-    "Avoid medical, political, financial, and dangerous misinformation.",
-    "Use a distinct premise and conclusion for every episode.",
-    "Prefer educational or clearly speculative framing over fabricated facts."
+    "Every episode contains three distinct original fictional first-person suspense stories.",
+    "Each story occupies two connected narration scenes and has its own setting, event, escalation, and ending.",
+    "Never claim fictional stories are true, verified, submitted by viewers, or real events.",
+    "Do not imitate any creator's exact voice, scripts, recurring phrases, branding, or story premises.",
+    "Use grounded ordinary settings, restrained dread, concrete sensory details, plausible cause and effect, and varied endings.",
+    "No graphic gore, explicit injury detail, sexual content, or instructions for wrongdoing.",
+    "Do not use copyrighted movie, television, news, or social-media clips.",
+    "Use permissively licensed visual sources and retain attribution records.",
+    "Keep the six-scene Short teaser under 58 seconds and the landscape episode around 8–10 minutes."
   ]
 }
