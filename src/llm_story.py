@@ -159,8 +159,8 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
                         raise ValueError(f"LLM scene {index} is missing required text: {key}")
                 short_words = len(scene["short_narration"].split())
                 long_words = len(scene["narration"].split())
-                if not 9 <= short_words <= 22:
-                    raise ValueError(f"Short narration in scene {index} has {short_words} words; expected 9-22")
+                if not 11 <= short_words <= 17:
+                    raise ValueError(f"Short narration in scene {index} has {short_words} words; expected 11-17")
                 if not 175 <= long_words <= 235:
                     raise ValueError(f"Long narration in scene {index} has {long_words} words; expected 175-235")
                 if len(scene["caption"].split()) > 5:
