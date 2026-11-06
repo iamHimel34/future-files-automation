@@ -36,7 +36,7 @@ jobs:
       DRY_RUN: false
       LLM_PROVIDER: openrouter-optional
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'google/gemma-4-31b-it:free' }}
+      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       CONTENT_MODE: llm-with-free-template-fallback
       VIDEO_PROVIDER: mock
       UPLOAD_TO_YOUTUBE: true
