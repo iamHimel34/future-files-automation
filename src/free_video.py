@@ -81,7 +81,7 @@ def scene_frame(
         draw.ellipse((x, y, x + 3, y + 3), fill=(180, 225, 255, 130))
     draw.rectangle((0, 0, W, H), fill=(0, 0, 0, 32))
     draw.rectangle((0, 0, 14, H), fill=(105, 214, 255, 255))
-    draw.text((48, 52), "FUTURE FILES", font=font(28), fill=(150, 224, 255, 255))
+    draw.text((48, 52), "FUTURE FILES  |  AFTER DARK", font=font(25), fill=(150, 224, 255, 255))
     draw.text((W - 98, 58), f"{scene_number:02d}/{total:02d}", font=font(22), fill=(185, 160, 255, 230))
     caption_font = font(43)
     lines = wrap(draw, caption.upper(), caption_font, W - 110)
@@ -103,7 +103,7 @@ def scene_frame(
             y += line_height
 
     draw.rounded_rectangle((48, H - 145, W - 48, H - 55), radius=18, fill=(8, 17, 43, 225), outline=(104, 211, 255, 120), width=2)
-    draw.text((72, H - 120), "ONE IMPOSSIBLE QUESTION. ONE CINEMATIC ANSWER.", font=font(19), fill=(173, 206, 232, 245))
+    draw.text((72, H - 120), "THREE FICTIONAL STORIES. ONE UNEASY NIGHT.", font=font(19), fill=(173, 206, 232, 245))
     return image
 
 
