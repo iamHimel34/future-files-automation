@@ -72,7 +72,7 @@ def frame(
         y = (i * 71 + scene_index * 53) % (H - 120)
         draw.ellipse((x, y, x + 3, y + 3), fill=(180, 225, 255, 120))
     draw.rectangle((0, 0, W, 10), fill=(105, 214, 255, 255))
-    draw.text((44, 30), "FUTURE FILES  |  FULL FILE", font=font(24), fill=(170, 225, 255, 255))
+    draw.text((44, 30), "FUTURE FILES  |  AFTER DARK", font=font(24), fill=(170, 225, 255, 255))
     draw.text((W - 100, 34), f"{scene_number:02d}/{total:02d}", font=font(20), fill=(205, 180, 255, 240))
     caption_font = font(40)
     lines = wrap(draw, caption.upper(), caption_font, W - 180)
@@ -94,7 +94,7 @@ def frame(
             y += line_height
 
     draw.rounded_rectangle((42, H - 82, W - 42, H - 30), radius=12, fill=(8, 17, 43, 225), outline=(104, 211, 255, 120), width=2)
-    draw.text((64, H - 68), "ORIGINAL SPECULATIVE STORY  •  FUTURE FILES", font=font(18), fill=(173, 206, 232, 245))
+    draw.text((64, H - 68), "ORIGINAL FICTIONAL SUSPENSE  •  FUTURE FILES", font=font(18), fill=(173, 206, 232, 245))
     return image
 
 
