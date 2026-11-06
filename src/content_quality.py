@@ -75,7 +75,7 @@ def evaluate(data: dict) -> dict:
         and len(set(captions)) == len(captions)
         and all(2 <= len(words(caption)) <= 5 for caption in captions)
     )
-    short_ok = bool(short_lines) and all(9 <= count <= 22 for count in short_lines)
+    short_ok = bool(short_lines) and all(11 <= count <= 17 for count in short_lines)
     score += 20 if visuals_ok and short_ok else 8
     checks.append({
         "name": "visuals_short_and_captions",
