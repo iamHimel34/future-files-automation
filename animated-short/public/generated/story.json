@@ -1,0 +1,13 @@
+{
+  "title": "The Town That Forgot Its Clock",
+  "hook": "At exactly noon, every clock in the town stopped—but nobody noticed.",
+  "totalFrames": 1800,
+  "scenes": [
+    {"caption":"EVERY CLOCK STOPPED","narration":"At exactly noon, every clock in the town stopped at the same second.","audio":"generated/scene-01.mp3","durationInFrames":300,"location":"town square","mood":"curious","action":"a young clockmaker looks up at the silent tower"},
+    {"caption":"NO ONE LOOKED UP","narration":"People kept walking, shops kept opening, and the clockmaker was the only person who heard the silence.","audio":"generated/scene-02.mp3","durationInFrames":300,"location":"market street","mood":"mysterious","action":"the clockmaker moves through a busy market"},
+    {"caption":"A NOTE UNDER THE DOOR","narration":"Inside the tower, a folded note waited beneath the door, written in the clockmaker's own handwriting.","audio":"generated/scene-03.mp3","durationInFrames":300,"location":"clock tower entrance","mood":"uneasy","action":"the clockmaker discovers a folded note"},
+    {"caption":"THE MESSAGE WAS SIMPLE","narration":"It said, 'Do not wind the clock.' But the great clock had not been wound in twenty years.","audio":"generated/scene-04.mp3","durationInFrames":300,"location":"clock tower interior","mood":"tense","action":"the clockmaker studies the enormous silent gears"},
+    {"caption":"ONE GEAR WAS MOVING","narration":"Then one tiny gear turned by itself, and every clock in town began ticking backward.","audio":"generated/scene-05.mp3","durationInFrames":300,"location":"tower mechanism room","mood":"wonder","action":"a single gear begins turning as the clockmaker steps back"},
+    {"caption":"THE CLOCK WAS COUNTING DOWN","narration":"The clockmaker finally understood: the town had not lost time. It had been given one extra day.","audio":"generated/scene-06.mp3","durationInFrames":300,"location":"town square at sunset","mood":"reveal","action":"the clockmaker watches the town as the tower clock moves again"}
+  ]
+}
