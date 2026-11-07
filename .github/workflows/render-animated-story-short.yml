@@ -55,20 +55,32 @@ jobs:
         run: |
           mkdir -p artifacts
           if [ "${{ inputs.render_quality }}" = "preview" ]; then
-            npx remotion render src/index.ts FutureFilesShort artifacts/future-files-animated-short.mp4 --codec=h264 --crf=22 --pixel-format=yuv420p --concurrency=2
-          else
             npx remotion render src/index.ts FutureFilesShort artifacts/future-files-animated-short.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p --concurrency=2
+          else
+            npx remotion render src/index.ts FutureFilesShort artifacts/future-files-animated-short.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=2
           fi
       - name: Validate output
         run: |
           test -s animated-short/artifacts/future-files-animated-short.mp4
-          ffprobe -v error -show_entries stream=codec_type,width,height -of json animated-short/artifacts/future-files-animated-short.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of json animated-short/artifacts/future-files-animated-short.mp4 | tee animated-short/artifacts/video-metadata.json
+          python - <<'PY'
+          import json
+          data = json.load(open("animated-short/artifacts/video-metadata.json", encoding="utf-8"))
+          streams = data.get("streams", [])
+          assert streams, "No video stream found"
+          video = streams[0]
+          assert (video.get("width"), video.get("height")) == (1080, 1920), f"Unexpected dimensions: {video}"
+          assert video.get("codec_name") == "h264", f"Unexpected codec: {video}"
+          print("Validated: H.264, 1080x1920 vertical video")
+          PY
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 animated-short/artifacts/future-files-animated-short.mp4 | grep -q .
       - name: Upload review artifact
         uses: actions/upload-artifact@v4
         with:
           name: future-files-animated-short-${{ github.run_number }}
           path: |
             animated-short/artifacts/*.mp4
+            animated-short/artifacts/video-metadata.json
             animated-short/public/generated/story.json
             animated-short/public/generated/*.mp3
           if-no-files-found: error
