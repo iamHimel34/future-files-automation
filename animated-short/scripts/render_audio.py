@@ -47,7 +47,14 @@ async def main_async() -> int:
          "[0:a]volume=0.075,lowpass=f=420[a0];[1:a]volume=0.035,lowpass=f=620[a1];"
          f"[a0][a1]amix=inputs=2:duration=longest,afade=t=in:st=0:d=1.8,afade=t=out:st={fade_start:.3f}:d=2.5[aout]",
          "-map", "[aout]", "-codec:a", "libmp3lame", "-q:a", "6", str(ambience)])
-    print(f"Audio ready: {duration:.1f}s | {VOICE} {RATE}")
+    transition = GENERATED / "scene-transition.mp3"
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=118:duration=0.62",
+         "-f", "lavfi", "-i", "sine=frequency=236:duration=0.42",
+         "-filter_complex", "[0:a]volume=0.34,lowpass=f=260,afade=t=out:st=0.12:d=0.48[a0];"
+         "[1:a]volume=0.10,lowpass=f=520,afade=t=out:st=0.06:d=0.36[a1];"
+         "[a0][a1]amix=inputs=2:duration=longest,alimiter=limit=0.8[out]",
+         "-map", "[out]", "-codec:a", "libmp3lame", "-q:a", "7", str(transition)])
+    print(f"Audio ready: {duration:.1f}s | {VOICE} {RATE} | subtle scene transition cue generated")
     return 0
 
 if __name__ == "__main__":
