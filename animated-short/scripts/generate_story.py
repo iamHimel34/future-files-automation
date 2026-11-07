@@ -87,7 +87,7 @@ def request_story(api_key: str, model: str, prompt: str) -> dict:
         raise ValueError(f"OpenRouter returned empty story content: {str(reason)[:350]}")
     # Some providers wrap JSON in Markdown fences despite the JSON-only instruction.
     raw = raw.strip()
-    raw = re.sub(r"^\`\`\`(?:json)?\\s*|\\s*\`\`\`$", "", raw, flags=re.IGNORECASE)
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE)
     return validate(json.loads(raw))
 
 def main() -> int:
