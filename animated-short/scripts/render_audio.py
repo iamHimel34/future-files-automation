@@ -34,7 +34,7 @@ async def main_async() -> int:
         frames = max(150, math.ceil((seconds + 0.35) * FPS))
         scene["audio"] = f"generated/scene-{index:02d}.mp3"
         scene["durationInFrames"] = frames
-        cursor += frames
+        cursor += frames - (12 if index < len(story["scenes"]) else 0)
         print(f"Scene {index}: {seconds:.2f}s voice, {frames} frames")
     story["totalFrames"] = cursor
     STORY.write_text(json.dumps(story, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
