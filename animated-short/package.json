@@ -1,0 +1,26 @@
+{
+  "name": "future-files-animated-short",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Original 2D-character-in-3D-world animated shorts for Future Files.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts FutureFilesShort artifacts/future-files-animated-short.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p --concurrency=2",
+    "still": "remotion still src/index.ts FutureFilesShort artifacts/preview.png --frame=180"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.6",
+    "@react-three/fiber": "^9.4.0",
+    "@remotion/cli": "4.0.528",
+    "@remotion/three": "4.0.528",
+    "remotion": "4.0.528",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "@types/three": "^0.180.0",
+    "typescript": "^5.9.2"
+  }
+}

@@ -1,0 +1,42 @@
+name: Animated Short Type Check
+
+on:
+  pull_request:
+    paths:
+      - 'animated-short/**'
+      - '.github/workflows/animated-short-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        working-directory: animated-short
+        run: npm install
+      - name: TypeScript check
+        working-directory: animated-short
+        run: npx tsc --noEmit
+      - name: Python syntax check
+        run: python -m compileall -q animated-short/scripts
+      - name: Validate sample story structure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('animated-short/public/generated/story.json')
+          data = json.loads(p.read_text(encoding='utf-8'))
+          assert len(data['scenes']) == 6
+          assert all(s.get('caption') and s.get('narration') and s.get('audio') for s in data['scenes'])
+          print('Sample story structure passed.')
+          PY
