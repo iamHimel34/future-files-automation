@@ -1,6 +1,11 @@
 name: Render Animated Story Short
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/render-animated-story-short.yml"
+      - "animated-short/**"
   workflow_dispatch:
     inputs:
       story_prompt:
@@ -50,11 +55,14 @@ jobs:
         run: python animated-short/scripts/generate_story.py
       - name: Generate narration and ambient sound
         run: python animated-short/scripts/render_audio.py
+      - name: Type-check Remotion project
+        working-directory: animated-short
+        run: npx tsc --noEmit
       - name: Render video
         working-directory: animated-short
         run: |
           mkdir -p artifacts
-          if [ "${{ inputs.render_quality }}" = "preview" ]; then
+          if [ "${{ inputs.render_quality || 'preview' }}" = "preview" ]; then
             npx remotion render src/index.ts FutureFilesShort artifacts/future-files-animated-short.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p --concurrency=2
           else
             npx remotion render src/index.ts FutureFilesShort artifacts/future-files-animated-short.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=2
