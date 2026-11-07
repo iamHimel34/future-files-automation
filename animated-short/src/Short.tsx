@@ -106,8 +106,8 @@ const World: React.FC<{scene:SceneData;index:number;frame:number}> = ({scene,ind
         </mesh>
 
         {isCoast && <>
-          <mesh position={[0,-0.82,-5.8]} rotation={[-0.08,0,0]}>
-            <boxGeometry args={[25,2.5,0.2]}/>
+          <mesh position={[0,-0.78,-5.8]} rotation={[-Math.PI/2,0,0]}>
+            <planeGeometry args={[25,9]}/>
             <meshStandardMaterial color="#274b63" roughness={0.42}/>
           </mesh>
           {[0,1,2,3,4].map(n=><Box key={n} size={[2.2,0.035,0.06]} position={[-4+n*2+seaShift,-0.75+(n%2)*0.16,-5.55]} color="#8ab9c1"/>)}
@@ -207,6 +207,7 @@ const SceneLayer: React.FC<{scene:SceneData;index:number}> = ({scene,index}) => 
         <div style={{position:'absolute',top:0,left:0,height:8,width:`${(frame/duration)*100}%`,background:'#ffd36b',boxShadow:'0 0 16px #ffd36b'}}/>
         <div style={{position:'absolute',top:155,left:60,fontFamily:'Arial,sans-serif',fontSize:19,fontWeight:800,letterSpacing:4,color:'rgba(255,255,255,.68)'}}>SHOT {String(shotNumber+1).padStart(2,'0')}</div>
       </AbsoluteFill>
+      <Audio src={staticFile("generated/scene-transition.mp3")} volume={0.12}/>
       <Audio src={staticFile(scene.audio)}/>
     </AbsoluteFill>
   );
