@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feat/animated-2d-in-3d-shorts
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
