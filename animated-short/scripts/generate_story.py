@@ -47,12 +47,23 @@ def validate(data: dict) -> dict:
     data["hook"] = str(data.get("hook") or data["scenes"][0]["narration"]).strip()
     return data
 
-def main() -> int:
-    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
-    if not api_key:
-        raise SystemExit("OPENROUTER_API_KEY is missing. Add it as a GitHub Actions secret or set it locally.")
-    prompt = os.getenv("STORY_PROMPT", "").strip() or "A strange event in a quiet town leads to an unexpected reveal."
-    model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
+def fallback_story(prompt: str) -> dict:
+    # Local original fallback keeps preview rendering testable when free model
+    # providers are unavailable or return an empty completion.
+    return {
+        "title": "The Lighthouse That Blinked Twice",
+        "hook": "At 2:17 every morning, the abandoned lighthouse flashed twice, though its power had been cut for twenty years.",
+        "scenes": [
+            {"caption":"TWO LIGHTS","narration":"At 2:17 every morning, the abandoned lighthouse flashed twice, though its power had been cut for twenty years. Nobody in town would go near it.","location":"foggy coastal village","mood":"mysterious","action":"two distant flashes pierce the fog"},
+            {"caption":"THE OLD KEY","narration":"One evening, curious teenager Mara found a brass key tucked inside her grandfather’s desk, wrapped in a map marked with the lighthouse.","location":"quiet attic study","mood":"curious","action":"Mara unfolds the marked map"},
+            {"caption":"UP THE HILL","narration":"The map led her through wet grass to a locked iron door. The key turned easily, and a warm golden glow spilled outside.","location":"lighthouse entrance","mood":"tense","action":"the iron door slowly opens"},
+            {"caption":"EMPTY ROOM","narration":"Inside, dust covered everything. No machine, no wires, no footprints. Then Mara noticed a small mirror pointed toward the distant sea.","location":"lighthouse lantern room","mood":"uneasy","action":"Mara studies the old mirror"},
+            {"caption":"THE SECRET SIGNAL","narration":"A ship answered with two flashes. Mara tilted the mirror, and the lighthouse blinked again. It was never a warning; it was a message.","location":"tower window above the sea","mood":"wonder","action":"a ship replies across dark water"},
+            {"caption":"GRANDFATHER'S PROMISE","narration":"At home, she found a note in the key’s wrapping: “If the ship returns, tell them I kept the light.” Her grandfather had been the keeper.","location":"warm kitchen at dawn","mood":"emotional","action":"Mara reads the handwritten note"},
+        ],
+    }
+
+def request_story(api_key: str, model: str, prompt: str) -> dict:
     payload = {"model": model, "temperature": 0.9, "max_tokens": 2600, "messages": [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": f"Create one fresh story from this seed: {prompt}. Six scenes must connect continuously."}
@@ -62,20 +73,43 @@ def main() -> int:
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
                  "HTTP-Referer": "https://github.com/iamHimel34/future-files-automation",
                  "X-Title": "Future Files Animated Shorts"}, method="POST")
-    try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise SystemExit(f"OpenRouter HTTP {exc.code}: {exc.read().decode('utf-8', errors='replace')[:500]}") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise SystemExit(f"OpenRouter request failed: {exc}") from exc
-    try:
-        raw = result["choices"][0]["message"]["content"]
-        if isinstance(raw, list):
-            raw = "".join(part.get("text", "") for part in raw if isinstance(part, dict))
-        data = validate(json.loads(raw))
-    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
-        raise SystemExit(f"Invalid story response: {exc}") from exc
+    with urllib.request.urlopen(request, timeout=120) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    choices = result.get("choices") or []
+    if not choices or not isinstance(choices[0], dict):
+        raise ValueError(f"OpenRouter returned no choices: {str(result.get('error') or result)[:350]}")
+    message = choices[0].get("message") or {}
+    raw = message.get("content")
+    if isinstance(raw, list):
+        raw = "".join(part.get("text", "") for part in raw if isinstance(part, dict))
+    if not isinstance(raw, str) or not raw.strip():
+        reason = choices[0].get("finish_reason") or message.get("refusal") or result.get("error") or "empty model content"
+        raise ValueError(f"OpenRouter returned empty story content: {str(reason)[:350]}")
+    # Some providers wrap JSON in Markdown fences despite the JSON-only instruction.
+    raw = raw.strip()
+    raw = re.sub(r"^\`\`\`(?:json)?\\s*|\\s*\`\`\`$", "", raw, flags=re.IGNORECASE)
+    return validate(json.loads(raw))
+
+def main() -> int:
+    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    prompt = os.getenv("STORY_PROMPT", "").strip() or "A strange event in a quiet town leads to an unexpected reveal."
+    model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
+    data = None
+    last_error = None
+    if api_key:
+        for attempt in range(1, 4):
+            try:
+                data = request_story(api_key, model, prompt)
+                print(f"Story generated by OpenRouter model: {model} (attempt {attempt})")
+                break
+            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                last_error = exc
+                print(f"OpenRouter story attempt {attempt}/3 failed: {type(exc).__name__}: {str(exc)[:350]}")
+    else:
+        print("OPENROUTER_API_KEY is not set; using the bundled original preview story.")
+    if data is None:
+        data = validate(fallback_story(prompt))
+        print(f"WARNING: using bundled original fallback story because model generation failed: {str(last_error)[:350] if last_error else 'no API key'}")
     for i, scene in enumerate(data["scenes"], 1):
         scene["audio"] = f"generated/scene-{i:02d}.mp3"
         scene["durationInFrames"] = 300
@@ -84,7 +118,7 @@ def main() -> int:
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     ARTIFACT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Generated {data['title']} | {sum(count_words(s['narration']) for s in data['scenes'])} words | {result.get('model', model)}")
+    print(f"Prepared {data['title']} | {sum(count_words(s['narration']) for s in data['scenes'])} words")
     return 0
 
 if __name__ == "__main__":
