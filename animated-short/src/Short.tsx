@@ -43,11 +43,24 @@ function phraseAt(narration: string, frame: number, duration: number) {
   const total = weights.reduce((a,b)=>a+b,0);
   let cursor = 0;
   for (let i=0;i<chunks.length;i++) {
-    const span = duration * 0.88 * weights[i] / total;
-    if (frame >= cursor && frame < cursor + span) return {words:chunks[i], progress:(frame-cursor)/span, index:i};
+    const span = duration * 0.90 * weights[i] / total;
+    if (frame >= cursor && frame < cursor + span) {
+      const local = frame - cursor;
+      const wordWeights = chunks[i].map(word => Math.max(3, word.length));
+      const wordTotal = wordWeights.reduce((a,b)=>a+b,0);
+      let wordCursor = 0;
+      let activeWord = chunks[i].length - 1;
+      for (let w=0;w<wordWeights.length;w++) {
+        const wordSpan = span * wordWeights[w] / wordTotal;
+        if (local >= wordCursor && local < wordCursor + wordSpan) { activeWord = w; break; }
+        wordCursor += wordSpan;
+      }
+      return {words:chunks[i], progress:local/span, index:i, activeWord};
+    }
     cursor += span;
   }
-  return {words:chunks[chunks.length-1] || words, progress:1, index:chunks.length-1};
+  const last = chunks[chunks.length-1] || words;
+  return {words:last, progress:1, index:chunks.length-1, activeWord:last.length-1};
 }
 
 const Box: React.FC<{size:Vec3;position:Vec3;color:string;rotation?:Vec3}> = ({size,position,color,rotation=[0,0,0]}) => (
@@ -181,7 +194,7 @@ const Subtitle: React.FC<{scene:SceneData;frame:number}> = ({scene,frame}) => {
   return (
     <AbsoluteFill style={{justifyContent:'flex-end',alignItems:'center',padding:'0 66px 205px',pointerEvents:'none'}}>
       <div style={{maxWidth:950,minHeight:118,display:'flex',alignItems:'center',justifyContent:'center',flexWrap:'wrap',gap:'8px 15px',padding:'22px 30px',borderRadius:22,background:'rgba(8,13,24,.88)',border:'2px solid rgba(255,255,255,.82)',boxShadow:'0 12px 34px rgba(0,0,0,.42)',transform:`translateY(${enter}px) scale(${scale})`}}>
-        {words.map((word,i)=><span key={i} style={{fontFamily:'Arial Black,Arial,sans-serif',fontSize:59,fontWeight:1000,lineHeight:1.12,letterSpacing:-1.5,color:i===words.length-1?'#ffd86b':'#ffffff',textShadow:'0 4px 0 #101827, 0 7px 18px rgba(0,0,0,.8)',textTransform:'uppercase'}}>{word}</span>)}
+        {words.map((word,i)=><span key={i} style={{fontFamily:'Arial Black,Arial,sans-serif',fontSize:60,fontWeight:1000,lineHeight:1.12,letterSpacing:-1.7,color:i===phrase.activeWord?'#101827':'#ffffff',background:i===phrase.activeWord?'#ffd86b':'transparent',padding:i===phrase.activeWord?'2px 8px':'2px 0',borderRadius:8,textShadow:i===phrase.activeWord?'none':'0 4px 0 #101827, 0 7px 18px rgba(0,0,0,.8)',textTransform:'uppercase',transform:i===phrase.activeWord?'translateY(-5px) scale(1.06)':'none'}}>{word}</span>)}
       </div>
     </AbsoluteFill>
   );
@@ -192,9 +205,11 @@ const SceneLayer: React.FC<{scene:SceneData;index:number}> = ({scene,index}) => 
   const duration = scene.durationInFrames;
   const opacity = interpolate(frame,[0,8,duration-8,duration],[0,1,1,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
   const titleY = interpolate(frame,[0,16],[65,0],{extrapolateRight:'clamp'});
-  const shotNumber = Math.floor(frame/42)%shots.length;
+  const shotNumber = Math.floor(frame/36)%shots.length;
+  const cutFlash = frame % 36 < 3 ? 0.18 : 0;
+  const scenePulse = 1 + Math.sin(frame/19)*0.008;
   return (
-    <AbsoluteFill style={{opacity,backgroundColor:'#172033'}}>
+    <AbsoluteFill style={{opacity,backgroundColor:'#172033',transform:`scale(${scenePulse})`}}>
       <ThreeCanvas width={1080} height={1920} camera={{position:[0,1.5,8],fov:39}} style={{position:'absolute',inset:0}}>
         <World scene={scene} index={index} frame={frame}/>
       </ThreeCanvas>
@@ -204,7 +219,8 @@ const SceneLayer: React.FC<{scene:SceneData;index:number}> = ({scene,index}) => 
           <div style={{fontFamily:'Arial,sans-serif',fontSize:23,fontWeight:800,letterSpacing:3,color:'#fff',textShadow:'0 2px 8px #111'}}>0{index+1} / 06</div>
         </div>
         <Subtitle scene={scene} frame={frame}/>
-        <div style={{position:'absolute',top:0,left:0,height:8,width:`${(frame/duration)*100}%`,background:'#ffd36b',boxShadow:'0 0 16px #ffd36b'}}/>
+        <div style={{position:'absolute',inset:0,background:'#ffffff',opacity:cutFlash,pointerEvents:'none'}}/>
+        <div style={{position:'absolute',top:0,left:0,height:9,width:`${(frame/duration)*100}%`,background:'linear-gradient(90deg,#ffb84d,#fff09a)',boxShadow:'0 0 20px #ffd36b'}}/>
         <div style={{position:'absolute',top:155,left:60,fontFamily:'Arial,sans-serif',fontSize:19,fontWeight:800,letterSpacing:4,color:'rgba(255,255,255,.68)'}}>SHOT {String(shotNumber+1).padStart(2,'0')}</div>
       </AbsoluteFill>
       <Audio src={staticFile("generated/scene-transition.mp3")} volume={0.12}/>
