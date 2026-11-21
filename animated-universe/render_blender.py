@@ -23,6 +23,8 @@ def arguments():
     parser.add_argument("--story", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--quality", choices=("preview", "final"), default="preview")
+    parser.add_argument("--quality", choices=("preview", "final"), default="preview")
+    parser.add_argument("--smoke-test", action="store_true", help="Render one low-resolution still to test the Blender scene.")
     return parser.parse_args(argv)
 
 
@@ -528,7 +530,9 @@ def main():
     if len(story.get("scenes", [])) != 6:
         raise SystemExit("Blender renderer expects exactly six scenes.")
     for scene_data in story["scenes"]:
-        if not scene_data.get("duration_seconds"):
+        if args.smoke_test:
+            scene_data["duration_seconds"] = 0.5
+        elif not scene_data.get("duration_seconds"):
             raise SystemExit("Run render_audio.py before Blender; scene timings are missing.")
 
     bpy.ops.object.select_all(action="SELECT")
@@ -563,6 +567,17 @@ def main():
         f"{args.quality} | {fps} fps | {frame_end} frames | "
         f"Cycles CPU, {bpy.context.scene.cycles.samples} samples"
     )
+    if args.smoke_test:
+        scene = bpy.context.scene
+        scene.render.image_settings.file_format = "PNG"
+        scene.render.resolution_percentage = 50
+        scene.render.use_motion_blur = False
+        scene.frame_end = 1
+        bpy.ops.render.render(write_still=True)
+        if not output_path.exists() or output_path.stat().st_size < 10_000:
+            raise SystemExit("Blender smoke test did not produce a valid still image.")
+        print(f"Blender scene smoke test passed: {output_path} ({output_path.stat().st_size} bytes)")
+        return
     bpy.ops.render.render(animation=True)
     if not output_path.exists() or output_path.stat().st_size < 100_000:
         raise SystemExit("Blender did not create a valid rendered video.")
