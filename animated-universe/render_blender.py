@@ -570,6 +570,7 @@ def main():
     if args.smoke_test:
         scene = bpy.context.scene
         scene.render.image_settings.file_format = "PNG"
+        scene.render.use_file_extension = False
         scene.render.resolution_percentage = 50
         scene.render.use_motion_blur = False
         scene.frame_end = 1
