@@ -52,6 +52,20 @@ jobs:
       - name: Run story validation tests
         run: python -m unittest discover -s animated-universe/tests -v
 
+      - name: Install Blender for render smoke test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Render one Blender still frame
+        run: |
+          blender --background --factory-startup \
+            --python animated-universe/render_blender.py -- \
+            --story animated-universe/story.sample.json \
+            --output "$RUNNER_TEMP/midnight-museum-smoke.png" \
+            --quality preview --smoke-test
+          test -s "$RUNNER_TEMP/midnight-museum-smoke.png"
+
   render:
     name: Build review video
     if: github.event_name == 'workflow_dispatch'
