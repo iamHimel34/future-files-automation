@@ -1,0 +1,99 @@
+name: Render Hindi 3D Midnight Museum Short
+
+on:
+  pull_request:
+    paths:
+      - "animated-universe/**"
+      - ".github/workflows/animated-universe-render.yml"
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: "Render quality"
+        required: true
+        type: choice
+        options:
+          - preview
+          - final
+        default: preview
+      use_sample_story:
+        description: "Use the bundled pilot story (yes), or generate a new story (no)"
+        required: true
+        type: choice
+        options:
+          - "yes"
+          - "no"
+        default: "yes"
+      story_seed:
+        description: "Optional seed for a new story"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: midnight-museum-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Validate story engine and Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python files
+        run: python -m compileall -q animated-universe
+      - name: Install unit-test requirements
+        run: python -m pip install --disable-pip-version-check -r animated-universe/requirements.txt
+      - name: Run story validation tests
+        run: python -m unittest discover -s animated-universe/tests -v
+
+  render:
+    name: Build review video
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+      STORY_SEED: ${{ inputs.story_seed }}
+      HINDI_TTS_VOICE: hi-IN-MadhurNeural
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Blender, FFmpeg and Hindi subtitle fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg fonts-noto-core fonts-dejavu-core
+          blender --version
+          ffmpeg -version | head -n 2
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check -r animated-universe/requirements.txt
+      - name: Validate source and sample story
+        run: |
+          python -m compileall -q animated-universe
+          python -m unittest discover -s animated-universe/tests -v
+      - name: Render the bundled pilot
+        if: inputs.use_sample_story == 'yes'
+        run: python animated-universe/run_pipeline.py --quality "${{ inputs.quality }}" --sample
+      - name: Generate and render an original episode
+        if: inputs.use_sample_story == 'no'
+        run: python animated-universe/run_pipeline.py --quality "${{ inputs.quality }}" --seed "$STORY_SEED"
+      - name: Upload review files
+        uses: actions/upload-artifact@v4
+        with:
+          name: midnight-museum-${{ github.run_number }}
+          path: |
+            animated-universe/artifacts/future-files-midnight-museum-short.mp4
+            animated-universe/artifacts/thumbnail.jpg
+            animated-universe/artifacts/story.json
+            animated-universe/artifacts/captions.srt
+            animated-universe/artifacts/render-report.json
+          if-no-files-found: error
+          retention-days: 14
