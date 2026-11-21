@@ -5,6 +5,11 @@ on:
     paths:
       - "animated-universe/**"
       - ".github/workflows/animated-universe-render.yml"
+  push:
+    branches: [main]
+    paths:
+      - "animated-universe/**"
+      - ".github/workflows/animated-universe-render.yml"
   workflow_dispatch:
     inputs:
       quality:
@@ -68,7 +73,7 @@ jobs:
 
   render:
     name: Build review video
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -94,11 +99,11 @@ jobs:
           python -m compileall -q animated-universe
           python -m unittest discover -s animated-universe/tests -v
       - name: Render the bundled pilot
-        if: inputs.use_sample_story == 'yes'
-        run: python animated-universe/run_pipeline.py --quality "${{ inputs.quality }}" --sample
+        if: github.event_name == 'push' || inputs.use_sample_story == 'yes'
+        run: python animated-universe/run_pipeline.py --quality "${{ inputs.quality || 'preview' }}" --sample
       - name: Generate and render an original episode
-        if: inputs.use_sample_story == 'no'
-        run: python animated-universe/run_pipeline.py --quality "${{ inputs.quality }}" --seed "$STORY_SEED"
+        if: github.event_name == 'workflow_dispatch' && inputs.use_sample_story == 'no'
+        run: python animated-universe/run_pipeline.py --quality "${{ inputs.quality || 'preview' }}" --seed "$STORY_SEED"
       - name: Upload review files
         uses: actions/upload-artifact@v4
         with:
