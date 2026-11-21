@@ -367,12 +367,12 @@ def animate_scene(story, hero, arms, legs, tikki, tail, watch_root, watch_hand, 
         action = scene_data["action"]
 
         # Character animation is keyed per beat. The same model is reused in every episode.
-        hero_start = (-0.55, 0.0, 0.0)
-        hero_end = (-0.55, 0.0, 0.0)
+        hero_start = (0.0, 0.0, 0.0)
+        hero_end = (0.0, 0.0, 0.0)
         if action == "walk":
-            hero_end = (-0.24, 0.0, 0.0)
+            hero_end = (0.31, 0.0, 0.0)
         elif action == "celebrate":
-            hero_end = (-0.55, 0.0, 0.12)
+            hero_end = (0.0, 0.0, 0.12)
         animate_location(hero, start, end, hero_start, hero_end)
 
         for side, arm in zip((-1, 1), arms):
@@ -395,7 +395,7 @@ def animate_scene(story, hero, arms, legs, tikki, tail, watch_root, watch_hand, 
             leg.rotation_euler = (0, 0, 0)
             leg.keyframe_insert(data_path="rotation_euler", frame=end)
 
-        animate_location(tikki, start, end, (0.88, 0.02, 1.28), (0.88, 0.02, 1.43 if index % 2 == 0 else 1.34))
+        animate_location(tikki, start, end, (0.0, 0.0, 0.0), (0.0, 0.0, 0.15 if index % 2 == 0 else 0.06))
         tail.rotation_euler = (math.pi / 2, 0.25, 0)
         tail.keyframe_insert(data_path="rotation_euler", frame=start)
         tail.rotation_euler = (math.pi / 2, 0.25, 0.65)
