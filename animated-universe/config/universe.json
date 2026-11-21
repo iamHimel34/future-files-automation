@@ -1,0 +1,48 @@
+{
+  "series": "Future Files: The Midnight Museum",
+  "working_title": "The Midnight Museum",
+  "language": "hi-IN",
+  "voice": "hi-IN-MadhurNeural",
+  "format": {
+    "primary": "youtube_shorts",
+    "aspect_ratio": "9:16",
+    "preview_resolution": [480, 854],
+    "final_resolution": [720, 1280],
+    "fps_preview": 20,
+    "fps_final": 24
+  },
+  "concept": "An impossible museum where every mysterious artifact opens a new original story-world. The museum is the recurring hub; each episode can move into comedy, mystery, emotional storytelling, adventure, or fantasy.",
+  "characters": [
+    {
+      "id": "ruhan",
+      "name": "Ruhan",
+      "role": "curious young museum apprentice",
+      "visual_identity": "stylized 3D cartoon, dark curly hair, teal jacket, mustard scarf, expressive brown eyes, warm and curious personality",
+      "continuity_rule": "Keep the same face, outfit, proportions, colors, and voice identity in every episode."
+    },
+    {
+      "id": "tikki",
+      "name": "Tikki",
+      "role": "small clockwork fox companion",
+      "visual_identity": "small copper-orange mechanical fox, rounded body, pointed ears, ivory clock-face chest, glowing cyan eyes, tiny brass tail",
+      "continuity_rule": "Keep the same silhouette, copper-orange finish, clock-face chest, and cyan eyes in every episode."
+    }
+  ],
+  "genre_rotation": ["comedy", "mystery", "emotional", "adventure", "fantasy"],
+  "audience": "general audience; family-friendly, not specifically targeted at young children",
+  "story_rules": [
+    "Use original fictional stories, characters, dialogue, and visual designs.",
+    "Open with a clear curiosity hook in the first two seconds.",
+    "Use a simple cause-and-effect plot, escalating visual beats, and a satisfying ending.",
+    "Keep Ruhan and Tikki visually consistent across episodes.",
+    "Use natural spoken Hindi in Devanagari, not stiff literal translation.",
+    "No graphic violence, gore, sexual content, dangerous challenges, or instructions for wrongdoing.",
+    "Do not copy another channel's characters, scripts, branding, signature phrases, or exact scene sequences.",
+    "Do not present fictional events as verified true stories or real viewer submissions."
+  ],
+  "rendering": {
+    "engine": "Blender Cycles CPU",
+    "quality_note": "Stylized, reusable 3D production designed for CPU rendering on hosted runners. It is not unlimited GPU rendering.",
+    "publishing": "Build review artifacts only. Publishing must remain a separate, explicitly enabled step after a human quality check."
+  }
+}
