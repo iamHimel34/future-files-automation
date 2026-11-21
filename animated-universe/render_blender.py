@@ -23,7 +23,6 @@ def arguments():
     parser.add_argument("--story", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--quality", choices=("preview", "final"), default="preview")
-    parser.add_argument("--quality", choices=("preview", "final"), default="preview")
     parser.add_argument("--smoke-test", action="store_true", help="Render one low-resolution still to test the Blender scene.")
     return parser.parse_args(argv)
 
