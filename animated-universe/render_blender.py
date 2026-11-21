@@ -485,6 +485,10 @@ def setup_render(quality, output, frame_end, fps):
     scene.render.fps_base = 1.0
     scene.frame_start = 1
     scene.frame_end = frame_end
+    # Blender 5 separates image and video media types. Select VIDEO first
+    # so the FFMPEG output format becomes available.
+    if bpy.app.version >= (5, 0, 0):
+        scene.render.image_settings.media_type = "VIDEO"
     scene.render.image_settings.file_format = "FFMPEG"
     scene.render.ffmpeg.format = "MPEG4"
     scene.render.ffmpeg.codec = "H264"
@@ -568,6 +572,9 @@ def main():
     )
     if args.smoke_test:
         scene = bpy.context.scene
+        # Switch the output back to still-image mode for this one-frame test.
+        if bpy.app.version >= (5, 0, 0):
+            scene.render.image_settings.media_type = "IMAGE"
         scene.render.image_settings.file_format = "PNG"
         scene.render.use_file_extension = False
         scene.render.resolution_percentage = 50
