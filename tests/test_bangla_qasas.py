@@ -55,6 +55,22 @@ class BanglaQasasStoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scale"):
             pipeline.scaled_size((1080, 1920), 0)
 
+    def test_short_scene_does_not_draw_video_title_under_top_subtitles(self):
+        output = ROOT / "artifacts" / "title-overlay-test.png"
+        render_scene(
+            scene={"caption": "শেষ ছাতাটা", "setting": "rain_market", "focus": "rafi"},
+            index=1,
+            title="বৃষ্টির দিনে শেষ ছাতাটা",
+            mode="short",
+            output_path=output,
+            size=(720, 1280),
+        )
+        image = Image.open(output).convert("RGB")
+        crop = image.crop((55, 95, 660, 310))
+        colors = crop.getcolors(maxcolors=1_000_000) or []
+        near_white_text = sum(count for count, (r, g, b) in colors if r > 220 and g > 220 and b > 210)
+        self.assertLess(near_white_text, 40)
+
     def test_subtitles_split_into_short_readable_phrases(self):
         cues = pipeline.make_subtitles([{"narration": "one two three four five six", "duration": 6.0}])
         self.assertIn("one two three", cues)
