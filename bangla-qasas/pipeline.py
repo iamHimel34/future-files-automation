@@ -156,6 +156,13 @@ def _stamp(seconds: float) -> str:
     secs, ms = divmod(ms, 1000)
     return f"{hours:02d}:{minutes:02d}:{secs:02d},{ms:03d}"
 
+def subtitle_margin_for_height(height: int) -> int:
+    """Return MarginV in libass's default 288px PlayResY coordinate space."""
+    if height <= 0:
+        raise ValueError("Subtitle frame height must be positive")
+    desired_margin_px = height * 0.20
+    return round(desired_margin_px * 288 / height)
+
 def make_subtitles(rows: list[dict[str, Any]]) -> str:
     cues, number, offset = [], 1, 0.0
     for row in rows:
@@ -177,7 +184,7 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
     folder = out / name
     folder.mkdir(parents=True, exist_ok=True)
     rows, voices = [], set()
-    font_size, margin = max(18, round(subtitle_size * width / (1080 if name == "short" else 1920))), max(72, round(height * .18))
+    font_size, margin = max(18, round(subtitle_size * width / (1080 if name == "short" else 1920))), subtitle_margin_for_height(height)
     style = f"FontName=Noto Sans Bengali,FontSize={font_size},PrimaryColour=&H00FFFFFF,OutlineColour=&HCC101010,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV={margin}"
     for i, scene in enumerate(scenes, 1):
         audio, image, segment = folder / f"voice_{i:02d}.mp3", folder / f"scene_{i:02d}.png", folder / f"segment_{i:02d}.mp4"
