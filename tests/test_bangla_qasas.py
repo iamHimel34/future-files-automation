@@ -71,6 +71,12 @@ class BanglaQasasStoryTests(unittest.TestCase):
         near_white_text = sum(count for count, (r, g, b) in colors if r > 220 and g > 220 and b > 210)
         self.assertLess(near_white_text, 40)
 
+    def test_subtitle_margin_uses_ass_reference_canvas_units(self):
+        self.assertEqual(pipeline.subtitle_margin_for_height(720), 58)
+        self.assertEqual(pipeline.subtitle_margin_for_height(1280), 58)
+        with self.assertRaisesRegex(ValueError, "height"):
+            pipeline.subtitle_margin_for_height(0)
+
     def test_subtitles_split_into_short_readable_phrases(self):
         cues = pipeline.make_subtitles([{"narration": "one two three four five six", "duration": 6.0}])
         self.assertIn("one two three", cues)
