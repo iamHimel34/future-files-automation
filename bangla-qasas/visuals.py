@@ -200,6 +200,6 @@ def render_thumbnail(story: dict[str, Any], first_scene: dict[str, Any], output_
     for line in _wrap(title, 20)[:2]:
         draw.text((int(width * 0.07), y), line, font=title_font, fill=(255, 246, 230, 255), stroke_width=3, stroke_fill=(14, 21, 32, 230))
         y += 78
-    draw.text((int(width * 0.07), int(height * 0.83)), "গল্পের আলো  •  কল্পিত নৈতিক গল্প", font=small_font, fill=(255, 219, 177, 255))
+    draw.text((int(width * 0.07), int(height * 0.83)), "গল্পের আলো  |  কল্পিত নৈতিক গল্প", font=small_font, fill=(255, 219, 177, 255))
     output_path.parent.mkdir(parents=True, exist_ok=True)
     image.convert("RGB").save(output_path, quality=93)
