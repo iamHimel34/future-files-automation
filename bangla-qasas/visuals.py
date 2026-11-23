@@ -165,15 +165,11 @@ def render_scene(scene: dict[str, Any], index: int, title: str, mode: str, outpu
         draw.pieslice((ux - radius, uy - radius, ux + radius, uy + radius), 180, 360, fill=(192, 107, 66, 245), outline=(54, 46, 43, 255), width=max(2, int(3 * unit)))
         draw.line((ux, uy, ux, uy + int(115 * unit)), fill=(43, 41, 43, 255), width=max(4, int(7 * unit)))
 
+    # Keep the title-safe area clear for phrase-timed narration captions.
+    # The video title is placed on the thumbnail, not over the scene.
     brand_font = _font(max(22, int(27 * unit)))
-    title_font = _font(max(30, int(46 * unit)))
     draw.rounded_rectangle((int(24 * unit), int(22 * unit), int(210 * unit), int(68 * unit)), radius=int(15 * unit), fill=(11, 19, 30, 165))
     draw.text((int(40 * unit), int(26 * unit)), "গল্পের আলো", font=brand_font, fill=(255, 236, 207, 255))
-    if index == 1:
-        y = int(height * (0.12 if portrait else 0.08))
-        for line in _wrap(title, 23 if portrait else 42)[:2]:
-            draw.text((int(width * 0.07), y), line, font=title_font, fill=(255, 248, 235, 255), stroke_width=max(1, int(2 * unit)), stroke_fill=(20, 23, 31, 190))
-            y += int(58 * unit)
 
     caption_font = _font(max(28, int((37 if portrait else 34) * unit)))
     bar_top = int(height * (0.84 if portrait else 0.86))
