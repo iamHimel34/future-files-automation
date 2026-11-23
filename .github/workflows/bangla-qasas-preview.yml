@@ -1,0 +1,87 @@
+name: Bangla Qasas — preview render
+
+"on":
+  push:
+    branches:
+      - feat/bangla-qasas-story-pipeline
+    paths:
+      - "bangla-qasas/**"
+      - "tests/test_bangla_qasas.py"
+      - ".github/workflows/bangla-qasas-preview.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bangla-qasas-preview-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+      TTS_VOICE: bn-BD-PradeepNeural
+      RENDER_SCALE: "0.667"
+    steps:
+      - name: Check out the feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/bangla-qasas-story-pipeline
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: bangla-qasas/requirements.txt
+
+      - name: Install FFmpeg, Bengali font and offline TTS fallback
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-noto-core espeak-ng
+
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check -r bangla-qasas/requirements.txt
+
+      - name: Compile and run tests
+        run: |
+          python -m compileall -q bangla-qasas tests
+          python -m unittest discover -s tests -v
+
+      - name: Render Short and long-form preview
+        run: python bangla-qasas/pipeline.py
+
+      - name: Validate preview MP4s
+        run: |
+          test -s artifacts/bangla-qasas/golper-alo-short.mp4
+          test -s artifacts/bangla-qasas/golper-alo-long.mp4
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -show_entries format=duration -of json artifacts/bangla-qasas/golper-alo-short.mp4 > artifacts/bangla-qasas/short-metadata.json
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -show_entries format=duration -of json artifacts/bangla-qasas/golper-alo-long.mp4 > artifacts/bangla-qasas/long-metadata.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name, expected in (("short", (720, 1280)), ("long", (1280, 720))):
+              path = Path(f"artifacts/bangla-qasas/{name}-metadata.json")
+              data = json.loads(path.read_text(encoding="utf-8"))
+              streams = data.get("streams", [])
+              video = next((s for s in streams if s.get("codec_type") == "video"), None)
+              audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+              assert video and audio, f"{name}: missing video/audio stream"
+              size = (video.get("width"), video.get("height"))
+              assert size == expected, f"{name}: expected {expected}, got {size}"
+              duration = float(data["format"]["duration"])
+              assert duration > (20 if name == "short" else 100), f"{name}: unexpectedly short ({duration}s)"
+              print(f"VALID {name}: {size[0]}x{size[1]}, audio present, {duration:.1f}s")
+          PY
+
+      - name: Upload review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: golper-alo-preview
+          path: artifacts/bangla-qasas/**
+          if-no-files-found: error
+          retention-days: 14
