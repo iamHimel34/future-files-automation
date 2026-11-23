@@ -473,10 +473,11 @@ def create_particles(mats, frame_end):
 
 def setup_render(quality, output, frame_end, fps):
     scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = SAMPLES_BY_QUALITY[quality]
-    scene.cycles.use_denoising = True
+    # Eevee is a real-time 3D renderer and is substantially faster than
+    # Cycles on GitHub's CPU-only runners. Keep the complete 3D scene,
+    # physically based materials, lights, shadows and camera animation.
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = 12 if quality == "preview" else 24
     scene.render.threads_mode = "FIXED"
     scene.render.threads = max(1, min(4, os.cpu_count() or 2))
     scene.render.resolution_x, scene.render.resolution_y = RESOLUTION_BY_QUALITY[quality]
@@ -499,8 +500,10 @@ def setup_render(quality, output, frame_end, fps):
     scene.view_settings.view_transform = "AgX" if "AgX" in scene.view_settings.bl_rna.properties["view_transform"].enum_items.keys() else "Standard"
     scene.render.film_transparent = False
     scene.render.image_settings.color_mode = "RGB"
-    scene.render.use_motion_blur = True
-    scene.render.motion_blur_shutter = 0.22
+    # Motion blur and depth of field add substantial CPU cost and are not
+    # required for this stylized animated short.
+    scene.render.use_motion_blur = False
+    scene.camera.data.dof.use_dof = False
     scene.render.image_settings.color_depth = "8"
 
 
@@ -568,7 +571,7 @@ def main():
     print(
         f"Rendering {story.get('title', 'Midnight Museum')} | "
         f"{args.quality} | {fps} fps | {frame_end} frames | "
-        f"Cycles CPU, {bpy.context.scene.cycles.samples} samples"
+        f"Eevee real-time, {bpy.context.scene.eevee.taa_render_samples} samples"
     )
     if args.smoke_test:
         scene = bpy.context.scene
