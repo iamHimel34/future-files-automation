@@ -305,7 +305,7 @@ def render_animated_segment(scene: dict[str, Any], index: int, title: str, mode:
     assert process.stdin is not None
     try:
         for frame_no in range(frames):
-            frame = render_scene_frame(scene, index, title, mode, size, frame_no / fps)
+            frame = render_scene_frame(scene, index, title, mode, size, frame_no / fps, duration)
             process.stdin.write(frame.tobytes())
         process.stdin.close()
         error = process.stderr.read().decode("utf-8", errors="replace") if process.stderr else ""
