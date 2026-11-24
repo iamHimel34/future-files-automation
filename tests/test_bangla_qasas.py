@@ -78,6 +78,15 @@ class BanglaQasasStoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "long_scene 1"):
             pipeline.validate_story(story)
 
+    def test_repetitive_long_story_visuals_are_rejected(self):
+        story = pipeline.sample_story()
+        for scene in story["long_scenes"]:
+            scene["setting"] = "bus_stop"
+            scene["action"] = "stand"
+            scene["shot"] = "medium"
+        with self.assertRaisesRegex(ValueError, "4 distinct visual settings"):
+            pipeline.validate_story(story)
+
     def test_unsupported_setting_is_rejected(self):
         story = pipeline.sample_story()
         story["short_scenes"][0]["setting"] = "unknown_place"
