@@ -105,8 +105,12 @@ def validate_story(story: dict[str, Any]) -> None:
         raise ValueError("Long story needs at least 4 distinct character actions")
     if len({str(scene.get("shot", "")) for scene in long_scenes}) < 3:
         raise ValueError("Long story needs wide, medium and close shot variation")
-    note = str(story.get("religious_note", ""))
-    if not note or not any(t in note for t in ("কোনো আয়াত", "কোনো হাদিস", "উদ্ধৃতি")):
+    # Normalize both sides: Bengali yya/nukta and vowel-sign sequences can
+    # change code-point representation under NFC even when they look identical.
+    note = normalize_bengali_text(str(story.get("religious_note", "")))
+    scripture_markers = tuple(normalize_bengali_text(term) for term in
+                              ("কোনো আয়াত", "কোনো হাদিস", "উদ্ধৃতি", "উদ্ধৃত"))
+    if not note or not any(term in note for term in scripture_markers):
         raise ValueError("Religious-reference note must clarify whether scripture is quoted")
 
 
