@@ -25,7 +25,7 @@ SUPPORTED_FOCUS = {"nabil", "karim", "both"}
 SUPPORTED_EMOTIONS = {"curious", "surprised", "worried", "determined", "sad", "warm", "hopeful", "calm"}
 SUPPORTED_ACTIONS = {"search", "examine_photo", "hold_wallet", "walk", "remember", "return_wallet", "open_library", "read_book", "speak", "stand"}
 SUPPORTED_SHOTS = {"wide", "medium", "close"}
-FPS = int(os.getenv("ANIMATION_FPS", "15"))
+FPS = int(os.getenv("ANIMATION_FPS", "20"))
 
 
 def scaled_size(size: tuple[int, int], scale: float) -> tuple[int, int]:
