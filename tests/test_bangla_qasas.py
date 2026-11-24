@@ -18,6 +18,15 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertEqual(len(story["long_scenes"]), 8)
         self.assertIn("নীল ব্যাগ", story["title"])
 
+    def test_bengali_text_is_unicode_normalized_before_rendering(self):
+        decomposed = "কা\\u09be"  # decomposed vowel sign sequence
+        normalized = pipeline.normalize_bengali_text(decomposed)
+        self.assertEqual(normalized, "কা")
+        story = pipeline.sample_story()
+        story["short_scenes"][0]["caption"] = decomposed
+        pipeline.normalize_story_text(story)
+        self.assertEqual(story["short_scenes"][0]["caption"], "কা")
+
     def test_story_without_fiction_disclosure_is_rejected(self):
         story = pipeline.sample_story()
         story["description"] = "একটি নৈতিক গল্প।"
