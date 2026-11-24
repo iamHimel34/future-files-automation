@@ -402,15 +402,24 @@ def render_scene_frame(scene: dict[str, Any], index: int, title: str, mode: str,
             draw.ellipse((rx-radius,ry-radius*.22,rx+radius,ry+radius*.22),
                          outline=(177,211,222,int(85*(1-phase))), width=max(1,width//700))
 
+    # Keep actors on their own transparent plane so subtle foreground parallax is possible.
+    actor_layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    actor_draw = ImageDraw.Draw(actor_layer, "RGBA")
     for role, px in positions:
         phase = 0.0 if role == "nabil" else 1.9
         actor_action = action if role == "nabil" else ("speak" if action in {"return_wallet","remember","open_library"} else "stand")
         actor_emotion = emotion if role == "nabil" else ("warm" if emotion in {"hopeful","relieved"} else "worried")
         drift = math.sin(t*1.15+phase) * (width*.008)
-        _draw_character(draw, px+drift, ground, scale, role, actor_action, actor_emotion, t, phase)
+        _draw_character(actor_draw, px+drift, ground, scale, role, actor_action, actor_emotion, t, phase)
         if role == "nabil":
-            _draw_prop(draw, scene, px+drift, ground, scale, t)
+            _draw_prop(actor_draw, scene, px+drift, ground, scale, t)
 
+    parallax_x = math.sin(t * 0.65) * width * 0.004
+    actor_layer = actor_layer.transform(
+        size, Image.Transform.AFFINE, (1, 0, -parallax_x, 0, 1, 0),
+        resample=Image.Resampling.BICUBIC,
+    )
+    image = Image.alpha_composite(image, actor_layer)
     image = _apply_cinematic_grade(image, scene, t)
     draw = ImageDraw.Draw(image, "RGBA")
 
@@ -459,12 +468,27 @@ def render_thumbnail(story: dict[str, Any], first_scene: dict[str, Any],
             current = candidate
     if current:
         lines.append(current)
-    y = int(height*.65)
-    for line in lines[:2]:
-        draw.text((int(width*.07),y),line,font=font,fill=(255,246,228,255),
-                  stroke_width=max(2,width//500),stroke_fill=(12,18,28,255))
-        y += int(height*.12)
-    small = _font(max(20,int(height*.04)))
-    draw.text((int(width*.07),int(height*.91)), "একটি মৌলিক কল্পিত গল্প", font=small, fill=(237,204,158,255))
+    # Compact editorial label and high-contrast two-tone headline.
+    label_font = _font(max(18, int(height*.035)))
+    label = "গল্পের আলো  •  মৌলিক গল্প"
+    label_box = draw.textbbox((0, 0), label, font=label_font)
+    label_w, label_h = label_box[2] - label_box[0], label_box[3] - label_box[1]
+    draw.rounded_rectangle((int(width*.07), int(height*.60), int(width*.07)+label_w+34,
+                            int(height*.60)+label_h+24), radius=16,
+                           fill=(18, 31, 48, 235), outline=(230, 181, 107, 220), width=2)
+    draw.text((int(width*.07)+17, int(height*.60)+9), label, font=label_font, fill=(245, 208, 151, 255))
+    y = int(height*.70)
+    for line_index, line in enumerate(lines[:2]):
+        words = line.split()
+        x = int(width*.07)
+        for word_index, word in enumerate(words):
+            color = (255, 207, 111, 255) if word_index == len(words)-1 else (255, 247, 230, 255)
+            draw.text((x+3, y+4), word, font=font, fill=(0, 0, 0, 220),
+                      stroke_width=max(2,width//500), stroke_fill=(0,0,0,220))
+            draw.text((x, y), word, font=font, fill=color,
+                      stroke_width=max(2,width//500), stroke_fill=(12,18,28,255))
+            word_box = draw.textbbox((x, y), word + " ", font=font)
+            x = word_box[2]
+        y += int(height*.13)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     image.convert("RGB").save(output_path, quality=94)
