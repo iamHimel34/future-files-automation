@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = ROOT.parent / "artifacts" / "bangla-qasas"
 SAMPLE_FILE = ROOT / "story.sample.json"
 SHORT_SIZE, LONG_SIZE = (1080, 1920), (1920, 1080)
-SHORT_VOICE = os.getenv("TTS_VOICE", "bn-BD-PradeepNeural")
+SHORT_VOICE = os.getenv("TTS_VOICE", "bn-BD-NabanitaNeural")
 VOICE_FALLBACKS = ["bn-BD-NabanitaNeural", "bn-IN-BashkarNeural"]
 SUPPORTED_SETTINGS = {"rain_market", "shop_close", "street_rain", "home_night", "shop_morning", "market_morning"}
 SUPPORTED_FOCUS = {"rafi", "karim", "both"}
@@ -107,7 +107,7 @@ async def _synthesize_async(text: str, path: Path) -> str:
     if edge_tts is not None:
         for voice in [SHORT_VOICE] + [v for v in VOICE_FALLBACKS if v != SHORT_VOICE]:
             try:
-                await edge_tts.Communicate(text, voice, rate="-5%", volume="+0%").save(str(path))
+                await edge_tts.Communicate(text, voice, rate="-8%", pitch="+0Hz", volume="+0%").save(str(path))
                 if path.exists() and path.stat().st_size > 2000:
                     return voice
                 raise RuntimeError("Empty TTS output")
@@ -194,8 +194,11 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
         local_srt = folder / f"captions_{i:02d}.srt"
         local_srt.write_text(make_subtitles([{"narration": scene["narration"], "duration": duration}]), encoding="utf-8")
         srt_path = str(local_srt.resolve()).replace("\\", "/").replace(":", "\\:")
-        zoom = "min(zoom+0.00045,1.10)" if name == "short" else "min(zoom+0.00016,1.08)"
-        vf = f"zoompan=z='{zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={width}x{height}:fps=24,format=yuv420p,subtitles='{srt_path}':force_style='{style}'"
+        zoom = "min(zoom+0.00055,1.13)" if name == "short" else "min(zoom+0.00020,1.10)"
+        # Alternate slow pans so adjacent scenes do not feel like repeated static cards.
+        pan_x = "iw/2-(iw/zoom/2)+((on/24)*0.35)" if i % 2 else "iw/2-(iw/zoom/2)-((on/24)*0.35)"
+        pan_y = "ih/2-(ih/zoom/2)+((on/24)*0.12)" if i % 3 == 0 else "ih/2-(ih/zoom/2)"
+        vf = f"zoompan=z='{zoom}':x='{pan_x}':y='{pan_y}':d=1:s={width}x{height}:fps=24,format=yuv420p,subtitles='{srt_path}':force_style='{style}'"
         _run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", "24",
           "-i", str(image), "-i", str(audio), "-vf", vf, "-t", f"{duration:.3f}",
           "-c:v", "libx264", "-preset", "ultrafast", "-threads", "2", "-crf", "24",
