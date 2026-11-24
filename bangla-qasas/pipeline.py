@@ -434,7 +434,8 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
             "height": meta["height"], "fps": 30, "voices": sorted(voices),
             "animation_style": "2D motion-comic with walk cycles, emotion-specific facial acting, camera push/pan, atmospheric depth and animated weather",
             "subtitle_style": "Kinetic Bengali captions: four-word phrases, karaoke word-by-word highlight, per-word pop-in scale animation, bold outlined type",
-            "sound_design": "Procedural low-level setting-specific ambience mixed under narration; no stock music or unlicensed sound effects",\n            "transitions": "0.28-second video dissolves and audio crossfades between story scenes"}
+            "sound_design": "Procedural low-level setting-specific ambience mixed under narration; no stock music or unlicensed sound effects",
+            "transitions": "0.28-second video dissolves and audio crossfades between story scenes"}
 
 
 def probe_video(path: Path) -> dict[str, Any]:
