@@ -34,6 +34,20 @@ class BanglaQasasStoryTests(unittest.TestCase):
         pipeline.validate_story(story)
         self.assertIn("উদ্ধৃত", story["religious_note"])
 
+    def test_story_quality_gate_detects_missing_story_craft(self):
+        weak = pipeline.sample_story()
+        weak["hook"] = "নাবিল সকালে ঘুম থেকে উঠল।"
+        for scene in weak["long_scenes"]:
+            scene["narration"] = "নাবিল সকালে হাঁটল। " * 30
+        report = editorial.evaluate_story_quality(weak)
+        self.assertFalse(report["passed"])
+        self.assertIn("concise_hook", report["failed_checks"])
+        self.assertIn("natural_dialogue", report["failed_checks"])
+
+    def test_bundled_sample_story_passes_editorial_quality_gate(self):
+        report = editorial.evaluate_story_quality(pipeline.sample_story())
+        self.assertTrue(report["passed"], report)
+
     def test_spellcheck_reports_unavailable_dictionary_without_claiming_success(self):
         with patch.object(editorial.shutil, "which", return_value=None):
             report = editorial.spellcheck_story(pipeline.sample_story())
