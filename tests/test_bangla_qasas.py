@@ -91,6 +91,18 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertIn("four five six", cues)
         self.assertEqual(cues.count(" --> "), 2)
 
+    def test_kinetic_ass_subtitles_include_word_highlight_and_pop_animation(self):
+        ass = pipeline.make_kinetic_ass(
+            [{"narration": "একটি ছোট গল্প আজ", "duration": 4.0}],
+            width=720, height=1280, font_size=24,
+        )
+        self.assertIn("[V4+ Styles]", ass)
+        self.assertIn("PlayResX: 720", ass)
+        self.assertIn("\\kf", ass)
+        self.assertIn("\\fscx78", ass)
+        self.assertIn("একটি", ass)
+        self.assertIn("গল্প", ass)
+
     @unittest.skipUnless((shutil.which("espeak-ng") or shutil.which("espeak")) and shutil.which("ffmpeg"), "offline Bengali TTS tools are not installed")
     def test_offline_bengali_tts_fallback_creates_mp3(self):
         with tempfile.TemporaryDirectory() as directory:
