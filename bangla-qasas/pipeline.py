@@ -227,14 +227,72 @@ def make_subtitles(rows: list[dict[str, Any]]) -> str:
     return "\n".join(cues)
 
 
+def _ass_stamp(seconds: float) -> str:
+    centiseconds = max(0, round(seconds * 100))
+    hours, centiseconds = divmod(centiseconds, 360000)
+    minutes, centiseconds = divmod(centiseconds, 6000)
+    secs, cs = divmod(centiseconds, 100)
+    return f"{hours}:{minutes:02d}:{secs:02d}.{cs:02d}"
+
+
+def make_kinetic_ass(rows: list[dict[str, Any]], width: int, height: int,
+                     font_size: int) -> str:
+    """Create readable Bengali phrase captions with karaoke word highlighting and a restrained pop-in."""
+    margin_v = max(42, round(height * 0.115))
+    header = f"""[Script Info]
+ScriptType: v4.00+
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+PlayResX: {width}
+PlayResY: {height}
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Kinetic,Noto Sans Bengali,{font_size},&H00FFFFFF,&H0000D7FF,&HDD101010,&H99000000,-1,0,0,0,100,100,0,0,1,3.2,2,2,48,48,{margin_v},1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    events: list[str] = []
+    offset = 0.0
+    for row in rows:
+        words = str(row["narration"]).split()
+        chunks = [words[i:i + 4] for i in range(0, len(words), 4)]
+        duration = max(0.1, float(row["duration"]))
+        chunk_weights = [sum(max(2, len(w)) for w in chunk) for chunk in chunks]
+        total_weight = sum(chunk_weights) or 1
+        cursor = offset
+        for chunk, chunk_weight in zip(chunks, chunk_weights):
+            phrase_duration = duration * chunk_weight / total_weight
+            phrase_start = cursor
+            phrase_end = min(offset + duration, phrase_start + phrase_duration)
+            word_weights = [max(2, len(w)) for w in chunk]
+            word_total = sum(word_weights) or 1
+            karaoke = []
+            for word, weight in zip(chunk, word_weights):
+                word_cs = max(1, round((phrase_end - phrase_start) * 100 * weight / word_total))
+                karaoke.append(
+                    r"{\fscx78\fscy78\t(0,105,\fscx112\fscy112)\t(105,205,\fscx100\fscy100)\kf"
+                    + str(word_cs) + "}" + word
+                )
+            text_line = " ".join(karaoke)
+            events.append(
+                f"Dialogue: 0,{_ass_stamp(phrase_start)},{_ass_stamp(max(phrase_start + 0.08, phrase_end))},"
+                f"Kinetic,,0,0,0,,{text_line}"
+            )
+            cursor = phrase_end
+        offset += duration
+    return header + "\n".join(events) + "\n"
+
+
 def render_animated_segment(scene: dict[str, Any], index: int, title: str, mode: str,
                             size: tuple[int, int], duration: float, audio: Path,
                             subtitle_path: Path, segment: Path, style: str) -> None:
     width, height = size
     fps = max(10, min(24, FPS))
     frames = max(1, math.ceil(duration * fps))
-    srt_path = str(subtitle_path.resolve()).replace("\\", "/").replace(":", "\\:")
-    video_filter = f"fps=30,subtitles='{srt_path}':force_style='{style}'"
+    ass_path = str(subtitle_path.resolve()).replace("\\", "/").replace(":", "\\:")
+    video_filter = f"fps=30,subtitles='{ass_path}'"
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-video_size", f"{width}x{height}",
            "-framerate", str(fps), "-i", "pipe:0", "-i", str(audio),
@@ -280,9 +338,13 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
         voices.add(voice)
         duration = media_duration(audio)
         render_scene(scene, i, str(story["title"]), name, image, size)
-        local_srt = folder / f"captions_{i:02d}.srt"
-        local_srt.write_text(make_subtitles([{"narration": scene["narration"], "duration": duration}]), encoding="utf-8")
-        render_animated_segment(scene, i, str(story["title"]), name, size, duration, audio, local_srt, segment, style)
+        local_ass = folder / f"captions_{i:02d}.ass"
+        local_ass.write_text(
+            make_kinetic_ass([{"narration": scene["narration"], "duration": duration}],
+                             width, height, font_size),
+            encoding="utf-8",
+        )
+        render_animated_segment(scene, i, str(story["title"]), name, size, duration, audio, local_ass, segment, style)
         rows.append({"narration": scene["narration"], "segment": str(segment), "duration": duration})
 
     full_srt = folder / "captions.srt"
@@ -300,7 +362,8 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
     return {"video": str(video), "thumbnail": str(thumb), "captions": str(full_srt),
             "duration_seconds": round(meta["duration_seconds"], 2), "width": meta["width"],
             "height": meta["height"], "fps": 30, "voices": sorted(voices),
-            "animation_style": "2D cut-out character animation with walk cycles, eye blinks, mouth movement, gestures and animated weather"}
+            "animation_style": "2D cut-out character animation with walk cycles, eye blinks, mouth movement, gestures and animated weather",
+            "subtitle_style": "Kinetic Bengali captions: four-word phrases, karaoke word-by-word highlight, per-word pop-in scale animation, bold outlined type"}
 
 
 def probe_video(path: Path) -> dict[str, Any]:
