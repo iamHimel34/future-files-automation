@@ -140,8 +140,14 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertEqual(cues.count(" --> "), 2)
 
     def test_kinetic_ass_subtitles_include_word_highlight_and_pop_animation(self):
+        boundaries = [
+            {"offset": 0.10, "duration": 0.24, "text": "একটি"},
+            {"offset": 0.38, "duration": 0.20, "text": "ছোট"},
+            {"offset": 0.62, "duration": 0.28, "text": "গল্প"},
+            {"offset": 0.95, "duration": 0.18, "text": "আজ"},
+        ]
         ass = pipeline.make_kinetic_ass(
-            [{"narration": "একটি ছোট গল্প আজ", "duration": 4.0}],
+            [{"narration": "একটি ছোট গল্প আজ", "duration": 4.0, "word_boundaries": boundaries}],
             width=720, height=1280, font_size=24,
         )
         self.assertIn("[V4+ Styles]", ass)
@@ -150,6 +156,26 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertIn("\\fscx78", ass)
         self.assertIn("একটি", ass)
         self.assertIn("গল্প", ass)
+        self.assertIn("0:00:00.10", ass)
+
+    def test_kinetic_ass_rejects_missing_word_timing(self):
+        with self.assertRaisesRegex(ValueError, "Word timing mismatch"):
+            pipeline.make_kinetic_ass(
+                [{"narration": "একটি ছোট গল্প", "duration": 2.0, "word_boundaries": []}],
+                width=720, height=1280, font_size=24,
+            )
+
+    def test_srt_uses_native_word_boundaries(self):
+        boundaries = [
+            {"offset": 0.2, "duration": 0.3, "text": "একটি"},
+            {"offset": 0.6, "duration": 0.25, "text": "ছোট"},
+            {"offset": 0.9, "duration": 0.3, "text": "গল্প"},
+        ]
+        srt = pipeline.make_subtitles([
+            {"narration": "একটি ছোট গল্প", "duration": 2.0, "word_boundaries": boundaries}
+        ])
+        self.assertIn("00:00:00,200 --> 00:00:01,200", srt)
+        self.assertIn("একটি ছোট গল্প", srt)
 
     @unittest.skipUnless((shutil.which("espeak-ng") or shutil.which("espeak")) and shutil.which("ffmpeg"), "offline Bengali TTS tools are not installed")
     def test_offline_bengali_tts_fallback_creates_mp3(self):
