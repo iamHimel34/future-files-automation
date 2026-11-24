@@ -42,9 +42,7 @@ class BanglaQasasStoryTests(unittest.TestCase):
 
     def test_spellcheck_uses_bengali_hunspell_candidates(self):
         story = pipeline.sample_story()
-        with patch.object(editorial.shutil, "which", return_value="/usr/bin/hunspell"), \\
-             patch.object(editorial, "find_bengali_dictionary", return_value="/usr/share/hunspell/bn_BD"), \\
-             patch.object(editorial.subprocess, "run", return_value=type("Result", (), {"returncode": 0, "stdout": "অশুদ্ধশব্দ\\n", "stderr": ""})()):
+        with patch.object(editorial.shutil, "which", return_value="/usr/bin/hunspell"), patch.object(editorial, "find_bengali_dictionary", return_value="/usr/share/hunspell/bn_BD"), patch.object(editorial.subprocess, "run", return_value=type("Result", (), {"returncode": 0, "stdout": "অশুদ্ধশব্দ", "stderr": ""})()):
             report = editorial.spellcheck_story(story)
         self.assertEqual(report["status"], "completed")
         self.assertEqual(report["misspelled_candidates"][0]["word"], "অশুদ্ধশব্দ")
