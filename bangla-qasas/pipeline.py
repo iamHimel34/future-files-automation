@@ -107,6 +107,13 @@ def validate_story(story: dict[str, Any]) -> None:
         raise ValueError("Long story needs at least 4 distinct character actions")
     if len({str(scene.get("shot", "")) for scene in long_scenes}) < 3:
         raise ValueError("Long story needs wide, medium and close shot variation")
+    from editorial import evaluate_story_quality
+    quality = evaluate_story_quality(story)
+    if not quality["passed"]:
+        raise ValueError(
+            f"Story editorial quality gate failed ({quality['score']}/{quality['maximum']}): "
+            + ", ".join(quality["failed_checks"])
+        )
     # Normalize both sides: Bengali yya/nukta and vowel-sign sequences can
     # change code-point representation under NFC even when they look identical.
     note = normalize_bengali_text(str(story.get("religious_note", "")))
@@ -138,8 +145,26 @@ def generate_story() -> dict[str, Any]:
         print("No OPENROUTER_API_KEY; using the bundled original story.")
         return sample_story()
     model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
-    system = """তুমি বাংলাদেশের দর্শকদের জন্য মৌলিক বাংলা নৈতিক গল্প লেখো। কোনো বিদ্যমান চ্যানেলের স্ক্রিপ্ট, চরিত্র, বাক্য, শিরোনাম বা ব্র্যান্ড অনুকরণ করবে না। কাহিনিতে প্রথম ১০ সেকেন্ডে রহস্যময় hook, দৃশ্যমান stakes, একটি কঠিন নৈতিক সিদ্ধান্ত, emotional reveal এবং স্বাভাবিক কিন্তু স্মরণীয় সমাপ্তি থাকবে। আটটি scene-এ clear continuity রাখবে; একই setting বা action বারবার ব্যবহার করবে না; অন্তত চারটি distinct setting, wide/medium/close shot variation, এবং প্রতিটি scene-এ দৃশ্যমান action থাকবে। গল্পটি সম্পূর্ণ কল্পিত হবে; কোনো আয়াত বা হাদিস উদ্ধৃত করবে না, ধর্মীয় সূত্র/নম্বর বানাবে না। JSON keys: title, short_title, hook, description, moral, religious_note, characters, short_scenes, long_scenes. 8 short_scenes each 7-24 words; 8 long_scenes each 55-140 words. Every scene has caption, setting, focus, emotion, action, shot, narration. setting: bookshop, bus_stop, street_rain, library_night, library_day, home_morning, home_night. focus: nabil, karim, both. emotion: curious, surprised, worried, determined, sad, warm, hopeful, calm. action: search, examine_photo, hold_wallet, walk, remember, return_wallet, open_library, read_book, speak, stand. shot: wide, medium, close. Return valid JSON only."""
-    payload = {"model": model, "temperature": 0.85, "max_tokens": 7000,
+    system = """তুমি বাংলাদেশের দর্শকদের জন্য মৌলিক, সিনেমাটিক বাংলা গল্পের অভিজ্ঞ সম্পাদক ও চিত্রনাট্যকার। লক্ষ্য: দর্শক যেন প্রথম ১০ সেকেন্ডে আটকে যায়, মাঝপথে আগ্রহ না হারায়, শেষে চরিত্রের সিদ্ধান্তের আবেগ অনুভব করে। কোনো বিদ্যমান চ্যানেলের স্ক্রিপ্ট, চরিত্র, বাক্য, শিরোনাম, thumbnail বা brand অনুকরণ করবে না।
+
+গল্প লেখার আগে নিজে একটি নতুন premise বেছে নাও। একই ধরনের হারানো মানিব্যাগ/ব্যাগ, মৃত বাবার ছবি, দান, লাইব্রেরি বা সহজ সততার গল্প বারবার ব্যবহার করবে না। প্রতিবার conflict, setting, moral dilemma ও reveal বদলাবে। অতিপরিচিত moral-story cliché, কৃত্রিম কান্না, অলৌকিক সমাধান, হঠাৎ পুরস্কার, অতিরিক্ত বর্ণনা এবং শেষে বক্তৃতা নিষিদ্ধ।
+
+কাঠামো:
+1) প্রথম ১-২ বাক্যে অস্বাভাবিক ঘটনা, প্রশ্ন বা বিপদের ইঙ্গিত; পরিচয়/ভূমিকা দিয়ে শুরু নয়।
+2) protagonist-এর নির্দিষ্ট চাওয়া এবং হারানোর মতো বাস্তব কিছু থাকতে হবে।
+3) একটি বিশ্বাসযোগ্য বাধা ও কঠিন সিদ্ধান্ত; দুই দিকেই মূল্য দিতে হবে।
+4) অন্তত ২-৩টি স্বাভাবিক, ছোট, চরিত্রভেদে আলাদা সংলাপ থাকবে। Narration-এ সংলাপকে quotation mark-এ দেবে।
+5) মাঝখানে নতুন তথ্য/ভুল ধারণা ভাঙার reveal থাকবে; reveal যেন আগের clue থেকে earned হয়।
+6) শেষ scene-এ সিদ্ধান্তের বাস্তব consequence দেখাবে; শুধু “সততা সবচেয়ে বড় গুণ” জাতীয় উপদেশ নয়।
+7) প্রতিটি scene আগের scene-এর কাজ/তথ্যের ফল হবে। একই তথ্য পুনরাবৃত্তি করবে না। প্রতিটি দৃশ্যে নতুন তথ্য, action বা tension যোগ করবে।
+8) moral এক বাক্যের বেশি নয় এবং গল্পের ঘটনাই সেটি প্রমাণ করবে।
+
+৮টি short_scenes প্রতিটি ৭-২৪ শব্দ, ৮টি long_scenes প্রতিটি ৫৫-১৪০ শব্দ। Short version হবে দ্রুত, পরিষ্কার ও suspenseful; long version-এ character motive, dialogue, consequence ও reveal থাকবে—শুধু short-এর বাক্য বড় করবে না। প্রতিটি scene-এ caption, setting, focus, emotion, action, shot, narration থাকবে। আট scene-এ clear continuity; অন্তত ৪ distinct setting, ৪ distinct action এবং wide/medium/close shot variation। শুধু সমর্থিত setting/action/focus/emotion/shot ব্যবহার করবে।
+
+setting: bookshop, bus_stop, street_rain, library_night, library_day, home_morning, home_night. focus: nabil, karim, both. emotion: curious, surprised, worried, determined, sad, warm, hopeful, calm. action: search, examine_photo, hold_wallet, walk, remember, return_wallet, open_library, read_book, speak, stand. shot: wide, medium, close.
+
+গল্প সম্পূর্ণ কল্পিত হবে; কোনো আয়াত/হাদিস, ধর্মীয় সূত্র/নম্বর, ঐতিহাসিক ঘটনা বা যাচাইহীন দাবি বানাবে না। JSON keys: title, short_title, hook, description, moral, religious_note, characters, short_scenes, long_scenes. Valid JSON only; extra markdown নয়."""
+    payload = {"model": model, "temperature": 0.95, "max_tokens": 7000,
       "response_format": {"type": "json_object"},
       "messages": [{"role": "system", "content": system},
        {"role": "user", "content": "শেষ বাসে পাওয়া একটি নীল ব্যাগ, এক পুরোনো ছবি, বাবার স্মৃতি, সততা ও একটি পাঠাগার নতুন করে খোলার আবেগপূর্ণ মৌলিক গল্প লেখো।"}]}
