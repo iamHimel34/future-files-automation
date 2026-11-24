@@ -268,15 +268,16 @@ def align_word_boundaries(narration: str, boundaries: list[dict[str, Any]]) -> l
     character counts. Unresolvable alignments fail closed.
     """
     words = narration.split()
-    if len(boundaries) == len(words):
+    keys = [_alignment_key(str(item.get("text", ""))) for item in boundaries]
+    targets = [_alignment_key(word) for word in words]
+    if len(boundaries) == len(words) and all(
+        key == target for key, target in zip(keys, targets)
+    ):
         return boundaries
     if len(boundaries) < len(words):
         raise ValueError(
             f"TTS returned fewer boundaries ({len(boundaries)}) than narration words ({len(words)})"
         )
-
-    keys = [_alignment_key(str(item.get("text", ""))) for item in boundaries]
-    targets = [_alignment_key(word) for word in words]
     memo: dict[tuple[int, int], list[tuple[int, int]] | None] = {}
 
     def solve(word_index: int, boundary_index: int) -> list[tuple[int, int]] | None:
