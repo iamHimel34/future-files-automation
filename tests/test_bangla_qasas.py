@@ -44,6 +44,32 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertIn("concise_hook", report["failed_checks"])
         self.assertIn("natural_dialogue", report["failed_checks"])
 
+    def test_story_generation_retries_after_editorial_rejection(self):
+        import json
+        from unittest.mock import Mock
+        good = pipeline.sample_story()
+        bad = pipeline.sample_story()
+        bad["hook"] = "নাবিল সকালে ঘুম থেকে উঠল।"
+
+        class FakeResponse:
+            def __init__(self, story):
+                self.payload = json.dumps({
+                    "choices": [{"message": {"content": json.dumps(story, ensure_ascii=False)}}]
+                }, ensure_ascii=False).encode("utf-8")
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return self.payload
+
+        with patch.dict("os.environ", {"OPENROUTER_API_KEY": "test-key"}), \
+             patch.object(pipeline.urllib.request, "urlopen", side_effect=[FakeResponse(bad), FakeResponse(good)]) as request:
+            result = pipeline.generate_story()
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(result["title"], good["title"])
+        self.assertEqual(result["generation_mode"], "openrouter")
+
     def test_bundled_sample_story_passes_editorial_quality_gate(self):
         report = editorial.evaluate_story_quality(pipeline.sample_story())
         self.assertTrue(report["passed"], report)
