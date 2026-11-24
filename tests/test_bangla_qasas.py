@@ -82,18 +82,16 @@ class BanglaQasasStoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scale"):
             pipeline.scaled_size((1080, 1920), 0)
 
-    def test_scene_does_not_burn_caption_into_background(self):
-        output = ROOT / "artifacts" / "caption-overlap-test.png"
-        render_scene(
-            scene={"caption": "শুধু সাবটাইটেল থাকবে", "setting": "bookshop", "focus": "nabil"},
-            index=1, title="শেষ বাসের নীল ব্যাগ", mode="short",
-            output_path=output, size=(720, 1280),
+    def test_scene_caption_text_is_not_burned_into_background(self):
+        first = render_scene_frame(
+            {"caption": "প্রথম ক্যাপশন", "setting": "bookshop", "focus": "nabil"},
+            1, "শেষ বাসের নীল ব্যাগ", "short", (720, 1280), 0.0,
         )
-        image = Image.open(output).convert("RGB")
-        crop = image.crop((40, 1000, 680, 1240))
-        colors = crop.getcolors(maxcolors=1_000_000) or []
-        subtitle_like = sum(count for count, (r, g, b) in colors if r > 230 and g > 220 and b > 190)
-        self.assertLess(subtitle_like, 1_000)
+        second = render_scene_frame(
+            {"caption": "সম্পূর্ণ আলাদা ক্যাপশন", "setting": "bookshop", "focus": "nabil"},
+            1, "শেষ বাসের নীল ব্যাগ", "short", (720, 1280), 0.0,
+        )
+        self.assertIsNone(ImageChops.difference(first, second).getbbox())
 
     def test_subtitle_margin_uses_ass_reference_canvas_units(self):
         self.assertEqual(pipeline.subtitle_margin_for_height(720), 58)
