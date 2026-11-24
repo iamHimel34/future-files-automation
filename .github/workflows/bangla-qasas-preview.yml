@@ -26,6 +26,7 @@ jobs:
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       TTS_VOICE: bn-BD-NabanitaNeural
       RENDER_SCALE: "0.667"
+      ANIMATION_FPS: "15"
     steps:
       - name: Check out the feature branch
         uses: actions/checkout@v4
@@ -53,14 +54,16 @@ jobs:
           python -m unittest discover -s tests -v
 
       - name: Render Short and long-form preview
-        run: python bangla-qasas/pipeline.py
+        env:
+          REQUIRE_NEURAL_TTS: "1"
+        run: python bangla-qasas/pipeline.py --force-sample --render-scale 0.667
 
       - name: Validate preview MP4s
         run: |
           test -s artifacts/bangla-qasas/golper-alo-short.mp4
           test -s artifacts/bangla-qasas/golper-alo-long.mp4
-          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -show_entries format=duration -of json artifacts/bangla-qasas/golper-alo-short.mp4 > artifacts/bangla-qasas/short-metadata.json
-          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -show_entries format=duration -of json artifacts/bangla-qasas/golper-alo-long.mp4 > artifacts/bangla-qasas/long-metadata.json
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -show_entries format=duration -of json artifacts/bangla-qasas/golper-alo-short.mp4 > artifacts/bangla-qasas/short-metadata.json
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -show_entries format=duration -of json artifacts/bangla-qasas/golper-alo-long.mp4 > artifacts/bangla-qasas/long-metadata.json
           python - <<'PY'
           import json
           from pathlib import Path
@@ -73,9 +76,10 @@ jobs:
               assert video and audio, f"{name}: missing video/audio stream"
               size = (video.get("width"), video.get("height"))
               assert size == expected, f"{name}: expected {expected}, got {size}"
+              assert video.get("r_frame_rate") == "30/1", f"{name}: unexpected frame rate {video.get('r_frame_rate')}"
               duration = float(data["format"]["duration"])
               assert duration > (20 if name == "short" else 100), f"{name}: unexpectedly short ({duration}s)"
-              print(f"VALID {name}: {size[0]}x{size[1]}, audio present, {duration:.1f}s")
+              print(f"VALID {name}: {size[0]}x{size[1]}, 30fps, audio present, {duration:.1f}s")
           PY
 
       - name: Upload review artifact
