@@ -1,16 +1,28 @@
 from __future__ import annotations
 
+import math
 import random
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
     "/usr/share/fonts/truetype/noto/NotoSansBengaliUI-Regular.ttf",
     "/usr/share/fonts/truetype/noto/NotoSansBengali-VF.ttf",
 ]
+
+PALETTES = {
+    "bookshop": ((18, 31, 51), (91, 76, 66), (54, 50, 53)),
+    "bus_stop": ((17, 31, 55), (76, 96, 112), (32, 47, 63)),
+    "street_rain": ((23, 38, 61), (92, 105, 119), (31, 43, 56)),
+    "library_night": ((20, 33, 53), (106, 78, 61), (49, 44, 44)),
+    "library_day": ((78, 125, 143), (220, 189, 143), (95, 91, 73)),
+    "home_morning": ((97, 143, 159), (237, 202, 151), (111, 91, 72)),
+    "home_night": ((16, 29, 48), (73, 67, 70), (40, 38, 44)),
+}
 
 
 def _font(size: int) -> ImageFont.FreeTypeFont:
@@ -19,187 +31,347 @@ def _font(size: int) -> ImageFont.FreeTypeFont:
             return ImageFont.truetype(path, size=size, layout_engine=ImageFont.Layout.RAQM)
         except OSError:
             continue
-    raise RuntimeError("Noto Sans Bengali font not found. Install fonts-noto-core on Ubuntu.")
+    raise RuntimeError("Noto Sans Bengali font not found. Install fonts-noto-core.")
+
+
+def _lerp(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
+    return tuple(round(a[i] * (1 - t) + b[i] * t) for i in range(3))
 
 
 def _gradient(size: tuple[int, int], top: tuple[int, int, int], bottom: tuple[int, int, int]) -> Image.Image:
     width, height = size
     image = Image.new("RGB", size)
-    pixels = image.load()
+    draw = ImageDraw.Draw(image)
     for y in range(height):
-        t = y / max(1, height - 1)
-        row = tuple(int(top[i] * (1 - t) + bottom[i] * t) for i in range(3))
-        for x in range(width):
-            pixels[x, y] = row
+        c = _lerp(top, bottom, y / max(1, height - 1))
+        draw.line((0, y, width, y), fill=c)
+    return image.convert("RGBA")
+
+
+@lru_cache(maxsize=40)
+def _make_background(setting: str, size: tuple[int, int], index: int) -> Image.Image:
+    width, height = size
+    portrait = height > width
+    top, middle, floor = PALETTES.get(setting, PALETTES["street_rain"])
+    image = _gradient(size, top, middle)
+    draw = ImageDraw.Draw(image, "RGBA")
+    horizon = int(height * (0.72 if portrait else 0.68))
+    rng = random.Random(index * 131 + 71)
+
+    # Deep background: silhouettes, warm windows and atmospheric light.
+    for i in range(9):
+        bw = int(width * rng.uniform(0.075, 0.15))
+        x = int(i * width / 8 - bw / 2)
+        bh = int(height * rng.uniform(0.17, 0.33))
+        y = horizon - bh
+        shade = (25, 37, 53, 220) if setting not in {"library_day", "home_morning"} else (89, 109, 111, 175)
+        draw.rectangle((x, y, x + bw, horizon + 8), fill=shade)
+        for wy in range(y + int(height * 0.035), horizon - int(height * 0.025), max(18, int(height * 0.045))):
+            for wx in range(x + 8, x + bw - 6, max(18, int(width * 0.022))):
+                light = (255, 197, 118, 145) if (i + wx + wy) % 3 else (154, 193, 204, 95)
+                draw.rounded_rectangle((wx, wy, wx + max(5, int(width * 0.009)), wy + max(8, int(height * 0.018))),
+                                       radius=3, fill=light)
+
+    # Ground plane and perspective.
+    ground_color = (26, 40, 55, 255) if setting in {"bus_stop", "street_rain", "home_night"} else (*floor, 255)
+    draw.rectangle((0, horizon, width, height), fill=ground_color)
+    vp = (int(width * 0.52), int(horizon * 0.84))
+    for x in range(-width, width * 2, max(80, width // 7)):
+        draw.line((vp[0], vp[1], x, height), fill=(177, 181, 170, 55), width=max(1, width // 900))
+    draw.line((0, int(height * 0.89), width, int(height * 0.89)), fill=(238, 205, 151, 45), width=max(2, width // 240))
+
+    if setting in {"bookshop", "library_night", "library_day"}:
+        wall = (61, 48, 47, 255) if setting != "library_day" else (107, 79, 59, 255)
+        draw.rounded_rectangle((int(width * .07), int(height * .16), int(width * .93), int(height * .72)),
+                               radius=max(8, width // 80), fill=wall, outline=(25, 31, 42, 255), width=max(3, width // 240))
+        shelf_y = int(height * .34)
+        for row in range(2):
+            y = shelf_y + row * int(height * .17)
+            draw.rectangle((int(width * .12), y, int(width * .88), y + max(7, height // 90)), fill=(161, 113, 72, 255))
+            for col in range(12):
+                x = int(width * (.14 + col * .061))
+                bh = int(height * (.085 + (col % 4) * .012))
+                color = [(46, 93, 121, 255), (150, 80, 60, 255), (188, 144, 76, 255),
+                         (69, 111, 89, 255), (91, 82, 130, 255)][(col + row) % 5]
+                draw.rounded_rectangle((x, y - bh, x + int(width * .035), y), radius=3, fill=color)
+                draw.line((x + 4, y - bh + 8, x + 4, y - 5), fill=(248, 222, 173, 100), width=2)
+        if setting == "bookshop":
+            draw.rounded_rectangle((int(width * .08), int(height * .65), int(width * .92), int(height * .79)),
+                                   radius=max(8, width // 70), fill=(104, 66, 45, 255), outline=(33, 30, 31, 255), width=max(2, width // 300))
+            draw.rectangle((int(width * .1), int(height * .67), int(width * .9), int(height * .70)), fill=(194, 137, 78, 255))
+    elif setting == "bus_stop":
+        shelter_y = int(height * .34)
+        draw.polygon([(int(width * .12), shelter_y), (int(width * .88), shelter_y),
+                      (int(width * .80), shelter_y - int(height * .11)), (int(width * .20), shelter_y - int(height * .11))],
+                     fill=(40, 57, 72, 255), outline=(204, 171, 120, 255))
+        draw.line((int(width * .18), shelter_y, int(width * .18), int(height * .75)), fill=(201, 174, 135, 255), width=max(4, width // 180))
+        draw.line((int(width * .82), shelter_y, int(width * .82), int(height * .75)), fill=(201, 174, 135, 255), width=max(4, width // 180))
+        by = int(height * .68)
+        draw.rounded_rectangle((int(width * .27), by, int(width * .73), by + int(height * .04)), radius=8, fill=(118, 75, 50, 255))
+        draw.line((int(width * .31), by + int(height * .04), int(width * .29), by + int(height * .11)), fill=(35, 37, 43, 255), width=max(4, width // 220))
+        draw.line((int(width * .69), by + int(height * .04), int(width * .71), by + int(height * .11)), fill=(35, 37, 43, 255), width=max(4, width // 220))
+    elif setting in {"home_morning", "home_night"}:
+        draw.rectangle((int(width * .12), int(height * .16), int(width * .49), int(height * .54)), fill=(30, 45, 59, 255), outline=(212, 169, 113, 255), width=max(3, width // 260))
+        draw.line((int(width * .305), int(height * .16), int(width * .305), int(height * .54)), fill=(212, 169, 113, 255), width=max(3, width // 280))
+        draw.line((int(width * .12), int(height * .35), int(width * .49), int(height * .35)), fill=(212, 169, 113, 255), width=max(3, width // 280))
+        draw.rounded_rectangle((int(width * .62), int(height * .55), int(width * .9), int(height * .61)),
+                               radius=8, fill=(110, 71, 49, 255))
+        draw.rectangle((int(width * .65), int(height * .61), int(width * .68), int(height * .78)), fill=(67, 49, 41, 255))
+        draw.rectangle((int(width * .84), int(height * .61), int(width * .87), int(height * .78)), fill=(67, 49, 41, 255))
+
+    # Soft practical light pools make the foreground feel less flat.
+    light = Image.new("RGBA", size, (0, 0, 0, 0))
+    ld = ImageDraw.Draw(light)
+    lx, ly = int(width * .76), int(height * .26)
+    radius = int(min(width, height) * .25)
+    ld.ellipse((lx - radius, ly - radius, lx + radius, ly + radius), fill=(255, 183, 105, 55))
+    light = light.filter(ImageFilter.GaussianBlur(max(12, int(min(width, height) * .07))))
+    image = Image.alpha_composite(image, light)
     return image
 
 
-def _wrap(text: str, max_chars: int) -> list[str]:
-    lines: list[str] = []
-    current = ""
-    for word in str(text).split():
-        candidate = f"{current} {word}".strip()
-        if current and len(candidate) > max_chars:
+def _line(draw: ImageDraw.ImageDraw, points: list[tuple[float, float]], fill: tuple[int, int, int, int],
+          width: int) -> None:
+    draw.line(points, fill=fill, width=max(2, width), joint="curve")
+    r = max(1, width // 2)
+    for x, y in (points[0], points[-1]):
+        draw.ellipse((int(x-r), int(y-r), int(x+r), int(y+r)), fill=fill)
+
+
+def _draw_character(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: float, role: str,
+                    action: str, emotion: str, t: float, phase: float) -> None:
+    nabil = role == "nabil"
+    skin = (177, 119, 84, 255) if nabil else (188, 139, 103, 255)
+    dark = (28, 29, 35, 255)
+    shirt = (40, 104, 132, 255) if nabil else (206, 190, 157, 255)
+    pants = (35, 45, 63, 255) if nabil else (76, 82, 78, 255)
+    hair = (27, 25, 25, 255) if nabil else (99, 97, 91, 255)
+    s = scale
+    bob = math.sin(t * 3.3 + phase) * 3 * s
+    step = math.sin(t * 5.5 + phase) * (12 * s if action == "walk" else 2 * s)
+    gx, gy = x, ground + bob
+
+    # Feet and legs: separate shapes so walk cycles read as character movement.
+    left_knee = step
+    right_knee = -step
+    _line(draw, [(gx - 30*s, gy - 174*s), (gx - 34*s + left_knee, gy - 92*s),
+                 (gx - 44*s + left_knee, gy - 24*s)], pants, max(10, int(29*s)))
+    _line(draw, [(gx + 29*s, gy - 174*s), (gx + 34*s + right_knee, gy - 92*s),
+                 (gx + 43*s + right_knee, gy - 24*s)], pants, max(10, int(29*s)))
+    draw.ellipse((gx - 74*s + left_knee, gy - 37*s, gx - 26*s + left_knee, gy - 13*s),
+                 fill=(24, 27, 33, 255), outline=(12, 15, 20, 255), width=max(1, int(2*s)))
+    draw.ellipse((gx + 22*s + right_knee, gy - 37*s, gx + 76*s + right_knee, gy - 13*s),
+                 fill=(24, 27, 33, 255), outline=(12, 15, 20, 255), width=max(1, int(2*s)))
+
+    # Torso, shirt panels and tailoring.
+    tilt = math.sin(t * 1.8 + phase) * 3 * s
+    torso = (gx - 77*s + tilt, gy - 337*s, gx + 77*s + tilt, gy - 158*s)
+    draw.rounded_rectangle(torso, radius=max(12, int(34*s)), fill=shirt, outline=dark, width=max(2, int(4*s)))
+    if nabil:
+        draw.polygon([(gx-27*s+tilt,gy-328*s),(gx+3*s+tilt,gy-196*s),(gx+30*s+tilt,gy-328*s)],
+                     fill=(226, 211, 180, 255))
+        draw.line((gx+40*s+tilt,gy-309*s,gx+40*s+tilt,gy-180*s), fill=(205, 221, 224, 105), width=max(2,int(3*s)))
+        draw.rounded_rectangle((gx-62*s+tilt,gy-248*s,gx-22*s+tilt,gy-205*s), radius=4, fill=(23,76,101,255))
+    else:
+        draw.polygon([(gx-40*s+tilt,gy-333*s),(gx,gy-277*s),(gx+40*s+tilt,gy-333*s),
+                      (gx+22*s+tilt,gy-166*s),(gx-22*s+tilt,gy-166*s)], fill=(231,219,187,255))
+        draw.line((gx,gy-270*s,gx,gy-177*s), fill=(147,128,99,180), width=max(2,int(3*s)))
+        draw.ellipse((gx-5*s,gy-231*s,gx+5*s,gy-221*s), fill=(105,86,68,255))
+        draw.ellipse((gx-5*s,gy-202*s,gx+5*s,gy-192*s), fill=(105,86,68,255))
+
+    # Arms are keyed by action; subtle movement is visible on every speaking beat.
+    swing = math.sin(t * 5.5 + phase) * 18 * s
+    if action in {"hold_wallet", "examine_photo", "search"}:
+        left = [(gx-66*s,gy-313*s),(gx-116*s,gy-245*s),(gx-37*s,gy-225*s)]
+        right = [(gx+66*s,gy-313*s),(gx+105*s,gy-245*s),(gx+40*s,gy-224*s)]
+    elif action in {"return_wallet", "offer"}:
+        left = [(gx-66*s,gy-313*s),(gx-125*s,gy-260*s),(gx-151*s,gy-250*s)]
+        right = [(gx+66*s,gy-313*s),(gx+125*s,gy-260*s),(gx+151*s,gy-250*s)]
+    elif action in {"speak", "remember"}:
+        left = [(gx-66*s,gy-313*s),(gx-105*s,gy-226*s),(gx-87*s,gy-190*s)]
+        right = [(gx+66*s,gy-313*s),(gx+94*s,gy-252*s+swing),(gx+105*s,gy-224*s+swing)]
+    elif action == "walk":
+        left = [(gx-66*s,gy-313*s),(gx-103*s,gy-240*s+swing),(gx-92*s,gy-190*s+swing)]
+        right = [(gx+66*s,gy-313*s),(gx+103*s,gy-240*s-swing),(gx+92*s,gy-190*s-swing)]
+    else:
+        left = [(gx-66*s,gy-313*s),(gx-99*s,gy-239*s),(gx-91*s,gy-187*s)]
+        right = [(gx+66*s,gy-313*s),(gx+99*s,gy-239*s),(gx+91*s,gy-187*s)]
+    arm_color = shirt
+    for pts in (left, right):
+        _line(draw, pts, arm_color, max(12, int(34*s)))
+        hx, hy = pts[-1]
+        draw.ellipse((hx-17*s,hy-17*s,hx+17*s,hy+17*s), fill=skin, outline=(89,57,43,255), width=max(1,int(2*s)))
+
+    # Neck, ears and head.
+    draw.rounded_rectangle((gx-19*s,gy-377*s,gx+19*s,gy-327*s), radius=int(10*s), fill=skin)
+    head_y = gy - 411*s + math.sin(t*2.1+phase)*2*s
+    draw.ellipse((gx-69*s,head_y-78*s,gx+69*s,head_y+83*s), fill=skin, outline=(63,43,37,255), width=max(2,int(3*s)))
+    draw.ellipse((gx-81*s,head_y-8*s,gx-60*s,head_y+27*s), fill=skin)
+    draw.ellipse((gx+60*s,head_y-8*s,gx+81*s,head_y+27*s), fill=skin)
+
+    # Hair silhouette, different permanent character identities.
+    draw.pieslice((gx-75*s,head_y-91*s,gx+75*s,head_y+23*s), 180, 360, fill=hair)
+    if nabil:
+        for j in range(7):
+            hx = gx + (-55 + j*18)*s
+            draw.polygon([(hx-10*s,head_y-51*s),(hx,head_y-91*s-(j%2)*8*s),
+                          (hx+13*s,head_y-52*s)], fill=hair)
+    else:
+        draw.pieslice((gx-73*s,head_y-78*s,gx+75*s,head_y+5*s), 185, 350, fill=hair)
+        draw.ellipse((gx-43*s,head_y+37*s,gx+43*s,head_y+105*s), fill=(125,122,113,255))
+
+    # Expression: eye blink, brows and mouth animate during narration.
+    blink = (int(t*2.7 + phase) % 11 == 0)
+    eye_y = head_y + 1*s
+    for ex in (-27, 27):
+        if blink:
+            draw.line((gx+(ex-8)*s,eye_y,gx+(ex+8)*s,eye_y), fill=(42,32,29,255), width=max(2,int(3*s)))
+        else:
+            draw.ellipse((gx+(ex-8)*s,eye_y-8*s,gx+(ex+8)*s,eye_y+9*s), fill=(247,235,215,255))
+            draw.ellipse((gx+(ex-3)*s,eye_y-5*s,gx+(ex+5)*s,eye_y+7*s), fill=(39,34,32,255))
+        brow_drop = 5*s if emotion in {"worried","sad"} else (-3*s if emotion=="determined" else 0)
+        draw.line((gx+(ex-11)*s,eye_y-19*s+brow_drop,gx+(ex+10)*s,eye_y-22*s+brow_drop),
+                  fill=hair, width=max(2,int(5*s)))
+    draw.line((gx,head_y+4*s,gx-5*s,head_y+25*s,gx+3*s,head_y+27*s), fill=(125,79,58,200), width=max(2,int(3*s)))
+
+    mouth_x, mouth_y = gx, head_y+48*s
+    talking = (int(t*4 + phase*2) % 4 in (0,1))
+    if emotion in {"warm","relieved","hopeful"}:
+        draw.arc((mouth_x-19*s,mouth_y-12*s,mouth_x+19*s,mouth_y+12*s), 5, 175,
+                 fill=(105,45,42,255), width=max(2,int(4*s)))
+    elif talking:
+        draw.ellipse((mouth_x-9*s,mouth_y-11*s,mouth_x+9*s,mouth_y+9*s), fill=(82,39,40,255))
+    else:
+        draw.line((mouth_x-15*s,mouth_y,mouth_x+15*s,mouth_y), fill=(91,47,43,255), width=max(2,int(4*s)))
+
+    if not nabil:
+        draw.arc((gx-31*s,head_y+24*s,gx+31*s,head_y+65*s), 5, 175,
+                 fill=(110,108,101,255), width=max(3,int(6*s)))
+        draw.ellipse((gx-17*s,head_y+52*s,gx+17*s,head_y+87*s), fill=(130,126,116,255))
+
+
+def _draw_prop(draw: ImageDraw.ImageDraw, scene: dict[str, Any], x: float, y: float,
+               scale: float, t: float) -> None:
+    action = str(scene.get("action", ""))
+    s = scale
+    if action in {"hold_wallet", "examine_photo", "return_wallet", "search"}:
+        bob = math.sin(t * 2.2) * 4 * s
+        bx, by = x + 105*s, y - 258*s + bob
+        draw.rounded_rectangle((bx-34*s,by-25*s,bx+34*s,by+25*s), radius=max(4,int(8*s)),
+                               fill=(91,53,39,255), outline=(226,180,112,255), width=max(2,int(3*s)))
+        draw.line((bx-25*s,by-8*s,bx+25*s,by-8*s), fill=(215,176,119,255), width=max(2,int(3*s)))
+        if action == "examine_photo":
+            draw.rectangle((bx-20*s,by-17*s,bx+20*s,by+12*s), fill=(231,217,187,255))
+            draw.ellipse((bx-8*s,by-12*s,bx+8*s,by+3*s), fill=(88,103,110,255))
+    elif action in {"read_book", "open_library"}:
+        bx, by = x + 95*s, y - 248*s
+        draw.polygon([(bx-30*s,by-20*s),(bx,by-29*s),(bx+2*s,by+17*s),(bx-30*s,by+8*s)],
+                     fill=(210,178,120,255), outline=(54,42,35,255))
+        draw.polygon([(bx+2*s,by-29*s),(bx+31*s,by-19*s),(bx+31*s,by+9*s),(bx+2*s,by+17*s)],
+                     fill=(230,218,188,255), outline=(54,42,35,255))
+
+
+def render_scene_frame(scene: dict[str, Any], index: int, title: str, mode: str,
+                       size: tuple[int, int], t: float) -> Image.Image:
+    width, height = size
+    setting = str(scene.get("setting", "street_rain"))
+    image = _make_background(setting, size, index).copy()
+    draw = ImageDraw.Draw(image, "RGBA")
+    portrait = height > width
+    focus = str(scene.get("focus", "nabil"))
+    action = str(scene.get("action", "stand"))
+    emotion = str(scene.get("emotion", "calm"))
+    ground = height * (0.835 if portrait else 0.855)
+    scale = height / (760 if portrait else 650)
+    shot = str(scene.get("shot", "medium"))
+    if shot == "close":
+        scale *= 1.18
+        ground += height * 0.025
+
+    if focus == "both":
+        positions = [("nabil", width * (0.30 if portrait else 0.40)),
+                     ("karim", width * (0.72 if portrait else 0.76))]
+    elif focus == "karim":
+        positions = [("karim", width * 0.54)]
+    else:
+        positions = [("nabil", width * 0.49)]
+
+    # Atmospheric rain and wet-ground movement are time-based, not baked into a still.
+    if setting in {"bus_stop", "street_rain"}:
+        rng = random.Random(index * 919)
+        for j in range(90 if portrait else 135):
+            sx = rng.randrange(0, width)
+            sy = (rng.randrange(0, height) + int(t * (250 + j % 170))) % height
+            length = max(10, int(height * (0.018 + (j % 5) * 0.004)))
+            draw.line((sx, sy, sx - max(2,width//300), sy + length),
+                      fill=(190,216,229,95), width=max(1,width//850))
+        for j in range(4):
+            rx = int(width * (0.18 + j*.21))
+            ry = int(height * .82)
+            phase = (t * .55 + j*.24) % 1
+            radius = int((10 + phase*42) * (height/720))
+            draw.ellipse((rx-radius,ry-radius*.22,rx+radius,ry+radius*.22),
+                         outline=(177,211,222,int(85*(1-phase))), width=max(1,width//700))
+
+    for role, px in positions:
+        phase = 0.0 if role == "nabil" else 1.9
+        actor_action = action if role == "nabil" else ("speak" if action in {"return_wallet","remember","open_library"} else "stand")
+        actor_emotion = emotion if role == "nabil" else ("warm" if emotion in {"hopeful","relieved"} else "worried")
+        drift = math.sin(t*1.15+phase) * (width*.008)
+        _draw_character(draw, px+drift, ground, scale, role, actor_action, actor_emotion, t, phase)
+        if role == "nabil":
+            _draw_prop(draw, scene, px+drift, ground, scale, t)
+
+    # Small consistent channel mark; scene captions stay exclusively in the subtitle track.
+    brand_font = _font(max(17, int(width * .027)))
+    label = "গল্পের আলো"
+    pad = max(9, width//90)
+    bbox = draw.textbbox((0,0), label, font=brand_font)
+    bw, bh = bbox[2]-bbox[0], bbox[3]-bbox[1]
+    draw.rounded_rectangle((pad, pad, pad+bw+pad, pad+bh+pad), radius=max(8,width//90),
+                           fill=(10,18,29,188), outline=(225,183,119,180), width=max(1,width//600))
+    draw.text((pad+pad//2, pad+pad//3), label, font=brand_font, fill=(255,235,205,255))
+    # Subtle cinematic letterbox for landscape only.
+    if not portrait:
+        draw.rectangle((0,0,width,max(5,height//110)), fill=(8,13,22,150))
+        draw.rectangle((0,height-max(5,height//110),width,height), fill=(8,13,22,150))
+    return image.convert("RGB")
+
+
+def render_scene(scene: dict[str, Any], index: int, title: str, mode: str,
+                 output_path: Path, size: tuple[int, int]) -> None:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    render_scene_frame(scene, index, title, mode, size, 0.0).save(output_path, quality=94)
+
+
+def render_thumbnail(story: dict[str, Any], first_scene: dict[str, Any],
+                     output_path: Path, size: tuple[int, int]) -> None:
+    image = render_scene_frame(first_scene, 1, str(story.get("title","")), "long", size, 0.8).convert("RGBA")
+    width, height = size
+    overlay = Image.new("RGBA", size, (0,0,0,0))
+    od = ImageDraw.Draw(overlay)
+    od.rectangle((0,int(height*.57),width,height), fill=(8,14,24,190))
+    image = Image.alpha_composite(image, overlay)
+    draw = ImageDraw.Draw(image, "RGBA")
+    title = str(story.get("short_title") or story.get("title") or "একটি গল্প")
+    font = _font(max(42,int(height*.105)))
+    words = title.split()
+    lines, current = [], ""
+    for word in words:
+        candidate = (current+" "+word).strip()
+        if current and draw.textbbox((0,0),candidate,font=font)[2] > width*.86:
             lines.append(current)
             current = word
         else:
             current = candidate
     if current:
         lines.append(current)
-    return lines
-
-
-def _draw_person(draw: ImageDraw.ImageDraw, x: int, ground: int, scale: float, role: str, pose: str) -> None:
-    if role == "karim":
-        skin, shirt, trousers, hair = (177, 126, 91), (230, 221, 194), (78, 92, 91), (105, 105, 101)
-    else:
-        skin, shirt, trousers, hair = (195, 139, 103), (55, 111, 153), (38, 47, 65), (35, 32, 31)
-
-    def point(dx: float, dy: float) -> tuple[int, int]:
-        return int(x + dx * scale), int(ground + dy * scale)
-
-    def box(coords: tuple[float, float, float, float]) -> tuple[int, int, int, int]:
-        x1, y1 = point(coords[0], coords[1])
-        x2, y2 = point(coords[2], coords[3])
-        return x1, y1, x2, y2
-
-    draw.rounded_rectangle(box((-38, -170, -8, -8)), radius=max(3, int(12 * scale)), fill=trousers)
-    draw.rounded_rectangle(box((8, -170, 38, -8)), radius=max(3, int(12 * scale)), fill=trousers)
-    draw.ellipse(box((-50, -24, -3, 1)), fill=(32, 34, 38))
-    draw.ellipse(box((1, -24, 52, 1)), fill=(32, 34, 38))
-    draw.rounded_rectangle(
-        box((-75, -400, 75, -155)), radius=max(8, int(36 * scale)),
-        fill=shirt, outline=(27, 37, 48), width=max(2, int(4 * scale)),
-    )
-    if role != "karim":
-        draw.line([point(-42, -372), point(0, -204), point(43, -372)], fill=(190, 154, 111), width=max(2, int(5 * scale)))
-    if pose in {"offer", "talk", "help"}:
-        draw.line([point(-55, -350), point(-128, -260), point(-145, -310)], fill=skin, width=max(12, int(34 * scale)), joint="curve")
-        hx, hy = point(-145, -310)
-        draw.ellipse((hx - int(17 * scale), hy - int(17 * scale), hx + int(17 * scale), hy + int(17 * scale)), fill=skin)
-    else:
-        draw.line([point(-55, -350), point(-90, -180), point(-100, -155)], fill=skin, width=max(12, int(34 * scale)), joint="curve")
-    draw.line([point(55, -350), point(95, -175), point(100, -155)], fill=skin, width=max(12, int(34 * scale)), joint="curve")
-    draw.ellipse(box((-76, -545, 76, -380)), fill=skin, outline=(48, 37, 33), width=max(2, int(4 * scale)))
-    draw.pieslice(box((-79, -560, 79, -395)), 180, 355, fill=hair)
-    if role == "karim":
-        draw.arc(box((-49, -450, 49, -382)), 0, 180, fill=(120, 118, 111), width=max(3, int(8 * scale)))
-    draw.ellipse(box((-38, -472, -21, -454)), fill=(30, 32, 34))
-    draw.ellipse(box((21, -472, 38, -454)), fill=(30, 32, 34))
-    draw.arc(box((-25, -445, 25, -410)), 10, 170, fill=(95, 44, 42), width=max(2, int(4 * scale)))
-    if role == "karim":
-        draw.line([point(-20, -418), point(20, -418), point(12, -385)], fill=(185, 183, 174), width=max(2, int(6 * scale)))
-
-
-def render_scene(scene: dict[str, Any], index: int, title: str, mode: str, output_path: Path, size: tuple[int, int]) -> None:
-    width, height = size
-    portrait = height > width
-    setting = str(scene.get("setting", "market_morning"))
-    rain = "rain" in setting
-    night = setting in {"rain_market", "shop_close", "street_rain", "home_night"}
-    top = (22, 37, 57) if night else (143, 190, 191)
-    bottom = (66, 77, 92) if night else (245, 209, 155)
-    image = _gradient(size, top, bottom).convert("RGBA")
-    draw = ImageDraw.Draw(image, "RGBA")
-    unit = width / 540 if portrait else width / 960
-    base_h = 960 if portrait else 540
-    floor_y = int(base_h * (0.76 if portrait else 0.80) * unit)
-    building_color = (27, 38, 50, 220) if night else (73, 105, 111, 230)
-
-    for j in range(6):
-        x = int((j * 105 - 20) * unit)
-        bw = int(88 * unit)
-        bh = int((160 + (j % 3) * 38) * unit)
-        draw.rectangle((x, floor_y - bh, x + bw, floor_y), fill=building_color)
-        for wy in range(floor_y - bh + int(22 * unit), floor_y - int(26 * unit), int(38 * unit)):
-            for wx in range(x + int(15 * unit), x + bw - int(8 * unit), int(28 * unit)):
-                color = (247, 184, 100, 160) if night else (240, 221, 172, 175)
-                draw.rectangle((wx, wy, wx + int(9 * unit), wy + int(15 * unit)), fill=color)
-
-    if setting in {"shop_close", "shop_morning", "rain_market", "market_morning"}:
-        shop_x, shop_y = int(width * 0.08), int(height * (0.27 if portrait else 0.22))
-        shop_w, shop_h = int(width * 0.84), int(height * (0.28 if portrait else 0.38))
-        draw.rounded_rectangle((shop_x, shop_y, shop_x + shop_w, shop_y + shop_h), radius=int(18 * unit), fill=(74, 54, 48, 235), outline=(25, 28, 35, 255), width=max(3, int(5 * unit)))
-        draw.rectangle((shop_x + int(12 * unit), shop_y + int(20 * unit), shop_x + shop_w - int(12 * unit), shop_y + int(40 * unit)), fill=(230, 163, 83, 255))
-        shelf_y = shop_y + int(shop_h * 0.54)
-        draw.rectangle((shop_x + int(25 * unit), shelf_y, shop_x + shop_w - int(25 * unit), shelf_y + int(8 * unit)), fill=(170, 119, 73, 255))
-        for k in range(5):
-            bx = shop_x + int((55 + k * 75) * unit)
-            draw.rounded_rectangle((bx, shelf_y - int(55 * unit), bx + int(34 * unit), shelf_y - int(5 * unit)), radius=int(8 * unit), fill=(214, 183, 116, 255))
-        if setting == "shop_close":
-            draw.rectangle((shop_x, shop_y + shop_h - int(25 * unit), shop_x + shop_w, shop_y + shop_h), fill=(38, 34, 37, 255))
-
-    draw.rectangle((0, floor_y, width, height), fill=(33, 43, 58, 230) if rain else (102, 105, 91, 235))
-    for j in range(6):
-        px = int((j * 93 + 25) * unit)
-        py = floor_y + int((24 + (j % 3) * 26) * unit)
-        draw.ellipse((px, py, px + int(70 * unit), py + int(16 * unit)), fill=(127, 166, 177, 75) if rain else (225, 191, 139, 65))
-
-    if rain:
-        rng = random.Random(index * 911)
-        for _ in range(210 if portrait else 140):
-            x, y = rng.randrange(0, width), rng.randrange(0, height)
-            ln = rng.randrange(max(8, int(14 * unit)), max(12, int(32 * unit)))
-            draw.line((x, y, x - int(5 * unit), y + ln), fill=(195, 220, 228, 105), width=max(1, int(unit)))
-
-    lamp_x = int(width * (0.76 if portrait else 0.70))
-    lamp_y = int(height * (0.24 if portrait else 0.18))
-    draw.ellipse((lamp_x - int(34 * unit), lamp_y - int(34 * unit), lamp_x + int(34 * unit), lamp_y + int(34 * unit)), fill=(255, 198, 119, 45))
-    draw.ellipse((lamp_x - int(8 * unit), lamp_y - int(8 * unit), lamp_x + int(8 * unit), lamp_y + int(8 * unit)), fill=(255, 221, 161, 235))
-
-    if portrait:
-        rafi_x, karim_x, ground = int(width * 0.36), int(width * 0.72), int(height * 0.78)
-        person_scale = width / 540 * 0.72
-    else:
-        rafi_x, karim_x, ground = int(width * 0.44), int(width * 0.75), int(height * 0.79)
-        person_scale = width / 960 * 0.55
-    focus = str(scene.get("focus", "rafi"))
-    if focus in {"rafi", "both"}:
-        _draw_person(draw, rafi_x, ground, person_scale, "rafi", "offer" if index in (4, 5) else "stand")
-    if focus in {"karim", "both"}:
-        _draw_person(draw, karim_x, ground, person_scale, "karim", "talk" if index in (2, 4) else "stand")
-
-    if rain or index in (3, 4, 5, 6):
-        ux, uy = int(width * (0.18 if portrait else 0.23)), int(height * 0.55)
-        radius = int(70 * unit)
-        draw.pieslice((ux - radius, uy - radius, ux + radius, uy + radius), 180, 360, fill=(192, 107, 66, 245), outline=(54, 46, 43, 255), width=max(2, int(3 * unit)))
-        draw.line((ux, uy, ux, uy + int(115 * unit)), fill=(43, 41, 43, 255), width=max(4, int(7 * unit)))
-
-    # Keep the title-safe area clear for phrase-timed narration captions.
-    # The video title is placed on the thumbnail, not over the scene.
-    brand_font = _font(max(22, int(27 * unit)))
-    draw.rounded_rectangle((int(24 * unit), int(22 * unit), int(210 * unit), int(68 * unit)), radius=int(15 * unit), fill=(11, 19, 30, 165))
-    draw.text((int(40 * unit), int(26 * unit)), "গল্পের আলো", font=brand_font, fill=(255, 236, 207, 255))
-
-    caption_font = _font(max(28, int((37 if portrait else 34) * unit)))
-    bar_top = int(height * (0.84 if portrait else 0.86))
-    draw.rounded_rectangle((int(width * 0.06), bar_top, int(width * 0.94), height - int(35 * unit)), radius=int(22 * unit), fill=(8, 14, 24, 190), outline=(244, 190, 117, 160), width=max(2, int(2 * unit)))
-    line_y = bar_top + int(16 * unit)
-    for line in _wrap(str(scene.get("caption", "")), 20 if portrait else 34)[:2]:
-        bbox = draw.textbbox((0, 0), line, font=caption_font)
-        text_w = bbox[2] - bbox[0]
-        draw.text(((width - text_w) // 2, line_y), line, font=caption_font, fill=(255, 238, 212, 255))
-        line_y += int(48 * unit)
-
+    y = int(height*.65)
+    for line in lines[:2]:
+        draw.text((int(width*.07),y),line,font=font,fill=(255,246,228,255),
+                  stroke_width=max(2,width//500),stroke_fill=(12,18,28,255))
+        y += int(height*.12)
+    small = _font(max(20,int(height*.04)))
+    draw.text((int(width*.07),int(height*.91)), "একটি মৌলিক কল্পিত গল্প", font=small, fill=(237,204,158,255))
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    image.convert("RGB").save(output_path, quality=95)
-
-
-def render_thumbnail(story: dict[str, Any], first_scene: dict[str, Any], output_path: Path, size: tuple[int, int]) -> None:
-    image = _gradient(size, (20, 33, 52), (113, 81, 66)).convert("RGBA")
-    draw = ImageDraw.Draw(image, "RGBA")
-    width, height = size
-    draw.ellipse((int(width * 0.68), int(height * 0.12), int(width * 0.9), int(height * 0.48)), fill=(255, 187, 107, 65))
-    draw.rectangle((0, int(height * 0.65), width, height), fill=(17, 28, 39, 230))
-    for j in range(5):
-        x = int(width * (0.04 + j * 0.2))
-        draw.rectangle((x, int(height * (0.37 + (j % 2) * 0.07)), x + int(width * 0.14), int(height * 0.69)), fill=(35, 48, 60, 245))
-    title_font, small_font = _font(65), _font(34)
-    title = str(story.get("short_title") or story.get("title", "একটি নৈতিক গল্প"))
-    y = int(height * 0.17)
-    for line in _wrap(title, 20)[:2]:
-        draw.text((int(width * 0.07), y), line, font=title_font, fill=(255, 246, 230, 255), stroke_width=3, stroke_fill=(14, 21, 32, 230))
-        y += 78
-    draw.text((int(width * 0.07), int(height * 0.83)), "গল্পের আলো  |  কল্পিত নৈতিক গল্প", font=small_font, fill=(255, 219, 177, 255))
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    image.convert("RGB").save(output_path, quality=93)
+    image.convert("RGB").save(output_path, quality=94)
