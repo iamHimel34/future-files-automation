@@ -164,26 +164,54 @@ def generate_story() -> dict[str, Any]:
 setting: bookshop, bus_stop, street_rain, library_night, library_day, home_morning, home_night. focus: nabil, karim, both. emotion: curious, surprised, worried, determined, sad, warm, hopeful, calm. action: search, examine_photo, hold_wallet, walk, remember, return_wallet, open_library, read_book, speak, stand. shot: wide, medium, close.
 
 গল্প সম্পূর্ণ কল্পিত হবে; কোনো আয়াত/হাদিস, ধর্মীয় সূত্র/নম্বর, ঐতিহাসিক ঘটনা বা যাচাইহীন দাবি বানাবে না। JSON keys: title, short_title, hook, description, moral, religious_note, characters, short_scenes, long_scenes. Valid JSON only; extra markdown নয়."""
-    payload = {"model": model, "temperature": 0.95, "max_tokens": 7000,
-      "response_format": {"type": "json_object"},
-      "messages": [{"role": "system", "content": system},
-       {"role": "user", "content": "শেষ বাসে পাওয়া একটি নীল ব্যাগ, এক পুরোনো ছবি, বাবার স্মৃতি, সততা ও একটি পাঠাগার নতুন করে খোলার আবেগপূর্ণ মৌলিক গল্প লেখো।"}]}
-    req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions",
-      data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-      headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
-       "HTTP-Referer": "https://github.com/iamHimel34/future-files-automation", "X-Title": "Bangla Qasas"},
-      method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=100) as response:
-            data = json.loads(response.read().decode("utf-8"))
-        story = json.loads(_extract_text(data))
-        story["generation_mode"] = "openrouter"
-        validate_story(story)
-        print("Generated OpenRouter story:", data.get("model", model))
-        return story
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, TypeError) as exc:
-        print(f"Story generation failed ({type(exc).__name__}: {exc}); using the bundled original story.")
-        return sample_story()
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": "আজকের জন্য সম্পূর্ণ নতুন premise বেছে নাও। পুরোনো sample-এর premise, চরিত্র-সম্পর্ক বা plot twist পুনর্ব্যবহার করবে না। প্রথম দৃশ্য থেকেই conflict শুরু করো."},
+    ]
+    last_error: Exception | None = None
+    for attempt in range(1, 4):
+        payload = {
+            "model": model,
+            "temperature": 0.95 if attempt == 1 else 0.82,
+            "max_tokens": 7000,
+            "response_format": {"type": "json_object"},
+            "messages": messages,
+        }
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://github.com/iamHimel34/future-files-automation",
+                "X-Title": "Bangla Qasas",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=100) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            raw = _extract_text(data)
+            story = json.loads(raw)
+            story["generation_mode"] = "openrouter"
+            normalize_story_text(story)
+            validate_story(story)
+            print("Generated and editorially validated story:", data.get("model", model))
+            return story
+        except (urllib.error.URLError, TimeoutError, ValueError, KeyError, TypeError) as exc:
+            last_error = exc
+            print(f"Story attempt {attempt}/3 failed ({type(exc).__name__}: {exc})")
+            if attempt < 3:
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        f"আগের draft গ্রহণযোগ্য হয়নি: {type(exc).__name__}: {exc}. "
+                        "একেবারে নতুন premise দিয়ে সম্পূর্ণ JSON আবার লেখো। সব scene word-count, "
+                        "continuity, dialogue, conflict, earned reveal এবং editorial quality checks ঠিক করো।"
+                    ),
+                })
+    print(f"All story-generation attempts failed ({last_error}); using the bundled sample for preview only.")
+    return sample_story()
 
 
 def speech_controls(emotion: str) -> tuple[str, str]:
