@@ -226,7 +226,7 @@ async def _synthesize_with_word_timing_async(text: str, path: Path, emotion: str
     for voice in voices:
         boundaries: list[dict[str, Any]] = []
         try:
-            communicator = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, volume="+0%")
+            communicator = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, volume="+0%", boundary="WordBoundary")
             with path.open("wb") as audio_file:
                 async for chunk in communicator.stream():
                     if chunk.get("type") == "audio":
