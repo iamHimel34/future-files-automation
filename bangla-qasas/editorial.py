@@ -132,6 +132,7 @@ def evaluate_story_quality(story: dict[str, Any]) -> dict[str, Any]:
 
 def write_editorial_report(story: dict[str, Any], output: Path) -> dict[str, Any]:
     report = spellcheck_story(story)
+    report["story_quality"] = evaluate_story_quality(story)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
