@@ -227,11 +227,19 @@ def _draw_character(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: f
         if blink:
             draw.line((gx+(ex-8)*s,eye_y,gx+(ex+8)*s,eye_y), fill=(42,32,29,255), width=max(2,int(3*s)))
         else:
-            draw.ellipse((gx+(ex-8)*s,eye_y-8*s,gx+(ex+8)*s,eye_y+9*s), fill=(247,235,215,255))
-            draw.ellipse((gx+(ex-3)*s,eye_y-5*s,gx+(ex+5)*s,eye_y+7*s), fill=(39,34,32,255))
-        brow_drop = 5*s if emotion in {"worried","sad"} else (-3*s if emotion=="determined" else 0)
-        draw.line((gx+(ex-11)*s,eye_y-19*s+brow_drop,gx+(ex+10)*s,eye_y-22*s+brow_drop),
-                  fill=hair, width=max(2,int(5*s)))
+            eye_open = 6*s if emotion == "sad" else 9*s
+            draw.ellipse((gx+(ex-8)*s,eye_y-eye_open,gx+(ex+8)*s,eye_y+eye_open), fill=(247,235,215,255))
+            pupil_shift = 3*s if emotion in {"worried","surprised"} else 0
+            draw.ellipse((gx+(ex-3)*s+pupil_shift,eye_y-5*s,gx+(ex+5)*s+pupil_shift,eye_y+7*s), fill=(39,34,32,255))
+        if emotion == "worried":
+            brow_points = (gx+(ex-12)*s, eye_y-25*s, gx+(ex+10)*s, eye_y-17*s)
+        elif emotion == "sad":
+            brow_points = (gx+(ex-12)*s, eye_y-17*s, gx+(ex+10)*s, eye_y-25*s)
+        elif emotion == "determined":
+            brow_points = (gx+(ex-12)*s, eye_y-24*s, gx+(ex+10)*s, eye_y-18*s)
+        else:
+            brow_points = (gx+(ex-11)*s, eye_y-20*s, gx+(ex+10)*s, eye_y-21*s)
+        draw.line(brow_points, fill=hair, width=max(2,int(5*s)))
     draw.line((gx,head_y+4*s,gx-5*s,head_y+25*s,gx+3*s,head_y+27*s), fill=(125,79,58,200), width=max(2,int(3*s)))
 
     mouth_x, mouth_y = gx, head_y+48*s
@@ -239,8 +247,14 @@ def _draw_character(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: f
     if emotion in {"warm","relieved","hopeful"}:
         draw.arc((mouth_x-19*s,mouth_y-12*s,mouth_x+19*s,mouth_y+12*s), 5, 175,
                  fill=(105,45,42,255), width=max(2,int(4*s)))
+    elif emotion == "sad":
+        draw.arc((mouth_x-17*s,mouth_y-1*s,mouth_x+17*s,mouth_y+19*s), 185, 355,
+                 fill=(91,47,43,255), width=max(2,int(4*s)))
+    elif emotion == "worried":
+        draw.ellipse((mouth_x-8*s,mouth_y-10*s,mouth_x+8*s,mouth_y+11*s), fill=(82,39,40,255))
     elif talking:
-        draw.ellipse((mouth_x-9*s,mouth_y-11*s,mouth_x+9*s,mouth_y+9*s), fill=(82,39,40,255))
+        mouth_h = 7*s + 4*s * abs(math.sin(t*8 + phase))
+        draw.ellipse((mouth_x-9*s,mouth_y-mouth_h,mouth_x+9*s,mouth_y+mouth_h), fill=(82,39,40,255))
     else:
         draw.line((mouth_x-15*s,mouth_y,mouth_x+15*s,mouth_y), fill=(91,47,43,255), width=max(2,int(4*s)))
 
