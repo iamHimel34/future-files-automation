@@ -57,6 +57,14 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertEqual(first.size, later.size)
         self.assertIsNotNone(ImageChops.difference(first, later).getbbox())
 
+    def test_ambience_profiles_are_setting_specific_and_subtle(self):
+        rain = pipeline.ambience_profile("street_rain")
+        room = pipeline.ambience_profile("library_night")
+        self.assertEqual(rain[0], "white")
+        self.assertEqual(room[0], "pink")
+        self.assertGreater(rain[1], room[1])
+        self.assertLessEqual(max(rain[3], room[3]), 0.12)
+
     def test_story_with_empty_narration_is_rejected(self):
         story = pipeline.sample_story()
         story["long_scenes"][0]["narration"] = ""
