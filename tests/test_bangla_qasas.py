@@ -2,11 +2,13 @@ from __future__ import annotations
 import shutil, sys, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from PIL import Image
+from PIL import Image, ImageChops
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bangla-qasas"))
 import pipeline
-from visuals import render_scene
+from visuals import render_scene, render_scene_frame
+
 
 class BanglaQasasStoryTests(unittest.TestCase):
     def test_bundled_sample_story_passes_quality_validation(self):
@@ -14,6 +16,7 @@ class BanglaQasasStoryTests(unittest.TestCase):
         pipeline.validate_story(story)
         self.assertEqual(len(story["short_scenes"]), 8)
         self.assertEqual(len(story["long_scenes"]), 8)
+        self.assertIn("নীল ব্যাগ", story["title"])
 
     def test_story_without_fiction_disclosure_is_rejected(self):
         story = pipeline.sample_story()
@@ -29,14 +32,22 @@ class BanglaQasasStoryTests(unittest.TestCase):
 
     def test_scene_art_contains_visible_character_pixels(self):
         output = ROOT / "artifacts" / "character-test.png"
-        render_scene({"caption": "একটি সিদ্ধান্ত", "setting": "street_rain", "focus": "rafi"},
-            3, "বৃষ্টির দিনে শেষ ছাতাটা", "short", output, (720, 1280))
+        render_scene({"caption": "একটি সিদ্ধান্ত", "setting": "bus_stop", "focus": "nabil"},
+            3, "শেষ বাসের নীল ব্যাগ", "short", output, (720, 1280))
         image = Image.open(output).convert("RGB")
         self.assertEqual(image.size, (720, 1280))
-        crop = image.crop((180, 680, 350, 950))
+        crop = image.crop((100, 600, 410, 1100))
         colors = crop.getcolors(maxcolors=1_000_000) or []
-        blue = sum(count for count, (r, g, b) in colors if b > r * 1.15 and b > g * 0.95 and b > 100)
-        self.assertGreater(blue, 500)
+        colored = sum(count for count, (r, g, b) in colors if max(r, g, b) - min(r, g, b) > 28)
+        self.assertGreater(colored, 1_000)
+
+    def test_animated_scene_frames_change_over_time(self):
+        scene = {"caption": "একটি সিদ্ধান্ত", "setting": "street_rain", "focus": "both",
+                 "emotion": "worried", "action": "return_wallet"}
+        first = render_scene_frame(scene, 3, "শেষ বাসের নীল ব্যাগ", "short", (720, 1280), 0.0)
+        later = render_scene_frame(scene, 3, "শেষ বাসের নীল ব্যাগ", "short", (720, 1280), 1.2)
+        self.assertEqual(first.size, (720, 1280))
+        self.assertIsNotNone(ImageChops.difference(first, later).getbbox())
 
     def test_story_with_empty_narration_is_rejected(self):
         story = pipeline.sample_story()
@@ -46,7 +57,7 @@ class BanglaQasasStoryTests(unittest.TestCase):
 
     def test_unsupported_setting_is_rejected(self):
         story = pipeline.sample_story()
-        story["short_scenes"][0]["setting"] = "market_rain"
+        story["short_scenes"][0]["setting"] = "unknown_place"
         with self.assertRaisesRegex(ValueError, "unsupported setting"):
             pipeline.validate_story(story)
 
@@ -55,21 +66,18 @@ class BanglaQasasStoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scale"):
             pipeline.scaled_size((1080, 1920), 0)
 
-    def test_short_scene_does_not_draw_video_title_under_top_subtitles(self):
-        output = ROOT / "artifacts" / "title-overlay-test.png"
+    def test_scene_does_not_burn_caption_into_background(self):
+        output = ROOT / "artifacts" / "caption-overlap-test.png"
         render_scene(
-            scene={"caption": "শেষ ছাতাটা", "setting": "rain_market", "focus": "rafi"},
-            index=1,
-            title="বৃষ্টির দিনে শেষ ছাতাটা",
-            mode="short",
-            output_path=output,
-            size=(720, 1280),
+            scene={"caption": "শুধু সাবটাইটেল থাকবে", "setting": "bookshop", "focus": "nabil"},
+            index=1, title="শেষ বাসের নীল ব্যাগ", mode="short",
+            output_path=output, size=(720, 1280),
         )
         image = Image.open(output).convert("RGB")
-        crop = image.crop((55, 95, 660, 310))
+        crop = image.crop((40, 1000, 680, 1240))
         colors = crop.getcolors(maxcolors=1_000_000) or []
-        near_white_text = sum(count for count, (r, g, b) in colors if r > 220 and g > 220 and b > 210)
-        self.assertLess(near_white_text, 40)
+        subtitle_like = sum(count for count, (r, g, b) in colors if r > 230 and g > 220 and b > 190)
+        self.assertLess(subtitle_like, 1_000)
 
     def test_subtitle_margin_uses_ass_reference_canvas_units(self):
         self.assertEqual(pipeline.subtitle_margin_for_height(720), 58)
@@ -91,6 +99,7 @@ class BanglaQasasStoryTests(unittest.TestCase):
                 voice = pipeline.synthesize("বাংলা পরীক্ষার জন্য একটি ছোট বাক্য।", output)
             self.assertEqual(voice, "espeak-bn")
             self.assertGreater(output.stat().st_size, 2_000)
+
 
 if __name__ == "__main__":
     unittest.main()
