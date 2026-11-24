@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from visuals import render_scene, render_scene_frame, render_thumbnail
+from editorial import write_editorial_report
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = ROOT.parent / "artifacts" / "bangla-qasas"
@@ -561,6 +562,9 @@ def main(argv: list[str] | None = None) -> int:
     story = sample_story() if args.force_sample else generate_story()
     normalize_story_text(story)
     validate_story(story)
+    editorial_report = write_editorial_report(story, out / "editorial-review.json")
+    print(f"Bengali spelling review: {editorial_report['status']} | "
+          f"{len(editorial_report.get('misspelled_candidates', []))} candidate(s)")
     (out / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Story: {story['title']} | generation: {story.get('generation_mode', 'unknown')}")
     print(f"Animation render: {FPS} source fps -> 30 fps delivery")
