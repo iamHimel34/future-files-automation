@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bangla-qasas"))
 import pipeline
 from visuals import render_scene, render_scene_frame
+import editorial
 
 
 class BanglaQasasStoryTests(unittest.TestCase):
@@ -32,6 +33,22 @@ class BanglaQasasStoryTests(unittest.TestCase):
         pipeline.normalize_story_text(story)
         pipeline.validate_story(story)
         self.assertIn("উদ্ধৃত", story["religious_note"])
+
+    def test_spellcheck_reports_unavailable_dictionary_without_claiming_success(self):
+        with patch.object(editorial.shutil, "which", return_value=None):
+            report = editorial.spellcheck_story(pipeline.sample_story())
+        self.assertEqual(report["status"], "unavailable")
+        self.assertTrue(report["review_required"])
+
+    def test_spellcheck_uses_bengali_hunspell_candidates(self):
+        story = pipeline.sample_story()
+        with patch.object(editorial.shutil, "which", return_value="/usr/bin/hunspell"), \\
+             patch.object(editorial, "find_bengali_dictionary", return_value="/usr/share/hunspell/bn_BD"), \\
+             patch.object(editorial.subprocess, "run", return_value=type("Result", (), {"returncode": 0, "stdout": "অশুদ্ধশব্দ\\n", "stderr": ""})()):
+            report = editorial.spellcheck_story(story)
+        self.assertEqual(report["status"], "completed")
+        self.assertEqual(report["misspelled_candidates"][0]["word"], "অশুদ্ধশব্দ")
+        self.assertTrue(report["review_required"])
 
     def test_story_without_fiction_disclosure_is_rejected(self):
         story = pipeline.sample_story()
