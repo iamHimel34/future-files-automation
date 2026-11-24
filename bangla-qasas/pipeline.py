@@ -285,18 +285,49 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     return header + "\n".join(events) + "\n"
 
 
+def ambience_profile(setting: str) -> tuple[str, int, int, float]:
+    """Return a copyright-free, restrained procedural room/weather ambience profile."""
+    if setting in {"bus_stop", "street_rain"}:
+        return ("white", 850, 7200, 0.12)
+    if setting in {"bookshop", "library_night", "library_day"}:
+        return ("pink", 140, 1500, 0.07)
+    if setting in {"home_morning", "home_night"}:
+        return ("pink", 100, 2100, 0.055)
+    return ("pink", 180, 1800, 0.05)
+
+
+def create_ambience(path: Path, duration: float, setting: str) -> None:
+    """Generate a low-level procedural ambience bed; no stock music or unlicensed SFX."""
+    noise, highpass, lowpass, level = ambience_profile(setting)
+    fade = min(0.6, max(0.12, duration / 4))
+    fade_out_start = max(0.0, duration - fade)
+    source = f"anoisesrc=color={noise}:amplitude=0.14:sample_rate=48000:duration={duration:.3f}"
+    filters = (f"highpass=f={highpass},lowpass=f={lowpass},volume={level},"
+               f"afade=t=in:st=0:d={fade:.3f},afade=t=out:st={fade_out_start:.3f}:d={fade:.3f}")
+    _run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", source,
+          "-af", filters, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(path)])
+    if not path.exists() or path.stat().st_size < 2_000:
+        raise RuntimeError(f"Ambience render failed for setting {setting}")
+
+
 def render_animated_segment(scene: dict[str, Any], index: int, title: str, mode: str,
                             size: tuple[int, int], duration: float, audio: Path,
-                            subtitle_path: Path, segment: Path, style: str) -> None:
+                            ambience: Path, subtitle_path: Path, segment: Path, style: str) -> None:
     width, height = size
     fps = max(10, min(24, FPS))
     frames = max(1, math.ceil(duration * fps))
     ass_path = str(subtitle_path.resolve()).replace("\\", "/").replace(":", "\\:")
-    video_filter = f"fps=30,subtitles='{ass_path}'"
+    fade_out_start = max(0.0, duration - 0.16)
+    video_filter = (f"fps=30,subtitles='{ass_path}',fade=t=in:st=0:d=0.16,"
+                    f"fade=t=out:st={fade_out_start:.3f}:d=0.16")
+    audio_mix = ("[1:a]aresample=48000[voice];"
+                 "[2:a]aresample=48000[amb];"
+                 "[voice][amb]amix=inputs=2:duration=first:dropout_transition=0:weights='1 0.18',"
+                 "loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-video_size", f"{width}x{height}",
-           "-framerate", str(fps), "-i", "pipe:0", "-i", str(audio),
-           "-vf", video_filter, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+           "-framerate", str(fps), "-i", "pipe:0", "-i", str(audio), "-i", str(ambience),
+           "-vf", video_filter, "-filter_complex", audio_mix, "-map", "0:v:0", "-map", "[aout]",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-threads", "2",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest",
            "-movflags", "+faststart", str(segment)]
@@ -334,6 +365,7 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
         audio = folder / f"voice_{i:02d}.mp3"
         image = folder / f"scene_{i:02d}.png"
         segment = folder / f"segment_{i:02d}.mp4"
+        ambience = folder / f"ambience_{i:02d}.wav"
         voice = synthesize(scene["narration"], audio, str(scene.get("emotion", "calm")))
         voices.add(voice)
         duration = media_duration(audio)
@@ -344,7 +376,8 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
                              width, height, font_size),
             encoding="utf-8",
         )
-        render_animated_segment(scene, i, str(story["title"]), name, size, duration, audio, local_ass, segment, style)
+        create_ambience(ambience, duration, str(scene.get("setting", "street_rain")))
+        render_animated_segment(scene, i, str(story["title"]), name, size, duration, audio, ambience, local_ass, segment, style)
         rows.append({"narration": scene["narration"], "segment": str(segment), "duration": duration})
 
     full_srt = folder / "captions.srt"
@@ -362,8 +395,8 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
     return {"video": str(video), "thumbnail": str(thumb), "captions": str(full_srt),
             "duration_seconds": round(meta["duration_seconds"], 2), "width": meta["width"],
             "height": meta["height"], "fps": 30, "voices": sorted(voices),
-            "animation_style": "2D cut-out character animation with walk cycles, eye blinks, mouth movement, gestures and animated weather",
-            "subtitle_style": "Kinetic Bengali captions: four-word phrases, karaoke word-by-word highlight, per-word pop-in scale animation, bold outlined type"}
+            "animation_style": "2D motion-comic with walk cycles, emotion-specific facial acting, camera push/pan, atmospheric depth and animated weather",
+            "subtitle_style": "Kinetic Bengali captions: four-word phrases, karaoke word-by-word highlight, per-word pop-in scale animation, bold outlined type",\n            "sound_design": "Procedural low-level setting-specific ambience mixed under narration; no stock music or unlicensed sound effects",\n            "transitions": "Short fade-in/fade-out at scene boundaries"}
 
 
 def probe_video(path: Path) -> dict[str, Any]:
