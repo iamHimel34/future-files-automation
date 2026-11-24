@@ -49,6 +49,14 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertEqual(first.size, (720, 1280))
         self.assertIsNotNone(ImageChops.difference(first, later).getbbox())
 
+    def test_cinematic_camera_changes_framing_over_scene_time(self):
+        scene = {"caption": "একটি সিদ্ধান্ত", "setting": "street_rain", "focus": "nabil",
+                 "emotion": "worried", "action": "walk", "shot": "medium"}
+        first = render_scene_frame(scene, 3, "শেষ বাসের নীল ব্যাগ", "long", (1280, 720), 0.0, 6.0)
+        later = render_scene_frame(scene, 3, "শেষ বাসের নীল ব্যাগ", "long", (1280, 720), 5.5, 6.0)
+        self.assertEqual(first.size, later.size)
+        self.assertIsNotNone(ImageChops.difference(first, later).getbbox())
+
     def test_story_with_empty_narration_is_rejected(self):
         story = pipeline.sample_story()
         story["long_scenes"][0]["narration"] = ""
