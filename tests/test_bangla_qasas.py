@@ -72,6 +72,15 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertGreater(rain[1], room[1])
         self.assertLessEqual(max(rain[3], room[3]), 0.12)
 
+    def test_character_pose_changes_with_emotion(self):
+        base = {"caption": "একটি সিদ্ধান্ত", "setting": "bookshop", "focus": "nabil",
+                "action": "stand", "shot": "medium"}
+        worried = render_scene_frame({**base, "emotion": "worried"}, 2,
+            "শেষ বাসের নীল ব্যাগ", "long", (1280, 720), 0.7)
+        hopeful = render_scene_frame({**base, "emotion": "hopeful"}, 2,
+            "শেষ বাসের নীল ব্যাগ", "long", (1280, 720), 0.7)
+        self.assertIsNotNone(ImageChops.difference(worried, hopeful).getbbox())
+
     def test_story_with_empty_narration_is_rejected(self):
         story = pipeline.sample_story()
         story["long_scenes"][0]["narration"] = ""
