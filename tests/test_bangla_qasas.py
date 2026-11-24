@@ -19,7 +19,7 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertIn("নীল ব্যাগ", story["title"])
 
     def test_bengali_text_is_unicode_normalized_before_rendering(self):
-        decomposed = "ক\\u09be"  # decomposed vowel sign sequence
+        decomposed = "ক\u09be"  # decomposed vowel sign sequence
         normalized = pipeline.normalize_bengali_text(decomposed)
         self.assertEqual(normalized, "কা")
         story = pipeline.sample_story()
