@@ -165,6 +165,27 @@ class BanglaQasasStoryTests(unittest.TestCase):
                 width=720, height=1280, font_size=24,
             )
 
+    def test_edge_tts_stream_requests_and_collects_word_boundaries(self):
+        class FakeCommunicate:
+            def __init__(self, text, voice, **kwargs):
+                self.kwargs = kwargs
+
+            async def stream(self):
+                yield {"type": "audio", "data": b"x" * 3000}
+                yield {"type": "WordBoundary", "offset": 1_000_000, "duration": 2_000_000, "text": "বাংলা"}
+                yield {"type": "WordBoundary", "offset": 3_500_000, "duration": 2_500_000, "text": "গল্প"}
+
+        fake_module = type("FakeEdgeTTS", (), {"Communicate": FakeCommunicate})
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "voice.mp3"
+            with patch.dict(sys.modules, {"edge_tts": fake_module}):
+                voice, boundaries = pipeline.synthesize_with_word_timing("বাংলা গল্প", output)
+            self.assertEqual(voice, pipeline.SHORT_VOICE)
+            self.assertEqual(len(boundaries), 2)
+            self.assertAlmostEqual(boundaries[0]["offset"], 0.1)
+            self.assertAlmostEqual(boundaries[1]["duration"], 0.25)
+            self.assertTrue(output.exists())
+
     def test_srt_uses_native_word_boundaries(self):
         boundaries = [
             {"offset": 0.2, "duration": 0.3, "text": "একটি"},
