@@ -21,3 +21,7 @@ The preview workflow tests, renders both MP4s, validates the streams and stores 
 
 ## Editorial checks
 Every generated story must be labelled fictional. The prompt forbids invented Quran/Hadith quotations, references and historical claims. Generated religious statements still require human verification.
+
+
+## Story quality gate
+Generated drafts are screened for a concise curiosity-led hook, concrete stakes, a real conflict, natural dialogue, an earned reveal and a specific payoff. The report is written to `editorial-review.json`; weak drafts are rejected before rendering. This is a heuristic screen, not a substitute for a human editor reviewing originality, pacing, emotional credibility and Bengali fluency. The generation brief explicitly avoids repeating the bundled sample's premise and discourages generic moral-story clichés, convenient rewards and lecture-like endings.
