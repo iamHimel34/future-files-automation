@@ -72,6 +72,13 @@ def validate_story(story: dict[str, Any]) -> None:
                 raise ValueError(f"{key[:-1]} {i} has unsupported action: {scene.get('action')}")
             if str(scene.get("shot", "medium")).strip() not in SUPPORTED_SHOTS:
                 raise ValueError(f"{key[:-1]} {i} has unsupported shot: {scene.get('shot')}")
+    long_scenes = story["long_scenes"]
+    if len({str(scene.get("setting", "")) for scene in long_scenes}) < 4:
+        raise ValueError("Long story needs at least 4 distinct visual settings")
+    if len({str(scene.get("action", "")) for scene in long_scenes}) < 4:
+        raise ValueError("Long story needs at least 4 distinct character actions")
+    if len({str(scene.get("shot", "")) for scene in long_scenes}) < 3:
+        raise ValueError("Long story needs wide, medium and close shot variation")
     note = str(story.get("religious_note", ""))
     if not note or not any(t in note for t in ("কোনো আয়াত", "কোনো হাদিস", "উদ্ধৃতি")):
         raise ValueError("Religious-reference note must clarify whether scripture is quoted")
