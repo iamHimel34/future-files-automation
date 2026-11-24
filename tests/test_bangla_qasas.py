@@ -57,6 +57,13 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertEqual(first.size, later.size)
         self.assertIsNotNone(ImageChops.difference(first, later).getbbox())
 
+    def test_scene_transitions_crossfade_video_and_audio(self):
+        graph = pipeline.transition_filter_graph([5.0, 6.0, 7.0])
+        self.assertIn("xfade=transition=fade", graph)
+        self.assertIn("acrossfade=d=0.280", graph)
+        self.assertIn("[vout]", graph)
+        self.assertIn("[aout]", graph)
+
     def test_ambience_profiles_are_setting_specific_and_subtle(self):
         rain = pipeline.ambience_profile("street_rain")
         room = pipeline.ambience_profile("library_night")
