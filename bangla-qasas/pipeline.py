@@ -5,6 +5,7 @@ import asyncio
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import urllib.error
@@ -252,6 +253,72 @@ async def _synthesize_with_word_timing_async(text: str, path: Path, emotion: str
             errors.append(f"{voice}: {type(exc).__name__}: {exc}")
             print(f"Word-timed TTS failed for {voice}: {type(exc).__name__}: {exc}")
     raise RuntimeError("Could not produce Bengali audio with word timing: " + " | ".join(errors))
+
+
+def _alignment_key(value: str) -> str:
+    normalized = unicodedata.normalize("NFC", value)
+    return "".join(ch for ch in normalized if unicodedata.category(ch)[0] in {"L", "M", "N"})
+
+
+def align_word_boundaries(narration: str, boundaries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Reconcile TTS segmentation with narration words using Edge's own boundary text.
+
+    A spoken orthographic word can occasionally be split into multiple TTS events.
+    Those adjacent native intervals are merged; timestamps are never guessed from
+    character counts. Unresolvable alignments fail closed.
+    """
+    words = narration.split()
+    if len(boundaries) == len(words):
+        return boundaries
+    if len(boundaries) < len(words):
+        raise ValueError(
+            f"TTS returned fewer boundaries ({len(boundaries)}) than narration words ({len(words)})"
+        )
+
+    keys = [_alignment_key(str(item.get("text", ""))) for item in boundaries]
+    targets = [_alignment_key(word) for word in words]
+    memo: dict[tuple[int, int], list[tuple[int, int]] | None] = {}
+
+    def solve(word_index: int, boundary_index: int) -> list[tuple[int, int]] | None:
+        state = (word_index, boundary_index)
+        if state in memo:
+            return memo[state]
+        if word_index == len(words):
+            result = [] if boundary_index == len(boundaries) else None
+            memo[state] = result
+            return result
+        combined = ""
+        for end in range(boundary_index + 1, len(boundaries) + 1):
+            combined += keys[end - 1]
+            if combined == targets[word_index]:
+                tail = solve(word_index + 1, end)
+                if tail is not None:
+                    result = [(boundary_index, end)] + tail
+                    memo[state] = result
+                    return result
+            if len(combined) > len(targets[word_index]) or not targets[word_index].startswith(combined):
+                break
+        memo[state] = None
+        return None
+
+    groups = solve(0, 0)
+    if groups is None:
+        details = [str(item.get("text", "")) for item in boundaries]
+        raise ValueError(
+            f"Cannot align TTS boundary text to narration words; boundaries={details!r}"
+        )
+
+    aligned: list[dict[str, Any]] = []
+    for word, (start_index, end_index) in zip(words, groups):
+        first, last = boundaries[start_index], boundaries[end_index - 1]
+        start = float(first["offset"])
+        finish = float(last["offset"]) + float(last["duration"])
+        aligned.append({
+            "offset": start,
+            "duration": max(0.035, finish - start),
+            "text": word,
+        })
+    return aligned
 
 
 def synthesize_with_word_timing(text: str, path: Path, emotion: str = "calm") -> tuple[str, list[dict[str, Any]]]:
@@ -503,9 +570,10 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
         image = folder / f"scene_{i:02d}.png"
         segment = folder / f"segment_{i:02d}.mp4"
         ambience = folder / f"ambience_{i:02d}.wav"
-        voice, word_boundaries = synthesize_with_word_timing(
+        voice, raw_word_boundaries = synthesize_with_word_timing(
             scene["narration"], audio, str(scene.get("emotion", "calm"))
         )
+        word_boundaries = align_word_boundaries(scene["narration"], raw_word_boundaries)
         voices.add(voice)
         duration = media_duration(audio)
         render_scene(scene, i, str(story["title"]), name, image, size)
