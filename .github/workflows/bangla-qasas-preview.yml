@@ -43,7 +43,7 @@ jobs:
       - name: Install FFmpeg, Bengali font and offline TTS fallback
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ffmpeg fonts-noto-core espeak-ng
+          sudo apt-get install -y ffmpeg fonts-noto-core espeak-ng hunspell hunspell-bn
 
       - name: Install Python dependencies
         run: python -m pip install --disable-pip-version-check -r bangla-qasas/requirements.txt
