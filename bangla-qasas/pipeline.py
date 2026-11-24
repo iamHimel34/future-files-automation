@@ -99,7 +99,7 @@ def generate_story() -> dict[str, Any]:
         print("No OPENROUTER_API_KEY; using the bundled original story.")
         return sample_story()
     model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
-    system = """তুমি বাংলাদেশের দর্শকদের জন্য মৌলিক বাংলা নৈতিক গল্প লেখো। কোনো বিদ্যমান চ্যানেলের স্ক্রিপ্ট, চরিত্র, বাক্য, শিরোনাম বা ব্র্যান্ড অনুকরণ করবে না। কাহিনিতে প্রথম ১০ সেকেন্ডে রহস্যময় hook, দৃশ্যমান stakes, একটি কঠিন নৈতিক সিদ্ধান্ত, emotional reveal এবং স্বাভাবিক কিন্তু স্মরণীয় সমাপ্তি থাকবে। গল্পটি সম্পূর্ণ কল্পিত হবে; কোনো আয়াত বা হাদিস উদ্ধৃত করবে না, ধর্মীয় সূত্র/নম্বর বানাবে না। JSON keys: title, short_title, hook, description, moral, religious_note, characters, short_scenes, long_scenes. 8 short_scenes each 7-24 words; 8 long_scenes each 55-140 words. Every scene has caption, setting, focus, emotion, action, shot, narration. setting: bookshop, bus_stop, street_rain, library_night, library_day, home_morning, home_night. focus: nabil, karim, both. emotion: curious, surprised, worried, determined, sad, warm, hopeful, calm. action: search, examine_photo, hold_wallet, walk, remember, return_wallet, open_library, read_book, speak, stand. shot: wide, medium, close. Return valid JSON only."""
+    system = """তুমি বাংলাদেশের দর্শকদের জন্য মৌলিক বাংলা নৈতিক গল্প লেখো। কোনো বিদ্যমান চ্যানেলের স্ক্রিপ্ট, চরিত্র, বাক্য, শিরোনাম বা ব্র্যান্ড অনুকরণ করবে না। কাহিনিতে প্রথম ১০ সেকেন্ডে রহস্যময় hook, দৃশ্যমান stakes, একটি কঠিন নৈতিক সিদ্ধান্ত, emotional reveal এবং স্বাভাবিক কিন্তু স্মরণীয় সমাপ্তি থাকবে। আটটি scene-এ clear continuity রাখবে; একই setting বা action বারবার ব্যবহার করবে না; অন্তত চারটি distinct setting, wide/medium/close shot variation, এবং প্রতিটি scene-এ দৃশ্যমান action থাকবে। গল্পটি সম্পূর্ণ কল্পিত হবে; কোনো আয়াত বা হাদিস উদ্ধৃত করবে না, ধর্মীয় সূত্র/নম্বর বানাবে না। JSON keys: title, short_title, hook, description, moral, religious_note, characters, short_scenes, long_scenes. 8 short_scenes each 7-24 words; 8 long_scenes each 55-140 words. Every scene has caption, setting, focus, emotion, action, shot, narration. setting: bookshop, bus_stop, street_rain, library_night, library_day, home_morning, home_night. focus: nabil, karim, both. emotion: curious, surprised, worried, determined, sad, warm, hopeful, calm. action: search, examine_photo, hold_wallet, walk, remember, return_wallet, open_library, read_book, speak, stand. shot: wide, medium, close. Return valid JSON only."""
     payload = {"model": model, "temperature": 0.85, "max_tokens": 7000,
       "response_format": {"type": "json_object"},
       "messages": [{"role": "system", "content": system},
@@ -124,14 +124,14 @@ def generate_story() -> dict[str, Any]:
 
 def speech_controls(emotion: str) -> tuple[str, str]:
     controls = {
-        "curious": ("-3%", "+1Hz"),
-        "surprised": ("+1%", "+1Hz"),
-        "worried": ("-6%", "-1Hz"),
+        "curious": ("-2%", "+2Hz"),
+        "surprised": ("+5%", "+3Hz"),
+        "worried": ("-8%", "-2Hz"),
         "determined": ("-2%", "-1Hz"),
-        "sad": ("-8%", "-2Hz"),
+        "sad": ("-12%", "-3Hz"),
         "warm": ("-3%", "+0Hz"),
-        "hopeful": ("-2%", "+1Hz"),
-        "calm": ("-4%", "+0Hz"),
+        "hopeful": ("+1%", "+1Hz"),
+        "calm": ("-5%", "+0Hz"),
     }
     return controls.get(emotion, ("-4%", "+0Hz"))
 
