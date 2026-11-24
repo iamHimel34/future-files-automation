@@ -248,7 +248,7 @@ PlayResY: {height}
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Kinetic,Noto Sans Bengali,{font_size},&H00FFFFFF,&H0000D7FF,&HDD101010,&H99000000,-1,0,0,0,100,100,0,0,1,3.2,2,2,48,48,{margin_v},1
+Style: Kinetic,Noto Sans Bengali,{font_size},&H0000D7FF,&H00FFFFFF,&HDD101010,&H99000000,-1,0,0,0,100,100,0,0,1,3.2,2,2,48,48,{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
