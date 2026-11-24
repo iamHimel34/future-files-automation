@@ -271,8 +271,39 @@ def _draw_prop(draw: ImageDraw.ImageDraw, scene: dict[str, Any], x: float, y: fl
                      fill=(230,218,188,255), outline=(54,42,35,255))
 
 
+def _apply_cinematic_camera(image: Image.Image, scene: dict[str, Any], t: float,
+                           scene_duration: float) -> Image.Image:
+    """Apply a restrained animated push/pan so shots have deliberate camera movement."""
+    width, height = image.size
+    shot = str(scene.get("shot", "medium"))
+    action = str(scene.get("action", "stand"))
+    emotion = str(scene.get("emotion", "calm"))
+    start_end = {
+        "wide": (1.012, 1.055),
+        "medium": (1.025, 1.105),
+        "close": (1.065, 1.165),
+    }
+    start_zoom, end_zoom = start_end.get(shot, start_end["medium"])
+    if emotion in {"sad", "worried", "determined", "hopeful"}:
+        end_zoom += 0.018
+    progress = max(0.0, min(1.0, t / max(0.5, scene_duration)))
+    eased = progress * progress * (3.0 - 2.0 * progress)
+    zoom = start_zoom + (end_zoom - start_zoom) * eased
+
+    # Walking shots get a gentle tracking pan; emotional close-ups drift toward frame centre.
+    direction = -1.0 if action == "walk" else (1.0 if str(scene.get("focus", "nabil")) == "karim" else -0.35)
+    pan_x = direction * width * 0.018 * math.sin(progress * math.pi / 2)
+    pan_y = -height * 0.006 * math.sin(progress * math.pi)
+    scaled_w, scaled_h = round(width * zoom), round(height * zoom)
+    enlarged = image.resize((scaled_w, scaled_h), Image.Resampling.LANCZOS)
+    max_x, max_y = scaled_w - width, scaled_h - height
+    left = max(0, min(max_x, round(max_x / 2 + pan_x)))
+    top = max(0, min(max_y, round(max_y / 2 + pan_y)))
+    return enlarged.crop((left, top, left + width, top + height))
+
+
 def render_scene_frame(scene: dict[str, Any], index: int, title: str, mode: str,
-                       size: tuple[int, int], t: float) -> Image.Image:
+                       size: tuple[int, int], t: float, scene_duration: float = 5.0) -> Image.Image:
     width, height = size
     setting = str(scene.get("setting", "street_rain"))
     image = _make_background(setting, size, index).copy()
@@ -335,6 +366,7 @@ def render_scene_frame(scene: dict[str, Any], index: int, title: str, mode: str,
     if not portrait:
         draw.rectangle((0,0,width,max(5,height//110)), fill=(8,13,22,150))
         draw.rectangle((0,height-max(5,height//110),width,height), fill=(8,13,22,150))
+    image = _apply_cinematic_camera(image, scene, t, scene_duration)
     return image.convert("RGB")
 
 
