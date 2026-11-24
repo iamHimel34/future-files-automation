@@ -285,18 +285,30 @@ def subtitle_margin_for_height(height: int) -> int:
 
 
 def make_subtitles(rows: list[dict[str, Any]]) -> str:
+    """Export SRT cues using the same native TTS word boundaries as burned-in captions."""
     cues, number, offset = [], 1, 0.0
     for row in rows:
         words = str(row["narration"]).split()
-        chunks = [words[i:i + 3] for i in range(0, len(words), 3)]
-        weights = [sum(max(1, len(w)) for w in chunk) for chunk in chunks]
-        total = sum(weights) or 1
-        usable, cursor = max(0.1, row["duration"] - 0.15), offset + 0.05
-        for chunk, weight in zip(chunks, weights):
-            end = min(offset + row["duration"], cursor + usable * weight / total)
-            cues += [str(number), f"{_stamp(cursor)} --> {_stamp(max(cursor + 0.08, end))}", " ".join(chunk), ""]
-            cursor, number = end, number + 1
-        offset += row["duration"]
+        boundaries = row.get("word_boundaries") or []
+        if len(boundaries) != len(words):
+            raise ValueError("SRT export requires one TTS word boundary per narration word")
+        group: list[tuple[str, float, float]] = []
+        groups: list[list[tuple[str, float, float]]] = []
+        for word, boundary in zip(words, boundaries):
+            start = offset + max(0.0, float(boundary["offset"]))
+            end = start + max(0.035, float(boundary["duration"]))
+            if group and (len(group) >= 4 or start - group[-1][2] >= 0.38):
+                groups.append(group)
+                group = []
+            group.append((word, start, end))
+        if group:
+            groups.append(group)
+        for items in groups:
+            start, end = items[0][1], items[-1][2]
+            cues += [str(number), f"{_stamp(start)} --> {_stamp(max(start + 0.08, end))}",
+                     " ".join(item[0] for item in items), ""]
+            number += 1
+        offset += max(0.0, float(row["duration"]) - 0.28)
     return "\n".join(cues)
 
 
@@ -501,7 +513,7 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
         )
         create_ambience(ambience, duration, str(scene.get("setting", "street_rain")))
         render_animated_segment(scene, i, str(story["title"]), name, size, duration, audio, ambience, local_ass, segment, style)
-        rows.append({"narration": scene["narration"], "segment": str(segment), "duration": duration})
+        rows.append({"narration": scene["narration"], "segment": str(segment), "duration": duration, "word_boundaries": word_boundaries})
 
     full_srt = folder / "captions.srt"
     full_srt.write_text(make_subtitles(rows), encoding="utf-8")
