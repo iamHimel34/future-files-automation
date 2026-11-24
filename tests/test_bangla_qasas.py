@@ -134,9 +134,18 @@ class BanglaQasasStoryTests(unittest.TestCase):
             pipeline.subtitle_margin_for_height(0)
 
     def test_subtitles_split_into_short_readable_phrases(self):
-        cues = pipeline.make_subtitles([{"narration": "one two three four five six", "duration": 6.0}])
-        self.assertIn("one two three", cues)
-        self.assertIn("four five six", cues)
+        words = "one two three four five six".split()
+        boundaries = [
+            {"offset": index * 0.45, "duration": 0.3, "text": word}
+            for index, word in enumerate(words)
+        ]
+        cues = pipeline.make_subtitles([{
+            "narration": "one two three four five six",
+            "duration": 6.0,
+            "word_boundaries": boundaries,
+        }])
+        self.assertIn("one two three four", cues)
+        self.assertIn("five six", cues)
         self.assertEqual(cues.count(" --> "), 2)
 
     def test_kinetic_ass_subtitles_include_word_highlight_and_pop_animation(self):
