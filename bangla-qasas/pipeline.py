@@ -317,9 +317,7 @@ def render_animated_segment(scene: dict[str, Any], index: int, title: str, mode:
     fps = max(10, min(24, FPS))
     frames = max(1, math.ceil(duration * fps))
     ass_path = str(subtitle_path.resolve()).replace("\\", "/").replace(":", "\\:")
-    fade_out_start = max(0.0, duration - 0.16)
-    video_filter = (f"fps=30,subtitles='{ass_path}',fade=t=in:st=0:d=0.16,"
-                    f"fade=t=out:st={fade_out_start:.3f}:d=0.16")
+    video_filter = f"fps=30,subtitles='{ass_path}'"
     audio_mix = ("[1:a]aresample=48000[voice];"
                  "[2:a]aresample=48000[amb];"
                  "[voice][amb]amix=inputs=2:duration=first:dropout_transition=0:weights='1 0.18',"
@@ -349,6 +347,41 @@ def render_animated_segment(scene: dict[str, Any], index: int, title: str, mode:
         raise RuntimeError(f"Animated scene {index} render failed: {error[-3000:]}")
     if not segment.exists() or segment.stat().st_size < 10_000:
         raise RuntimeError(f"Animated scene {index} produced an empty MP4")
+
+
+def transition_filter_graph(durations: list[float], transition: float = 0.28) -> str:
+    """Build chained video dissolves and audio crossfades for adjacent story scenes."""
+    if len(durations) < 2 or any(d <= transition for d in durations):
+        raise ValueError("Scene durations must all exceed the transition duration")
+    filters: list[str] = []
+    video_label, audio_label = "0:v", "0:a"
+    elapsed = durations[0]
+    for index in range(1, len(durations)):
+        offset = max(0.0, elapsed - transition)
+        next_video, next_audio = f"v{index}", f"a{index}"
+        filters.append(
+            f"[{video_label}][{index}:v]xfade=transition=fade:duration={transition:.3f}:offset={offset:.3f}[{next_video}]"
+        )
+        filters.append(
+            f"[{audio_label}][{index}:a]acrossfade=d={transition:.3f}:c1=tri:c2=tri[{next_audio}]"
+        )
+        video_label, audio_label = next_video, next_audio
+        elapsed += durations[index] - transition
+    filters.append(f"[{video_label}]format=yuv420p[vout]")
+    filters.append(f"[{audio_label}]anull[aout]")
+    return ";".join(filters)
+
+
+def join_segments_with_transitions(rows: list[dict[str, Any]], output: Path) -> None:
+    durations = [float(row["duration"]) for row in rows]
+    graph = transition_filter_graph(durations)
+    command = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
+    for row in rows:
+        command += ["-i", str(row["segment"])]
+    command += ["-filter_complex", graph, "-map", "[vout]", "-map", "[aout]",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-threads", "2",
+                "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(output)]
+    _run(command)
 
 
 def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path,
@@ -382,11 +415,8 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
 
     full_srt = folder / "captions.srt"
     full_srt.write_text(make_subtitles(rows), encoding="utf-8")
-    concat = folder / "concat.txt"
-    concat.write_text("\n".join("file '" + str(Path(r["segment"]).resolve()).replace("'", "'\\''") + "'" for r in rows) + "\n", encoding="utf-8")
     video = out / f"golper-alo-{name}.mp4"
-    _run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
-          "-i", str(concat), "-c", "copy", "-movflags", "+faststart", str(video)])
+    join_segments_with_transitions(rows, video)
     thumb = out / f"golper-alo-{name}-thumbnail.jpg"
     render_thumbnail(story, scenes[0], thumb, (1280, 720))
     meta = probe_video(video)
@@ -396,7 +426,7 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
             "duration_seconds": round(meta["duration_seconds"], 2), "width": meta["width"],
             "height": meta["height"], "fps": 30, "voices": sorted(voices),
             "animation_style": "2D motion-comic with walk cycles, emotion-specific facial acting, camera push/pan, atmospheric depth and animated weather",
-            "subtitle_style": "Kinetic Bengali captions: four-word phrases, karaoke word-by-word highlight, per-word pop-in scale animation, bold outlined type",\n            "sound_design": "Procedural low-level setting-specific ambience mixed under narration; no stock music or unlicensed sound effects",\n            "transitions": "Short fade-in/fade-out at scene boundaries"}
+            "subtitle_style": "Kinetic Bengali captions: four-word phrases, karaoke word-by-word highlight, per-word pop-in scale animation, bold outlined type",\n            "sound_design": "Procedural low-level setting-specific ambience mixed under narration; no stock music or unlicensed sound effects",\n            "transitions": "0.28-second video dissolves and audio crossfades between story scenes"}
 
 
 def probe_video(path: Path) -> dict[str, Any]:
