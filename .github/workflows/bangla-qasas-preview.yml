@@ -26,7 +26,7 @@ jobs:
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       TTS_VOICE: bn-BD-NabanitaNeural
       RENDER_SCALE: "0.667"
-      ANIMATION_FPS: "15"
+      ANIMATION_FPS: "20"
     steps:
       - name: Check out the feature branch
         uses: actions/checkout@v4
