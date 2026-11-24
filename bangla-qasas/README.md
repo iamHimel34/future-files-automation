@@ -7,14 +7,14 @@ The initial channel identity is **গল্পের আলো** and is provisio
 - A landscape 16:9 story video using eight connected scenes.
 - MP4s, cinematic two-tone thumbnails, Bengali SRT/ASS captions, story JSON and build metadata.\n- Short fade transitions and low-level, setting-specific procedural ambience under narration (rain-like texture outdoors; room tone indoors).
 
-The current art direction is an original 2D motion-comic with separately composited actor layers, walk/gesture cycles, emotion-specific facial poses, subtle actor parallax, animated weather, practical-light bokeh, mood-based vignette and scene-aware camera push/pan. It is still not full frame-by-frame character animation or phoneme-accurate lip-sync; mouth motion is approximate.
+Captions use Edge TTS native word-boundary metadata: each spoken word receives its own timestamp, karaoke highlight duration follows the generated speech, phrase cards are capped at four words and split at natural pauses. Bengali text is NFC-normalized before speech and rendering. SRT and burned-in ASS captions share the same timing source; the render fails rather than silently reverting to guessed word timings.\n\nThe current art direction is an original 2D motion-comic with separately composited actor layers, walk/gesture cycles, emotion-specific facial poses, subtle actor parallax, animated weather, practical-light bokeh, mood-based vignette and scene-aware camera push/pan. It is still not full frame-by-frame character animation or phoneme-accurate lip-sync; mouth motion is approximate.
 
 ## Run locally
 Install FFmpeg, Noto Sans Bengali and Python dependencies:
 python -m pip install -r bangla-qasas/requirements.txt
 python bangla-qasas/pipeline.py --force-sample --render-scale 0.667
 
-When an OpenRouter key is present, a new story is attempted; otherwise the bundled sample is used. Neural Edge TTS is preferred, with offline eSpeak Bengali as a fallback. The fallback sounds more synthetic.
+When an OpenRouter key is present, a new story is attempted; otherwise the bundled sample is used. Neural Edge TTS is used for final renders because its word-boundary stream drives synchronized captions. Offline eSpeak Bengali remains available for local audio-only fallback, but final captioned renders require Edge TTS timing metadata.
 
 ## Workflow
 The preview workflow tests, renders both MP4s, validates the streams and stores a GitHub Actions artifact. It never uploads to YouTube. Review story quality, pronunciation, captions, mix levels and art before deciding whether to publish. The ambience is generated procedurally and is not a replacement for bespoke foley, a composed score, professional voice acting or frame-by-frame animation.
