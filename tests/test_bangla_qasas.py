@@ -27,6 +27,12 @@ class BanglaQasasStoryTests(unittest.TestCase):
         pipeline.normalize_story_text(story)
         self.assertEqual(story["short_scenes"][0]["caption"], "কা")
 
+    def test_normalized_sample_story_keeps_religious_note_validation(self):
+        story = pipeline.sample_story()
+        pipeline.normalize_story_text(story)
+        pipeline.validate_story(story)
+        self.assertIn("উদ্ধৃত", story["religious_note"])
+
     def test_story_without_fiction_disclosure_is_rejected(self):
         story = pipeline.sample_story()
         story["description"] = "একটি নৈতিক গল্প।"
@@ -177,7 +183,7 @@ class BanglaQasasStoryTests(unittest.TestCase):
     def test_edge_tts_stream_requests_and_collects_word_boundaries(self):
         class FakeCommunicate:
             def __init__(self, text, voice, **kwargs):
-                self.kwargs = kwargs
+                FakeCommunicate.last_kwargs = kwargs
 
             async def stream(self):
                 yield {"type": "audio", "data": b"x" * 3000}
@@ -191,6 +197,7 @@ class BanglaQasasStoryTests(unittest.TestCase):
                 voice, boundaries = pipeline.synthesize_with_word_timing("বাংলা গল্প", output)
             self.assertEqual(voice, pipeline.SHORT_VOICE)
             self.assertEqual(len(boundaries), 2)
+            self.assertEqual(FakeCommunicate.last_kwargs.get("boundary"), "WordBoundary")
             self.assertAlmostEqual(boundaries[0]["offset"], 0.1)
             self.assertAlmostEqual(boundaries[1]["duration"], 0.25)
             self.assertTrue(output.exists())
