@@ -213,6 +213,46 @@ async def _synthesize_async(text: str, path: Path, emotion: str = "calm") -> str
     raise RuntimeError(f"All Bengali TTS options failed: {last_error or 'install Edge TTS or eSpeak Bengali'}")
 
 
+
+async def _synthesize_with_word_timing_async(text: str, path: Path, emotion: str = "calm") -> tuple[str, list[dict[str, Any]]]:
+    """Stream Edge TTS audio and its native word-boundary timestamps into one MP3."""
+    try:
+        import edge_tts
+    except ImportError as exc:
+        raise RuntimeError("edge-tts is required for word-aligned captions") from exc
+    rate, pitch = speech_controls(emotion)
+    voices = [SHORT_VOICE] + [v for v in VOICE_FALLBACKS if v != SHORT_VOICE]
+    errors: list[str] = []
+    for voice in voices:
+        boundaries: list[dict[str, Any]] = []
+        try:
+            communicator = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, volume="+0%")
+            with path.open("wb") as audio_file:
+                async for chunk in communicator.stream():
+                    if chunk.get("type") == "audio":
+                        audio_file.write(chunk["data"])
+                    elif chunk.get("type") == "WordBoundary":
+                        boundaries.append({
+                            "offset": float(chunk["offset"]) / 10_000_000,
+                            "duration": float(chunk["duration"]) / 10_000_000,
+                            "text": str(chunk.get("text", "")),
+                        })
+            if not path.exists() or path.stat().st_size < 2_000:
+                raise RuntimeError("Edge TTS returned an empty audio stream")
+            if not boundaries:
+                raise RuntimeError("Edge TTS returned no word-boundary metadata")
+            return voice, boundaries
+        except Exception as exc:
+            path.unlink(missing_ok=True)
+            errors.append(f"{voice}: {type(exc).__name__}: {exc}")
+            print(f"Word-timed TTS failed for {voice}: {type(exc).__name__}: {exc}")
+    raise RuntimeError("Could not produce Bengali audio with word timing: " + " | ".join(errors))
+
+
+def synthesize_with_word_timing(text: str, path: Path, emotion: str = "calm") -> tuple[str, list[dict[str, Any]]]:
+    return asyncio.run(_synthesize_with_word_timing_async(text, path, emotion))
+
+
 def synthesize(text: str, path: Path, emotion: str = "calm") -> str:
     return asyncio.run(_synthesize_async(text, path, emotion))
 
@@ -268,9 +308,10 @@ def _ass_stamp(seconds: float) -> str:
     return f"{hours}:{minutes:02d}:{secs:02d}.{cs:02d}"
 
 
+
 def make_kinetic_ass(rows: list[dict[str, Any]], width: int, height: int,
                      font_size: int) -> str:
-    """Create readable Bengali phrase captions with karaoke word highlighting and a restrained pop-in."""
+    """Create phrase captions whose karaoke highlights use TTS word-boundary timestamps."""
     margin_v = max(42, round(height * 0.115))
     header = f"""[Script Info]
 ScriptType: v4.00+
@@ -287,34 +328,47 @@ Style: Kinetic,Noto Sans Bengali,{font_size},&H0000D7FF,&H00FFFFFF,&HDD101010,&H
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     events: list[str] = []
-    offset = 0.0
+    scene_offset = 0.0
     for row in rows:
         words = str(row["narration"]).split()
-        chunks = [words[i:i + 4] for i in range(0, len(words), 4)]
-        duration = max(0.1, float(row["duration"]))
-        chunk_weights = [sum(max(2, len(w)) for w in chunk) for chunk in chunks]
-        total_weight = sum(chunk_weights) or 1
-        cursor = offset
-        for chunk, chunk_weight in zip(chunks, chunk_weights):
-            phrase_duration = duration * chunk_weight / total_weight
-            phrase_start = cursor
-            phrase_end = min(offset + duration, phrase_start + phrase_duration)
-            word_weights = [max(2, len(w)) for w in chunk]
-            word_total = sum(word_weights) or 1
-            karaoke = []
-            for word, weight in zip(chunk, word_weights):
-                word_cs = max(1, round((phrase_end - phrase_start) * 100 * weight / word_total))
-                karaoke.append(
+        boundaries = row.get("word_boundaries") or []
+        if len(boundaries) != len(words):
+            raise ValueError(
+                f"Word timing mismatch: narration has {len(words)} words but TTS returned {len(boundaries)} boundaries"
+            )
+        timed_words = []
+        for word, boundary in zip(words, boundaries):
+            start = max(0.0, float(boundary["offset"]))
+            duration = max(0.035, float(boundary["duration"]))
+            timed_words.append((word, scene_offset + start, scene_offset + start + duration))
+        groups: list[list[tuple[str, float, float]]] = []
+        current: list[tuple[str, float, float]] = []
+        for item in timed_words:
+            if current and (len(current) >= 4 or item[1] - current[-1][2] >= 0.38):
+                groups.append(current)
+                current = []
+            current.append(item)
+        if current:
+            groups.append(current)
+        for group in groups:
+            phrase_start, phrase_end = group[0][1], group[-1][2]
+            parts = []
+            previous_end = phrase_start
+            for word, word_start, word_end in group:
+                gap_cs = max(0, round((word_start - previous_end) * 100))
+                if gap_cs:
+                    parts.append(r"{\k" + str(gap_cs) + "} ")
+                word_cs = max(1, round((word_end - word_start) * 100))
+                parts.append(
                     r"{\fscx78\fscy78\t(0,105,\fscx112\fscy112)\t(105,205,\fscx100\fscy100)\kf"
                     + str(word_cs) + "}" + word
                 )
-            text_line = " ".join(karaoke)
+                previous_end = word_end
             events.append(
                 f"Dialogue: 0,{_ass_stamp(phrase_start)},{_ass_stamp(max(phrase_start + 0.08, phrase_end))},"
-                f"Kinetic,,0,0,0,,{text_line}"
+                f"Kinetic,,0,0,0,,{' '.join(parts)}"
             )
-            cursor = phrase_end
-        offset += duration
+        scene_offset += float(row["duration"])
     return header + "\n".join(events) + "\n"
 
 
@@ -432,13 +486,16 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
         image = folder / f"scene_{i:02d}.png"
         segment = folder / f"segment_{i:02d}.mp4"
         ambience = folder / f"ambience_{i:02d}.wav"
-        voice = synthesize(scene["narration"], audio, str(scene.get("emotion", "calm")))
+        voice, word_boundaries = synthesize_with_word_timing(
+            scene["narration"], audio, str(scene.get("emotion", "calm"))
+        )
         voices.add(voice)
         duration = media_duration(audio)
         render_scene(scene, i, str(story["title"]), name, image, size)
         local_ass = folder / f"captions_{i:02d}.ass"
         local_ass.write_text(
-            make_kinetic_ass([{"narration": scene["narration"], "duration": duration}],
+            make_kinetic_ass([{"narration": scene["narration"], "duration": duration,
+                               "word_boundaries": word_boundaries}],
                              width, height, font_size),
             encoding="utf-8",
         )
