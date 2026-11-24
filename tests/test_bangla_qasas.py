@@ -50,6 +50,8 @@ class BanglaQasasStoryTests(unittest.TestCase):
         good = pipeline.sample_story()
         bad = pipeline.sample_story()
         bad["hook"] = "নাবিল সকালে ঘুম থেকে উঠল।"
+        for scene in bad["long_scenes"]:
+            scene["narration"] = "নাবিল সকালে হাঁটল। " * 30
 
         class FakeResponse:
             def __init__(self, story):
