@@ -24,7 +24,7 @@ jobs:
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
-      TTS_VOICE: bn-BD-PradeepNeural
+      TTS_VOICE: bn-BD-NabanitaNeural
       RENDER_SCALE: "0.667"
     steps:
       - name: Check out the feature branch
