@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import urllib.error
 import urllib.request
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,31 @@ def sample_story() -> dict[str, Any]:
     data = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))
     data["generation_mode"] = "sample"
     return data
+
+
+
+def normalize_bengali_text(value: str) -> str:
+    """Canonicalize Bengali Unicode so vowel signs and combining marks render consistently."""
+    return unicodedata.normalize("NFC", value).replace("\\u00a0", " ").strip()
+
+
+def normalize_story_text(story: dict[str, Any]) -> dict[str, Any]:
+    """Normalize all viewer-facing and spoken Bengali text before TTS and caption generation."""
+    for key in ("title", "short_title", "hook", "description", "moral", "religious_note"):
+        if isinstance(story.get(key), str):
+            story[key] = normalize_bengali_text(story[key])
+    for character in story.get("characters", []):
+        if isinstance(character, dict):
+            for key in ("name", "role", "clothing"):
+                if isinstance(character.get(key), str):
+                    character[key] = normalize_bengali_text(character[key])
+    for group in ("short_scenes", "long_scenes"):
+        for scene in story.get(group, []):
+            if isinstance(scene, dict):
+                for key in ("caption", "narration"):
+                    if isinstance(scene.get(key), str):
+                        scene[key] = normalize_bengali_text(scene[key])
+    return story
 
 
 def validate_story(story: dict[str, Any]) -> None:
@@ -397,7 +423,7 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
     folder = out / name
     folder.mkdir(parents=True, exist_ok=True)
     rows, voices = [], set()
-    font_size = max(18, round(subtitle_size * width / (1080 if name == "short" else 1920)))
+    font_size = max(26, round((42 if name == "short" else 40) * width / (1080 if name == "short" else 1920)))
     margin = subtitle_margin_for_height(height)
     style = (f"FontName=Noto Sans Bengali,FontSize={font_size},PrimaryColour=&H00FFFFFF,"
              f"OutlineColour=&HCC101010,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV={margin}")
@@ -460,6 +486,7 @@ def main(argv: list[str] | None = None) -> int:
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
     story = sample_story() if args.force_sample else generate_story()
+    normalize_story_text(story)
     validate_story(story)
     (out / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Story: {story['title']} | generation: {story.get('generation_mode', 'unknown')}")
