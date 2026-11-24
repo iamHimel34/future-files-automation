@@ -165,6 +165,12 @@ def _draw_character(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: f
 
     # Torso, shirt panels and tailoring.
     tilt = math.sin(t * 1.8 + phase) * 3 * s
+    if emotion == "worried":
+        tilt += math.sin(t * 2.4 + phase) * 4 * s
+    elif emotion == "determined":
+        tilt += 4 * s
+    elif emotion == "sad":
+        tilt -= 4 * s
     torso = (gx - 77*s + tilt, gy - 337*s, gx + 77*s + tilt, gy - 158*s)
     draw.rounded_rectangle(torso, radius=max(12, int(34*s)), fill=shirt, outline=dark, width=max(2, int(4*s)))
     if nabil:
@@ -181,7 +187,13 @@ def _draw_character(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: f
 
     # Arms are keyed by action; subtle movement is visible on every speaking beat.
     swing = math.sin(t * 5.5 + phase) * 18 * s
-    if action in {"hold_wallet", "examine_photo", "search"}:
+    if emotion == "surprised":
+        left = [(gx-66*s,gy-313*s),(gx-112*s,gy-382*s),(gx-92*s,gy-420*s)]
+        right = [(gx+66*s,gy-313*s),(gx+112*s,gy-382*s),(gx+92*s,gy-420*s)]
+    elif emotion == "worried":
+        left = [(gx-66*s,gy-313*s),(gx-76*s,gy-245*s),(gx-30*s,gy-222*s)]
+        right = [(gx+66*s,gy-313*s),(gx+76*s,gy-245*s),(gx+30*s,gy-222*s)]
+    elif action in {"hold_wallet", "examine_photo", "search"}:
         left = [(gx-66*s,gy-313*s),(gx-116*s,gy-245*s),(gx-37*s,gy-225*s)]
         right = [(gx+66*s,gy-313*s),(gx+105*s,gy-245*s),(gx+40*s,gy-224*s)]
     elif action in {"return_wallet", "offer"}:
