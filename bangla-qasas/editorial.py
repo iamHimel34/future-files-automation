@@ -97,6 +97,39 @@ def spellcheck_story(story: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def evaluate_story_quality(story: dict[str, Any]) -> dict[str, Any]:
+    """Heuristic editorial gate for story craft; it flags weak drafts, not literary truth."""
+    scenes = story.get("long_scenes", [])
+    body = " ".join(str(scene.get("narration", "")) for scene in scenes if isinstance(scene, dict))
+    hook = str(story.get("hook", "")).strip()
+    checks = {
+        "concise_hook": 0 < len(hook.split()) <= 26 and any(
+            marker in hook for marker in ("কিন্তু", "কেন", "ভেতরে", "অথচ", "হঠাৎ", "শেষ", "নয়", "নেই")
+        ),
+        "concrete_stakes": any(term in body for term in (
+            "হারাবে", "হারিয়ে", "শেষ সুযোগ", "বাঁচাতে", "দায়", "বোন", "পরিবার", "চাকরি",
+            "টাকা", "বই", "সময়", "ঋণ", "অপেক্ষা", "ভয়"
+        )),
+        "real_conflict": any(term in body for term in (
+            "কিন্তু", "অথচ", "তবু", "পারত", "সিদ্ধান্ত", "দ্বিধা", "ঝুঁকি", "না কি"
+        )),
+        "natural_dialogue": sum(body.count(mark) for mark in ("“", "”", "বলল", "জিজ্ঞেস করল")) >= 3,
+        "earned_reveal": any(term in body for term in (
+            "আসলে", "তখন বুঝ", "চিনতে", "কারণ", "সত্যিটা", "জানত", "লুকিয়ে"
+        )),
+        "specific_payoff": any(term in body for term in (
+            "পরদিন", "দরজা", "ফিরে", "হাতে", "চিঠি", "নাম", "খুলে", "রেখে", "শুরু হলো"
+        )),
+    }
+    score = sum(checks.values())
+    return {
+        "score": score, "maximum": len(checks), "passed": score >= 4,
+        "checks": checks,
+        "failed_checks": [name for name, passed in checks.items() if not passed],
+        "disclaimer": "Heuristic editorial screen only; a human editor must still judge originality, pacing, emotional credibility and Bengali fluency.",
+    }
+
+
 def write_editorial_report(story: dict[str, Any], output: Path) -> dict[str, Any]:
     report = spellcheck_story(story)
     output.parent.mkdir(parents=True, exist_ok=True)
