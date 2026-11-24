@@ -46,12 +46,9 @@ class BanglaQasasStoryTests(unittest.TestCase):
 
     def test_story_generation_retries_after_editorial_rejection(self):
         import json
-        from unittest.mock import Mock
         good = pipeline.sample_story()
         bad = pipeline.sample_story()
-        bad["hook"] = "নাবিল সকালে ঘুম থেকে উঠল।"
-        for scene in bad["long_scenes"]:
-            scene["narration"] = "নাবিল সকালে হাঁটল। " * 30
+        bad["description"] = "একটি নৈতিক গল্প।"
 
         class FakeResponse:
             def __init__(self, story):
