@@ -44,7 +44,7 @@ def sample_story() -> dict[str, Any]:
 
 def normalize_bengali_text(value: str) -> str:
     """Canonicalize Bengali Unicode so vowel signs and combining marks render consistently."""
-    return unicodedata.normalize("NFC", value).replace("\\u00a0", " ").strip()
+    return unicodedata.normalize("NFC", value).replace("\u00a0", " ").strip()
 
 
 def normalize_story_text(story: dict[str, Any]) -> dict[str, Any]:
