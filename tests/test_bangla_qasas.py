@@ -169,6 +169,25 @@ class BanglaQasasStoryTests(unittest.TestCase):
         self.assertIn("five six", cues)
         self.assertEqual(cues.count(" --> "), 2)
 
+    def test_split_tts_boundaries_are_merged_by_native_text(self):
+        boundaries = [
+            {"offset": 0.10, "duration": 0.12, "text": "বাং"},
+            {"offset": 0.24, "duration": 0.16, "text": "লা"},
+            {"offset": 0.48, "duration": 0.22, "text": "গল্প"},
+        ]
+        aligned = pipeline.align_word_boundaries("বাংলা গল্প", boundaries)
+        self.assertEqual([item["text"] for item in aligned], ["বাংলা", "গল্প"])
+        self.assertAlmostEqual(aligned[0]["offset"], 0.10)
+        self.assertAlmostEqual(aligned[0]["duration"], 0.30)
+
+    def test_unmatched_tts_boundaries_fail_closed(self):
+        boundaries = [
+            {"offset": 0.1, "duration": 0.2, "text": "ভুল"},
+            {"offset": 0.4, "duration": 0.2, "text": "শব্দ"},
+        ]
+        with self.assertRaisesRegex(ValueError, "Cannot align"):
+            pipeline.align_word_boundaries("বাংলা গল্প", boundaries)
+
     def test_kinetic_ass_subtitles_include_word_highlight_and_pop_animation(self):
         boundaries = [
             {"offset": 0.10, "duration": 0.24, "text": "একটি"},
