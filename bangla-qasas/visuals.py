@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
@@ -302,6 +302,50 @@ def _apply_cinematic_camera(image: Image.Image, scene: dict[str, Any], t: float,
     return enlarged.crop((left, top, left + width, top + height))
 
 
+def _apply_cinematic_grade(image: Image.Image, scene: dict[str, Any], t: float) -> Image.Image:
+    """Add restrained depth cues: soft practical bokeh, atmospheric particles and vignette."""
+    width, height = image.size
+    setting = str(scene.get("setting", "street_rain"))
+    mood = str(scene.get("emotion", "calm"))
+    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay, "RGBA")
+    rng = random.Random(7401 + int(t * 7) + width + height)
+
+    # Soft out-of-focus practical lights sit near the frame edges, not over faces.
+    bokeh = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    bd = ImageDraw.Draw(bokeh, "RGBA")
+    warm = setting in {"bookshop", "library_night", "home_night", "home_morning"}
+    for i in range(9):
+        edge = i % 2
+        x = int(width * (0.04 + rng.random() * 0.18)) if edge == 0 else int(width * (0.78 + rng.random() * 0.18))
+        y = int(height * (0.12 + rng.random() * 0.70))
+        radius = max(5, int(min(width, height) * rng.uniform(0.012, 0.035)))
+        color = (255, 190, 112, 28) if warm else (139, 194, 222, 25)
+        bd.ellipse((x-radius, y-radius, x+radius, y+radius), fill=color)
+    bokeh = bokeh.filter(ImageFilter.GaussianBlur(max(5, int(min(width, height) * 0.018))))
+    image = Image.alpha_composite(image.convert("RGBA"), bokeh)
+
+    # Floating dust motes indoors; rain is already animated by the scene renderer.
+    if setting not in {"bus_stop", "street_rain"}:
+        for i in range(24):
+            x = rng.randrange(max(1, width))
+            y = int((rng.randrange(max(1, height)) - t * (8 + i % 9)) % height)
+            radius = max(1, width // 850)
+            od.ellipse((x-radius, y-radius, x+radius, y+radius), fill=(255, 224, 173, 42))
+    image = Image.alpha_composite(image, overlay)
+
+    # Soft vignette increases contrast without crushing the centre of the frame.
+    vignette = Image.new("RGBA", image.size, (4, 8, 15, 72 if mood in {"sad", "worried"} else 54))
+    mask = Image.new("L", image.size, 0)
+    md = ImageDraw.Draw(mask)
+    md.ellipse((int(-width*.16), int(-height*.12), int(width*1.16), int(height*1.12)), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(max(12, int(min(width, height) * 0.12))))
+    # Invert the soft ellipse so corners darken while the centre stays clear.
+    mask = Image.eval(mask, lambda value: 255 - value)
+    vignette.putalpha(ImageChops.multiply(vignette.getchannel("A"), mask))
+    return Image.alpha_composite(image, vignette).convert("RGB")
+
+
 def render_scene_frame(scene: dict[str, Any], index: int, title: str, mode: str,
                        size: tuple[int, int], t: float, scene_duration: float = 5.0) -> Image.Image:
     width, height = size
@@ -352,6 +396,9 @@ def render_scene_frame(scene: dict[str, Any], index: int, title: str, mode: str,
         _draw_character(draw, px+drift, ground, scale, role, actor_action, actor_emotion, t, phase)
         if role == "nabil":
             _draw_prop(draw, scene, px+drift, ground, scale, t)
+
+    image = _apply_cinematic_grade(image, scene, t)
+    draw = ImageDraw.Draw(image, "RGBA")
 
     # Small consistent channel mark; scene captions stay exclusively in the subtitle track.
     brand_font = _font(max(17, int(width * .027)))
