@@ -40,7 +40,7 @@ jobs:
           python -m compileall -q bangla-qasas tests
           python -m unittest discover -s tests -v
 
-# The production preview is restricted to one explicit marker commit; ordinary pushes only test.
+# One explicit marker commit runs the generated-story preview; ordinary pushes only test.
   build-preview:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[run-qasas-production-preview]')
     needs: test
@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 180
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+      OPENROUTER_MODEL: baidu/ernie-5.5-flash-preview:free
       AI_ART_ENABLED: "false"
       AI_ART_BUDGET_USD: "0.00"
       TTS_VOICE: bn-BD-PradeepNeural
