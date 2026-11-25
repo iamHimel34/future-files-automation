@@ -1,0 +1,41 @@
+name: Bangla Qasas — CI
+on:
+  push:
+    branches:
+      - feat/imran-qasas-inspired-production
+    paths:
+      - "bangla-qasas/**"
+      - "tests/test_bangla_qasas.py"
+      - ".github/workflows/bangla-qasas-ci.yml"
+      - ".github/workflows/bangla-qasas-production.yml"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: bangla-qasas-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated production branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/imran-qasas-inspired-production
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: bangla-qasas/requirements.txt
+      - name: Install media and Bengali review tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-noto-core espeak-ng hunspell hunspell-bn
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check -r bangla-qasas/requirements.txt
+      - name: Compile and run tests
+        run: |
+          python -m compileall -q bangla-qasas tests
+          python -m unittest discover -s tests -v
