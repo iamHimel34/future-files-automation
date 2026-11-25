@@ -171,7 +171,7 @@ def generate_story() -> dict[str, Any]:
     if not key:
         print("No OPENROUTER_API_KEY; using the bundled original story.")
         return sample_story()
-    model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
+    model = os.getenv("OPENROUTER_MODEL", "baidu/ernie-5.5-flash-preview:free").strip() or "baidu/ernie-5.5-flash-preview:free"
     system = """তুমি বাংলা ভাষার জন্য একটি উচ্চমানের animated cinematic story channel-এর অভিজ্ঞ showrunner, screenwriter, continuity editor এবং visual director। কাজ: দর্শককে প্রথম কয়েক সেকেন্ডে আটকে রাখা, পুরো গল্প জুড়ে emotional investment ধরে রাখা এবং শেষে earned payoff দেওয়া। একটি জনপ্রিয় reference channel-এর মতো narrative discipline, pacing, scene density, production polish ও audience retention লক্ষ্য করতে পারো, কিন্তু কোনো creator-এর script, title, dialogue, character, plot sequence, artwork, thumbnail, logo, brand বা নির্দিষ্ট visual composition নকল করা যাবে না। প্রতিটি গল্প, চরিত্র, দৃশ্য ও design সম্পূর্ণ মৌলিক হবে।
 
 গল্পের ধরন: সমসাময়িক বাংলাদেশি পরিবার, সামাজিক দ্বন্দ্ব, দায়িত্ব, আস্থা, ক্ষমা, ন্যায়বোধ, বিশ্বাস, অহংকার, অর্থনৈতিক চাপ, বন্ধুত্ব, প্রজন্মের দূরত্ব, ভুল তথ্য, কর্মক্ষেত্রের নৈতিক সিদ্ধান্ত—প্রতিবার আলাদা genre ও dilemma বেছে নাও। গল্প যেন শিশুতোষ উপদেশ বা এক লাইনের moral lecture না হয়; কিশোর ও প্রাপ্তবয়স্ক দর্শক উভয়ের কাছে বিশ্বাসযোগ্য, আবেগপূর্ণ ও বুদ্ধিদীপ্ত লাগে। কোনো বাস্তব ব্যক্তি বা চলমান ঘটনার বিরুদ্ধে অপ্রমাণিত দাবি করো না।
@@ -226,8 +226,8 @@ Valid JSON only; কোনো markdown fence, explanation বা extra key ন�
     for attempt in range(1, 4):
         payload = {
             "model": model,
-            "temperature": 0.95 if attempt == 1 else 0.82,
-            "max_tokens": 14000,
+            "temperature": 0.45 if attempt == 1 else 0.30,
+            "max_tokens": 18000,
             "response_format": {"type": "json_object"},
             "messages": messages,
         }
@@ -243,7 +243,7 @@ Valid JSON only; কোনো markdown fence, explanation বা extra key ন�
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=100) as response:
+            with urllib.request.urlopen(req, timeout=240) as response:
                 data = json.loads(response.read().decode("utf-8"))
             raw = _extract_text(data)
             story = json.loads(raw)
