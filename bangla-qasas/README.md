@@ -25,3 +25,14 @@ Every generated story must be labelled fictional. The prompt forbids invented Qu
 
 ## Story quality gate
 Generated drafts are screened for a concise curiosity-led hook, concrete stakes, a real conflict, natural dialogue, an earned reveal and a specific payoff. The report is written to `editorial-review.json`; weak drafts are rejected before rendering. This is a heuristic screen, not a substitute for a human editor reviewing originality, pacing, emotional credibility and Bengali fluency. The generation brief explicitly avoids repeating the bundled sample's premise and discourages generic moral-story clichés, convenient rewards and lecture-like endings.
+
+
+## Original cinematic production v2
+
+The separate quality_pipeline.py production path creates a new original Bengali story, 14 connected long-form scenes, an 8-beat vertical teaser, AI-generated scene illustrations, Bengali neural narration with native word timings, karaoke-style ASS captions, camera motion, ambience, a thumbnail and a review report.
+
+The intended long-form target is 8-13 minutes. Validation rejects under-length scripts and videos outside the duration window. This is AI-illustrated motion-comic production with camera animation, not true frame-by-frame animation, character rigging or phoneme-accurate lip-sync. Text-only character descriptions improve continuity but cannot guarantee identical character faces across generated images.
+
+The workflow uses the temporary free OpenRouter image endpoint recraft/recraft-v4.1-flash-v2:free and stops if the API reports a non-zero image cost. OpenRouter currently documents the common Images API at POST /api/v1/images; image URLs are temporary and are downloaded during the run. The free image endpoint is scheduled to retire on 28 November 2026, so a different image model will be required after that date. Paid image models are intentionally disabled in this workflow until a budget is explicitly approved.
+
+The workflow creates review artifacts only. It does not upload or publish to YouTube. GitHub scheduled workflows run only when the workflow file is on the repository's default branch; this feature branch can be tested by push or manual dispatch, but its daily schedule will not activate before the workflow is merged into the default branch.
