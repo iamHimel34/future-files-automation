@@ -71,7 +71,11 @@ def request_json(url: str, payload: dict[str, Any], key: str, timeout: int = 180
     }
     response = requests.post(url, json=payload, headers=headers, timeout=timeout)
     if not response.ok:
-        raise RuntimeError(f"API returned HTTP {response.status_code}: {response.text[:1500]}")
+        auth_sent = bool(response.request and response.request.headers.get("Authorization"))
+        raise RuntimeError(
+            f"API returned HTTP {response.status_code}; auth_header_present_on_request={auth_sent}; "
+            f"final_url={response.url}; body={response.text[:1200]}"
+        )
     try:
         return response.json()
     except ValueError as exc:
