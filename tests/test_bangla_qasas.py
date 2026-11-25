@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "bangla-qasas"))
 import pipeline
 from visuals import render_scene, render_scene_frame
 import editorial
+import ai_art
 
 
 class BanglaQasasStoryTests(unittest.TestCase):
@@ -47,6 +48,27 @@ class BanglaQasasStoryTests(unittest.TestCase):
     def test_story_generation_retries_after_editorial_rejection(self):
         import json
         good = pipeline.sample_story()
+        base_scenes = good["long_scenes"]
+        extended = []
+        settings = ["apartment", "rooftop", "office", "market", "hospital", "village_road"]
+        actions = ["search", "walk", "argue", "hand_over", "read_letter", "apologize"]
+        shots = ["wide", "medium", "close", "over_shoulder", "low_angle", "high_angle"]
+        for index in range(18):
+            scene = dict(base_scenes[index % len(base_scenes)])
+            words = scene["narration"].split()
+            while len(words) < 90:
+                words += words[:min(len(words), 90 - len(words))]
+            scene["narration"] = " ".join(words[:96])
+            scene["setting"] = settings[index % len(settings)]
+            scene["action"] = actions[index % len(actions)]
+            scene["shot"] = shots[index % len(shots)]
+            scene["visual_prompt"] = (
+                f"Show {scene['caption']} with the lead character clearly visible in a distinct cinematic composition. "
+                "Use a detailed original Bangladeshi environment, expressive face and body language, readable foreground "
+                "and background, believable objects, atmospheric lighting, and a camera angle that advances the story."
+            )
+            extended.append(scene)
+        good["long_scenes"] = extended
         bad = pipeline.sample_story()
         bad["description"] = "একটি নৈতিক গল্প।"
 
@@ -286,6 +308,27 @@ class BanglaQasasStoryTests(unittest.TestCase):
         ])
         self.assertIn("00:00:00,200 --> 00:00:01,200", srt)
         self.assertIn("একটি ছোট গল্প", srt)
+
+    def test_generated_story_requires_eighteen_long_scenes(self):
+        story = pipeline.sample_story()
+        story["generation_mode"] = "openrouter"
+        with self.assertRaisesRegex(ValueError, "exactly 18 long scenes"):
+            pipeline.validate_story(story)
+
+    def test_ai_art_disabled_is_a_no_cost_no_network_path(self):
+        with patch.dict("os.environ", {"AI_ART_ENABLED": "false"}):
+            result = ai_art.generate_story_art(pipeline.sample_story(), Path(tempfile.gettempdir()) / "qasas-no-art")
+        self.assertFalse(result["enabled"])
+        self.assertEqual(result["short_paths"], [])
+
+    def test_ai_art_requires_explicit_positive_budget_before_network(self):
+        with patch.dict("os.environ", {
+            "AI_ART_ENABLED": "true",
+            "OPENROUTER_API_KEY": "test-key",
+            "AI_ART_BUDGET_USD": "0",
+        }):
+            with self.assertRaisesRegex(RuntimeError, "explicit positive"):
+                ai_art.generate_story_art(pipeline.sample_story(), Path(tempfile.gettempdir()) / "qasas-art-budget")
 
     @unittest.skipUnless((shutil.which("espeak-ng") or shutil.which("espeak")) and shutil.which("ffmpeg"), "offline Bengali TTS tools are not installed")
     def test_offline_bengali_tts_fallback_creates_mp3(self):
