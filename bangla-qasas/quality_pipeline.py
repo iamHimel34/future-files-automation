@@ -9,7 +9,7 @@ import os
 import re
 import subprocess
 import unicodedata
-import urllib.error
+import requests
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -61,20 +61,21 @@ title, short_title, hook, description_bn, description_en, moral, religious_note,
 No markdown fences or additional text."""
 
 def request_json(url: str, payload: dict[str, Any], key: str, timeout: int = 180) -> dict[str, Any]:
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
-                 "HTTP-Referer": "https://github.com/iamHimel34/future-files-automation",
-                 "X-Title": "Original Bengali Animated Story Pipeline"},
-        method="POST",
-    )
+    if not key.strip():
+        raise RuntimeError("OPENROUTER_API_KEY is empty; set it in GitHub Actions secrets.")
+    headers = {
+        "Authorization": f"Bearer {key.strip()}",
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://github.com/iamHimel34/future-files-automation",
+        "X-Title": "Original Bengali Animated Story Pipeline",
+    }
+    response = requests.post(url, json=payload, headers=headers, timeout=timeout)
+    if not response.ok:
+        raise RuntimeError(f"API returned HTTP {response.status_code}: {response.text[:1500]}")
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"API returned HTTP {exc.code}: {body[:1500]}") from exc
+        return response.json()
+    except ValueError as exc:
+        raise RuntimeError("OpenRouter returned invalid JSON") from exc
 
 def normalize(value: str) -> str:
     return unicodedata.normalize("NFC", value).replace("\u00a0", " ").strip()
