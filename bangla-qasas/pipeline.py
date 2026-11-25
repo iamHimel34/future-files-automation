@@ -745,7 +745,7 @@ def main(argv: list[str] | None = None) -> int:
     editorial_report = write_editorial_report(story, out / "editorial-review.json")
     print(f"Bengali spelling review: {editorial_report['status']} | "
           f"{len(editorial_report.get('misspelled_candidates', []))} candidate(s)")
-    (out / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (out / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Story: {story['title']} | generation: {story.get('generation_mode', 'unknown')}")
     art = generate_story_art(
         story, out / "ai_art",
@@ -765,7 +765,7 @@ def main(argv: list[str] | None = None) -> int:
       "generation_mode": story.get("generation_mode", "unknown"), "religious_note": story["religious_note"],
       "youtube_upload": False, "ai_art": {k: v for k, v in art.items() if k not in {"short_paths", "long_paths"}},
       "short": short, "long": long}
-    (out / "build-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (out / "build-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 
