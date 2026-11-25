@@ -16,6 +16,7 @@ from typing import Any
 
 from visuals import render_scene, render_scene_frame, render_thumbnail
 from editorial import write_editorial_report
+from ai_art import generate_story_art
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = ROOT.parent / "artifacts" / "bangla-qasas"
@@ -23,11 +24,27 @@ SAMPLE_FILE = ROOT / "story.sample.json"
 SHORT_SIZE, LONG_SIZE = (1080, 1920), (1920, 1080)
 SHORT_VOICE = os.getenv("TTS_VOICE", "bn-BD-NabanitaNeural")
 VOICE_FALLBACKS = ["bn-BD-PradeepNeural", "bn-IN-BashkarNeural"]
-SUPPORTED_SETTINGS = {"bookshop", "bus_stop", "street_rain", "library_night", "library_day", "home_morning", "home_night"}
+SUPPORTED_SETTINGS = {
+    "bookshop", "bus_stop", "street_rain", "library_night", "library_day",
+    "home_morning", "home_night", "apartment", "rooftop", "construction_site",
+    "hospital", "office", "market", "school", "village_road", "railway_station",
+    "restaurant", "courthouse", "mosque_courtyard", "factory", "riverbank",
+    "wedding_hall", "police_station", "community_center", "parking_garage",
+}
 SUPPORTED_FOCUS = {"nabil", "karim", "both"}
-SUPPORTED_EMOTIONS = {"curious", "surprised", "worried", "determined", "sad", "warm", "hopeful", "calm"}
-SUPPORTED_ACTIONS = {"search", "examine_photo", "hold_wallet", "walk", "remember", "return_wallet", "open_library", "read_book", "speak", "stand"}
-SUPPORTED_SHOTS = {"wide", "medium", "close"}
+SUPPORTED_EMOTIONS = {
+    "curious", "surprised", "worried", "determined", "sad", "warm", "hopeful",
+    "calm", "angry", "guilty", "relieved", "shocked", "ashamed", "frustrated",
+    "joyful", "compassionate",
+}
+SUPPORTED_ACTIONS = {
+    "search", "examine_photo", "hold_wallet", "walk", "remember", "return_wallet",
+    "open_library", "read_book", "speak", "stand", "sit", "run", "argue", "point",
+    "hand_over", "read_letter", "open_door", "close_door", "fall", "kneel",
+    "embrace", "drive", "wait", "work", "write", "hide", "reveal_object",
+    "look_back", "apologize", "refuse", "help", "leave",
+}
+SUPPORTED_SHOTS = {"wide", "medium", "close", "over_shoulder", "low_angle", "high_angle"}
 FPS = int(os.getenv("ANIMATION_FPS", "20"))
 
 
@@ -76,7 +93,12 @@ def validate_story(story: dict[str, Any]) -> None:
         raise ValueError("Story title is empty")
     if not any(t in str(story["description"]).lower() for t in ("কল্পিত", "কাল্পনিক")):
         raise ValueError("Story description needs a fiction disclosure")
-    for key, count, low, high in (("short_scenes", 8, 7, 24), ("long_scenes", 8, 55, 140)):
+    is_sample = story.get("generation_mode") == "sample"
+    scene_specs = [
+        ("short_scenes", 8, 7, 24),
+        ("long_scenes", 8 if is_sample else 18, 55 if is_sample else 80, 140 if is_sample else 130),
+    ]
+    for key, count, low, high in scene_specs:
         scenes = story[key]
         if not isinstance(scenes, list) or len(scenes) != count:
             raise ValueError(f"Story must contain exactly {count} {key.replace('_', ' ')}")
@@ -90,6 +112,10 @@ def validate_story(story: dict[str, Any]) -> None:
                 raise ValueError(f"{key[:-1]} {i} has {len(words)} words; expected {low}-{high}")
             if not str(scene.get("caption", "")).strip():
                 raise ValueError(f"{key[:-1]} {i} caption is empty")
+            if not is_sample:
+                visual_prompt = str(scene.get("visual_prompt", "")).strip()
+                if not 24 <= len(visual_prompt.split()) <= 90:
+                    raise ValueError(f"{key[:-1]} {i} visual_prompt must contain 24-90 words")
             if str(scene.get("setting", "")).strip() not in SUPPORTED_SETTINGS:
                 raise ValueError(f"{key[:-1]} {i} has unsupported setting: {scene.get('setting')}")
             if str(scene.get("focus", "nabil")).strip() not in SUPPORTED_FOCUS:
@@ -101,12 +127,13 @@ def validate_story(story: dict[str, Any]) -> None:
             if str(scene.get("shot", "medium")).strip() not in SUPPORTED_SHOTS:
                 raise ValueError(f"{key[:-1]} {i} has unsupported shot: {scene.get('shot')}")
     long_scenes = story["long_scenes"]
-    if len({str(scene.get("setting", "")) for scene in long_scenes}) < 4:
-        raise ValueError("Long story needs at least 4 distinct visual settings")
-    if len({str(scene.get("action", "")) for scene in long_scenes}) < 4:
-        raise ValueError("Long story needs at least 4 distinct character actions")
-    if len({str(scene.get("shot", "")) for scene in long_scenes}) < 3:
-        raise ValueError("Long story needs wide, medium and close shot variation")
+    required_diversity = 4 if is_sample else 6
+    if len({str(scene.get("setting", "")) for scene in long_scenes}) < required_diversity:
+        raise ValueError(f"Long story needs at least {required_diversity} distinct visual settings")
+    if len({str(scene.get("action", "")) for scene in long_scenes}) < required_diversity:
+        raise ValueError(f"Long story needs at least {required_diversity} distinct character actions")
+    if len({str(scene.get("shot", "")) for scene in long_scenes}) < (3 if is_sample else 4):
+        raise ValueError("Long story needs stronger camera shot variation")
     from editorial import evaluate_story_quality
     quality = evaluate_story_quality(story)
     if not quality["passed"]:
@@ -145,25 +172,52 @@ def generate_story() -> dict[str, Any]:
         print("No OPENROUTER_API_KEY; using the bundled original story.")
         return sample_story()
     model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
-    system = """তুমি বাংলাদেশের দর্শকদের জন্য মৌলিক, সিনেমাটিক বাংলা গল্পের অভিজ্ঞ সম্পাদক ও চিত্রনাট্যকার। লক্ষ্য: দর্শক যেন প্রথম ১০ সেকেন্ডে আটকে যায়, মাঝপথে আগ্রহ না হারায়, শেষে চরিত্রের সিদ্ধান্তের আবেগ অনুভব করে। কোনো বিদ্যমান চ্যানেলের স্ক্রিপ্ট, চরিত্র, বাক্য, শিরোনাম, thumbnail বা brand অনুকরণ করবে না।
+    system = """তুমি বাংলা ভাষার জন্য একটি উচ্চমানের animated cinematic story channel-এর অভিজ্ঞ showrunner, screenwriter, continuity editor এবং visual director। কাজ: দর্শককে প্রথম কয়েক সেকেন্ডে আটকে রাখা, পুরো গল্প জুড়ে emotional investment ধরে রাখা এবং শেষে earned payoff দেওয়া। একটি জনপ্রিয় reference channel-এর মতো narrative discipline, pacing, scene density, production polish ও audience retention লক্ষ্য করতে পারো, কিন্তু কোনো creator-এর script, title, dialogue, character, plot sequence, artwork, thumbnail, logo, brand বা নির্দিষ্ট visual composition নকল করা যাবে না। প্রতিটি গল্প, চরিত্র, দৃশ্য ও design সম্পূর্ণ মৌলিক হবে।
 
-গল্প লেখার আগে নিজে একটি নতুন premise বেছে নাও। একই ধরনের হারানো মানিব্যাগ/ব্যাগ, মৃত বাবার ছবি, দান, লাইব্রেরি বা সহজ সততার গল্প বারবার ব্যবহার করবে না। প্রতিবার conflict, setting, moral dilemma ও reveal বদলাবে। অতিপরিচিত moral-story cliché, কৃত্রিম কান্না, অলৌকিক সমাধান, হঠাৎ পুরস্কার, অতিরিক্ত বর্ণনা এবং শেষে বক্তৃতা নিষিদ্ধ।
+গল্পের ধরন: সমসাময়িক বাংলাদেশি পরিবার, সামাজিক দ্বন্দ্ব, দায়িত্ব, আস্থা, ক্ষমা, ন্যায়বোধ, বিশ্বাস, অহংকার, অর্থনৈতিক চাপ, বন্ধুত্ব, প্রজন্মের দূরত্ব, ভুল তথ্য, কর্মক্ষেত্রের নৈতিক সিদ্ধান্ত—প্রতিবার আলাদা genre ও dilemma বেছে নাও। গল্প যেন শিশুতোষ উপদেশ বা এক লাইনের moral lecture না হয়; কিশোর ও প্রাপ্তবয়স্ক দর্শক উভয়ের কাছে বিশ্বাসযোগ্য, আবেগপূর্ণ ও বুদ্ধিদীপ্ত লাগে। কোনো বাস্তব ব্যক্তি বা চলমান ঘটনার বিরুদ্ধে অপ্রমাণিত দাবি করো না।
 
-কাঠামো:
-1) প্রথম ১-২ বাক্যে অস্বাভাবিক ঘটনা, প্রশ্ন বা বিপদের ইঙ্গিত; পরিচয়/ভূমিকা দিয়ে শুরু নয়।
-2) protagonist-এর নির্দিষ্ট চাওয়া এবং হারানোর মতো বাস্তব কিছু থাকতে হবে।
-3) একটি বিশ্বাসযোগ্য বাধা ও কঠিন সিদ্ধান্ত; দুই দিকেই মূল্য দিতে হবে।
-4) অন্তত ২-৩টি স্বাভাবিক, ছোট, চরিত্রভেদে আলাদা সংলাপ থাকবে। Narration-এ সংলাপকে quotation mark-এ দেবে।
-5) মাঝখানে নতুন তথ্য/ভুল ধারণা ভাঙার reveal থাকবে; reveal যেন আগের clue থেকে earned হয়।
-6) শেষ scene-এ সিদ্ধান্তের বাস্তব consequence দেখাবে; শুধু “সততা সবচেয়ে বড় গুণ” জাতীয় উপদেশ নয়।
-7) প্রতিটি scene আগের scene-এর কাজ/তথ্যের ফল হবে। একই তথ্য পুনরাবৃত্তি করবে না। প্রতিটি দৃশ্যে নতুন তথ্য, action বা tension যোগ করবে।
-8) moral এক বাক্যের বেশি নয় এবং গল্পের ঘটনাই সেটি প্রমাণ করবে।
+LONG STORY STRUCTURE:
+- ঠিক ১৮টি connected scene; প্রতিটি narration ৮০-১৩০ বাংলা শব্দ। মোট গল্প প্রায় ১,৫০০-২,২০০ শব্দের মধ্যে রাখো, যাতে স্বাভাবিক বাংলা narration-এ প্রায় ১১-১৬ মিনিটের video তৈরি হয়।
+- প্রথম ১-২ বাক্যে বিপদ, অসম্ভব মনে হওয়া ঘটনা, তীব্র প্রশ্ন বা অস্বাভাবিক সিদ্ধান্ত। পরিচয়/শুভেচ্ছা/চ্যানেল intro নয়।
+- Scene 1-3: protagonist, তার নির্দিষ্ট লক্ষ্য, emotional relationship এবং হারানোর মতো বাস্তব কিছু establish করো।
+- Scene 4-6: বাধা ও pressure বাড়াও; শুধু narration নয়, কাজের মাধ্যমে conflict দেখাও।
+- Scene 7-9: ভুল ধারণা, সন্দেহ বা betrayal-এর ইঙ্গিত; আগের clue-গুলো যথেষ্ট স্পষ্ট কিন্তু spoiler নয়।
+- Scene 10-12: earned reveal বা moral dilemma; protagonist-কে সত্যিকারের মূল্য দিতে হয়।
+- Scene 13-15: সিদ্ধান্তের ফল, relationship-এর পরিবর্তন, stakes-এর সর্বোচ্চ চাপ।
+- Scene 16-18: believable resolution, specific consequence, emotional aftertaste; preachy ending নয়।
+- প্রতি ১-২ scene-এ একটি নতুন প্রশ্ন, risk, discovery, decision বা reversal যোগ করো। কোনো scene শুধু আগের scene পুনরাবৃত্তি করবে না।
+- Dialogue সংক্ষিপ্ত, স্বাভাবিক, চরিত্রভেদে আলাদা। অন্তত ৮টি meaningful dialogue beat রাখো; narration-এ বাংলা quotation mark “ ” ব্যবহার করো।
+- protagonist ও opposing character উভয়েরই believable motive থাকবে। villain-কে কার্টুনিশ বা একমাত্রিক করবে না।
+- reveal আগের clue থেকে logically earned হতে হবে। অলৌকিক সমাধান, হঠাৎ টাকা/পুরস্কার, কৃত্রিম কান্না, জোর করে moral বা শেষ মুহূর্তে নতুন চরিত্র এনে সব মিটিয়ে দেওয়া নিষিদ্ধ।
+- ending-এ বাস্তব ফল দেখাও: সম্পর্ক, কাজ, অর্থ, দায়িত্ব বা community-তে কী বদলালো তা দৃশ্যমান করো। moral সর্বোচ্চ এক বাক্য।
 
-৮টি short_scenes প্রতিটি ৭-২৪ শব্দ, ৮টি long_scenes প্রতিটি ৫৫-১৪০ শব্দ। Short version হবে দ্রুত, পরিষ্কার ও suspenseful; long version-এ character motive, dialogue, consequence ও reveal থাকবে—শুধু short-এর বাক্য বড় করবে না। প্রতিটি scene-এ caption, setting, focus, emotion, action, shot, narration থাকবে। আট scene-এ clear continuity; অন্তত ৪ distinct setting, ৪ distinct action এবং wide/medium/close shot variation। শুধু সমর্থিত setting/action/focus/emotion/shot ব্যবহার করবে।
+SHORT VERSION:
+- ঠিক ৮টি short_scenes; প্রতিটি narration ৭-২৪ শব্দ। Long story-এর মূল emotional conflict ও reveal ধরে ৪৫-৬০ সেকেন্ডের দ্রুত version বানাও। শুধু বাক্য কেটে নয়; নতুন সংক্ষিপ্ত structure করো।
+- Short প্রথম বাক্যেই conflict; শেষে একটি earned twist/payoff বা open loop থাকবে।
 
-setting: bookshop, bus_stop, street_rain, library_night, library_day, home_morning, home_night. focus: nabil, karim, both. emotion: curious, surprised, worried, determined, sad, warm, hopeful, calm. action: search, examine_photo, hold_wallet, walk, remember, return_wallet, open_library, read_book, speak, stand. shot: wide, medium, close.
+VISUAL CONTINUITY:
+- characters-এ ২-৫টি original character দেবে; প্রত্যেকের id, Bengali name, role, clothing থাকবে। Face, age, hair, wardrobe, body type ও visual silhouette যেন পরের scene-এ consistent রাখা যায়।
+- প্রতিটি short ও long scene-এ caption, setting, focus, emotion, action, shot, narration, visual_prompt থাকবে।
+- visual_prompt প্রতিটি ২৪-৯০ শব্দ; শুধু story sentence নয়, ছবিতে কী দেখা যাবে তা নির্দিষ্ট করবে: চরিত্রের অবস্থান, gesture, object/prop, environment, lighting, camera composition, time/weather।
+- একই scene-এর visual_prompt-এ চরিত্রের নাম উল্লেখ করবে এবং visual consistency বজায় রাখবে। ছবির মধ্যে কোনো লেখা, subtitle, logo বা watermark চাইবে না।
+- অন্তত ৬টি আলাদা setting, ৬টি action ও ৪ ধরনের shot variation; সব দৃশ্যে একই দুইজনকে পাশাপাশি দাঁড় করিয়ে রাখবে না।
+- setting: apartment, rooftop, construction_site, hospital, office, market, school, village_road, railway_station, restaurant, courthouse, mosque_courtyard, factory, riverbank, wedding_hall, police_station, community_center, parking_garage, bookshop, bus_stop, street_rain, library_night, library_day, home_morning, home_night.
+- focus: nabil, karim, both. emotion: curious, surprised, worried, determined, sad, warm, hopeful, calm, angry, guilty, relieved, shocked, ashamed, frustrated, joyful, compassionate.
+- action: search, examine_photo, hold_wallet, walk, remember, return_wallet, open_library, read_book, speak, stand, sit, run, argue, point, hand_over, read_letter, open_door, close_door, fall, kneel, embrace, drive, wait, work, write, hide, reveal_object, look_back, apologize, refuse, help, leave.
+- shot: wide, medium, close, over_shoulder, low_angle, high_angle.
 
-গল্প সম্পূর্ণ কল্পিত হবে; কোনো আয়াত/হাদিস, ধর্মীয় সূত্র/নম্বর, ঐতিহাসিক ঘটনা বা যাচাইহীন দাবি বানাবে না। JSON keys: title, short_title, hook, description, moral, religious_note, characters, short_scenes, long_scenes. Valid JSON only; extra markdown নয়."""
+TITLE & PACKAGE:
+- title বাংলা, সংক্ষিপ্ত, concrete, curiosity-led; generic "একটি শিক্ষণীয় গল্প" নয়। short_title thumbnail-এর জন্য ২-৬ শব্দে।
+- hook আলাদা ১-২ বাক্য; description-এ গল্পটি কল্পিত বলে জানাবে; ৩-৫টি relevant Bengali/English search phrase naturalভাবে রাখবে।
+- moral বাস্তব গল্প থেকে derive হবে, cliché নয়।
+- religious_note-এ স্পষ্ট বলবে কোনো আয়াত/হাদিস উদ্ধৃত হয়েছে কি না। কোনো scripture, hadith number, religious ruling, historical claim বা ঘটনা বানিয়ে দেবে না। উদ্ধৃতি না থাকলে সেটি স্পষ্ট করবে।
+- পুরো গল্প কাল্পনিক হিসেবে disclose করবে; বাস্তব ব্যক্তি/ঘটনার সঙ্গে মিলে গেলে তা কাকতালীয়—এমন wording ব্যবহার করতে পারো।
+
+OUTPUT JSON:
+keys: title, short_title, hook, description, moral, religious_note, characters, short_scenes, long_scenes.
+প্রতিটি character: id, name, role, clothing.
+প্রতিটি scene: caption, setting, focus, emotion, action, shot, narration, visual_prompt.
+Valid JSON only; কোনো markdown fence, explanation বা extra key নয়। নতুন premise বেছে নাও; কোনো বিদ্যমান channel-এর সাম্প্রতিক গল্প বা sample premise পুনর্ব্যবহার করবে না।"""
     messages = [
         {"role": "system", "content": system},
         {"role": "user", "content": "আজকের জন্য সম্পূর্ণ নতুন premise বেছে নাও। পুরোনো sample-এর premise, চরিত্র-সম্পর্ক বা plot twist পুনর্ব্যবহার করবে না। প্রথম দৃশ্য থেকেই conflict শুরু করো."},
@@ -173,7 +227,7 @@ setting: bookshop, bus_stop, street_rain, library_night, library_day, home_morni
         payload = {
             "model": model,
             "temperature": 0.95 if attempt == 1 else 0.82,
-            "max_tokens": 7000,
+            "max_tokens": 14000,
             "response_format": {"type": "json_object"},
             "messages": messages,
         }
@@ -678,24 +732,40 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force-sample", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--render-scale", type=float, default=float(os.getenv("RENDER_SCALE", "1.0")))
+    parser.add_argument("--require-generated", action="store_true",
+                        help="Fail instead of silently using the sample when generated story output is required.")
     args = parser.parse_args(argv)
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
     story = sample_story() if args.force_sample else generate_story()
+    if args.require_generated and story.get("generation_mode") != "openrouter":
+        raise RuntimeError("Production run requires an AI-generated story; sample fallback is disabled.")
     normalize_story_text(story)
     validate_story(story)
     editorial_report = write_editorial_report(story, out / "editorial-review.json")
     print(f"Bengali spelling review: {editorial_report['status']} | "
           f"{len(editorial_report.get('misspelled_candidates', []))} candidate(s)")
-    (out / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     print(f"Story: {story['title']} | generation: {story.get('generation_mode', 'unknown')}")
-    print(f"Animation render: {FPS} source fps -> 30 fps delivery")
-    short = render_format(story["short_scenes"], story, out, "short", scaled_size(SHORT_SIZE, args.render_scale), 30)
-    long = render_format(story["long_scenes"], story, out, "long", scaled_size(LONG_SIZE, args.render_scale), 26)
+    art = generate_story_art(
+        story, out / "ai_art",
+        Path(os.getenv("AI_ART_CACHE_DIR", str(ROOT / ".cache" / "ai_art"))),
+    )
+    short_scenes = story["short_scenes"]
+    long_scenes = story["long_scenes"]
+    if art.get("enabled"):
+        if len(art["short_paths"]) != len(short_scenes) or len(art["long_paths"]) != len(long_scenes):
+            raise RuntimeError("AI artwork count does not match the story scene count")
+        short_scenes = [{**scene, "ai_image_path": path} for scene, path in zip(short_scenes, art["short_paths"])]
+        long_scenes = [{**scene, "ai_image_path": path} for scene, path in zip(long_scenes, art["long_paths"])]
+    print(f"Animation render: {FPS} source fps -> 30 fps delivery | AI artwork: {art.get('enabled', False)}")
+    short = render_format(short_scenes, story, out, "short", scaled_size(SHORT_SIZE, args.render_scale), 30)
+    long = render_format(long_scenes, story, out, "long", scaled_size(LONG_SIZE, args.render_scale), 26)
     summary = {"channel": story.get("channel_name", "গল্পের আলো"), "title": story["title"],
       "generation_mode": story.get("generation_mode", "unknown"), "religious_note": story["religious_note"],
-      "youtube_upload": False, "short": short, "long": long}
-    (out / "build-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+      "youtube_upload": False, "ai_art": {k: v for k, v in art.items() if k not in {"short_paths", "long_paths"}},
+      "short": short, "long": long}
+    (out / "build-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 
