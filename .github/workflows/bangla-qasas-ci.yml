@@ -47,10 +47,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      OPENROUTER_MODEL: baidu/ernie-5.5-flash-preview:free
       AI_ART_ENABLED: "false"
       AI_ART_BUDGET_USD: "0.00"
+      STORY_FILE: bangla-qasas/story.authored.preview.json
       TTS_VOICE: bn-BD-PradeepNeural
       RENDER_SCALE: "0.667"
       ANIMATION_FPS: "20"
@@ -71,18 +70,16 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-noto-core hunspell hunspell-bn
       - name: Install Python dependencies
         run: python -m pip install --disable-pip-version-check -r bangla-qasas/requirements.txt
-      - name: Check generation credentials
+      - name: Check authored original story and no-cost settings
         run: |
-          if [ -z "$OPENROUTER_API_KEY" ]; then
-            echo "OPENROUTER_API_KEY is missing; cannot run generated-story preview."
-            exit 1
-          fi
+          test -s "$STORY_FILE"
+          echo "Using the repository's original authored story file; no LLM story request is made."
           echo "AI image generation is disabled. This run will not make paid image requests."
           echo "This workflow does not upload or publish to YouTube."
-      - name: Generate original story and render Short plus long-form video
+      - name: Load authored original story and render Short plus long-form video
         env:
           REQUIRE_NEURAL_TTS: "1"
-        run: python bangla-qasas/pipeline.py --require-generated --render-scale "$RENDER_SCALE"
+        run: python bangla-qasas/pipeline.py --story-file "$STORY_FILE" --require-original --render-scale "$RENDER_SCALE"
       - name: Validate rendered production preview
         run: |
           python - <<'PY'
@@ -93,8 +90,8 @@ jobs:
           summary = json.loads((root / "build-summary.json").read_text(encoding="utf-8"))
           story = json.loads((root / "story.json").read_text(encoding="utf-8"))
           report = json.loads((root / "editorial-review.json").read_text(encoding="utf-8"))
-          if summary.get("generation_mode") != "openrouter":
-              raise SystemExit("Expected a newly generated original story")
+          if summary.get("generation_mode") != "authored":
+              raise SystemExit("Expected the explicitly authored original story")
           if len(story.get("short_scenes", [])) != 8 or len(story.get("long_scenes", [])) != 18:
               raise SystemExit("Scene count does not match the 8-short / 18-long production format")
           quality = report.get("story_quality", {})
