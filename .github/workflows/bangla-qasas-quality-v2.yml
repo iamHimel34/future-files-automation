@@ -55,6 +55,23 @@ jobs:
           python -m compileall -q bangla-qasas tests
           python -m unittest discover -s tests -v
 
+      - name: Verify OpenRouter credential without printing it
+        shell: bash
+        run: |
+          set +x
+          if [ -z "\${OPENROUTER_API_KEY// }" ]; then
+            echo "OPENROUTER_API_KEY is empty in GitHub Actions secrets."
+            exit 1
+          fi
+          status="$(curl --silent --show-error --output /tmp/openrouter-models.json --write-out "%{http_code}" \
+            --header "Authorization: Bearer \${OPENROUTER_API_KEY}" \
+            https://openrouter.ai/api/v1/models)"
+          echo "OpenRouter model-catalog authentication check: HTTP \${status}"
+          if [ "\${status}" != "200" ]; then
+            head -c 1200 /tmp/openrouter-models.json || true
+            exit 1
+          fi
+
       - name: Generate original story, AI scene art and videos
         run: python bangla-qasas/quality_pipeline.py --output artifacts/quality-production
 
