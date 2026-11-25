@@ -85,7 +85,7 @@ def _character_prompt(story: dict[str, Any]) -> str:
     )
 
 
-def _scene_prompt(story: dict[str, Any], scene: dict[str, Any], index: int, total: int, aspect: str) -> str:
+def _scene_prompt(story: dict[str, Any], scene: dict[str, Any], index: int, total: int, aspect: str, beat: str = "main moment") -> str:
     visual = str(scene.get("visual_prompt", "")).strip()
     if not visual:
         visual = f"{scene.get('caption', '')}. {str(scene.get('narration', ''))[:600]}"
@@ -98,6 +98,7 @@ def _scene_prompt(story: dict[str, Any], scene: dict[str, Any], index: int, tota
         "The attached character sheet is the exact continuity reference: preserve the same face, age, skin tone, "
         "hair, clothing, proportions and accessories. Do not redesign the cast. "
         f"Scene action and staging: {visual}. Location: {scene.get('setting', 'Bangladesh')}. "
+        f"Frame purpose: {beat}. This frame must capture a distinct story beat, not a duplicate crop. "
         f"Emotional tone: {scene.get('emotion', 'calm')}. Camera: {str(scene.get('shot', 'medium')).replace('_', ' ')} shot. "
         "Compose a readable moment with expressive body language, natural eye-lines, detailed hands, clear foreground, "
         "midground and background, distinctive cinematic framing. Art direction: original high-end stylized 3D animated "
@@ -185,13 +186,20 @@ def generate_story_art(story: dict[str, Any], output_dir: Path, cache_dir: Path 
     else:
         ref_hash_preflight = ""
 
-    all_items = (
-        [(scene, i, len(longs), "16:9", "long") for i, scene in enumerate(longs, 1)]
-        + [(scene, i, len(shorts), "9:16", "short") for i, scene in enumerate(shorts, 1)]
-    )
+    # Long scenes get two distinct illustrated beats; each Short scene gets one vertical key image.
+    long_beats = ("establishing moment", "decisive action or reaction")
+    short_beats = ("single vertical key moment",)
+    all_assets = []
+    for index, scene in enumerate(longs, 1):
+        for beat_index, beat in enumerate(long_beats, 1):
+            all_assets.append((scene, index, len(longs), "16:9", "long", beat_index, beat))
+    for index, scene in enumerate(shorts, 1):
+        for beat_index, beat in enumerate(short_beats, 1):
+            all_assets.append((scene, index, len(shorts), "9:16", "short", beat_index, beat))
+
     planned_missing = 0 if char_cached else 1
-    for scene, index, total, aspect, folder in all_items:
-        prompt = _scene_prompt(story, scene, index, total, aspect)
+    for scene, index, total, aspect, folder, beat_index, beat in all_assets:
+        prompt = _scene_prompt(story, scene, index, total, aspect, beat)
         digest = _cache_key(model, prompt, aspect, ref_hash_preflight) if ref_hash_preflight else ""
         candidate = cache / f"{digest}.png" if digest else None
         if candidate is None or not candidate.exists() or not _is_image(candidate):
@@ -210,44 +218,61 @@ def generate_story_art(story: dict[str, Any], output_dir: Path, cache_dir: Path 
             key, model, char_prompt, "16:9", char_cache, None, endpoint.get("provider_tag")
         ) or endpoint["estimated_image_usd"]
         shutil.copy2(char_cache, char_output)
+
     ref_hash = hashlib.sha256(char_output.read_bytes()).hexdigest()
+    total_scene_assets = len(all_assets)
+    global_cursor = 0
 
-    def render_set(items: list[dict[str, Any]], aspect: str, folder: str, offset: int) -> list[str]:
-        nonlocal reported_cost, cache_hits
-        result_paths = []
+    def render_set(items: list[dict[str, Any]], aspect: str, folder: str,
+                   beats: tuple[str, ...]) -> list[list[str]]:
+        nonlocal reported_cost, cache_hits, global_cursor
+        all_paths: list[list[str]] = []
         for index, scene in enumerate(items, 1):
-            prompt = _scene_prompt(story, scene, index, len(items), aspect)
-            digest = _cache_key(model, prompt, aspect, ref_hash)
-            cache_file = cache / f"{digest}.png"
-            target = output_dir / folder / f"scene_{index:02d}.png"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if cache_file.exists() and _is_image(cache_file):
-                shutil.copy2(cache_file, target)
-                cache_hits += 1
-                result_paths.append(str(target))
-                continue
-            remaining_scenes = (len(longs) + len(shorts)) - (offset + index)
-            reserve = endpoint["estimated_image_usd"] * remaining_scenes * 1.15
-            if reported_cost + endpoint["estimated_image_usd"] + reserve > budget:
-                raise RuntimeError(
-                    f"Budget reserve stopped generation before {folder} scene {index}; "
-                    "raise the manually approved budget before retrying."
-                )
-            reported_cost += _generate(
-                key, model, prompt, aspect, cache_file, char_output, endpoint.get("provider_tag")
-            ) or endpoint["estimated_image_usd"]
-            shutil.copy2(cache_file, target)
-            result_paths.append(str(target))
-            time.sleep(0.25)
-        return result_paths
+            frame_paths: list[str] = []
+            for beat_index, beat in enumerate(beats, 1):
+                prompt = _scene_prompt(story, scene, index, len(items), aspect, beat)
+                digest = _cache_key(model, prompt, aspect, ref_hash)
+                cache_file = cache / f"{digest}.png"
+                suffix = f"_frame_{beat_index:02d}" if len(beats) > 1 else ""
+                target = output_dir / folder / f"scene_{index:02d}{suffix}.png"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if cache_file.exists() and _is_image(cache_file):
+                    shutil.copy2(cache_file, target)
+                    cache_hits += 1
+                else:
+                    remaining = total_scene_assets - global_cursor - 1
+                    reserve = endpoint["estimated_image_usd"] * remaining * 1.15
+                    if reported_cost + endpoint["estimated_image_usd"] + reserve > budget:
+                        raise RuntimeError(
+                            f"Budget reserve stopped generation before {folder} scene {index}, frame {beat_index}; "
+                            "raise the manually approved budget before retrying."
+                        )
+                    reported_cost += _generate(
+                        key, model, prompt, aspect, cache_file, char_output, endpoint.get("provider_tag")
+                    ) or endpoint["estimated_image_usd"]
+                    shutil.copy2(cache_file, target)
+                    time.sleep(0.25)
+                frame_paths.append(str(target))
+                global_cursor += 1
+            all_paths.append(frame_paths)
+        return all_paths
 
-    long_paths = render_set(longs, "16:9", "long", 0)
-    short_paths = render_set(shorts, "9:16", "short", len(longs))
+    long_paths = render_set(longs, "16:9", "long", long_beats)
+    short_paths = render_set(shorts, "9:16", "short", short_beats)
     manifest = {
-        "enabled": True, "provider": "OpenRouter Image API", "model": model,
-        "resolution": "1K", "long_images": len(long_paths), "short_images": len(short_paths),
-        "cache_hits": cache_hits, "reported_cost_usd": round(reported_cost, 4),
-        "configured_budget_usd": budget, "forecast_usd": round(forecast, 4),
+        "enabled": True,
+        "provider": "OpenRouter Image API",
+        "model": model,
+        "resolution": "1K",
+        "long_scene_count": len(long_paths),
+        "short_scene_count": len(short_paths),
+        "long_images": sum(len(row) for row in long_paths),
+        "short_images": sum(len(row) for row in short_paths),
+        "long_beats_per_scene": len(long_beats),
+        "cache_hits": cache_hits,
+        "reported_cost_usd": round(reported_cost, 4),
+        "configured_budget_usd": budget,
+        "forecast_usd": round(forecast, 4),
         "character_reference": str(char_output),
         "original_artwork": True,
         "note": "Original AI-generated scene artwork with a shared character reference; no reference-channel frames or assets are used.",
