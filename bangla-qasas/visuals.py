@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
@@ -372,9 +372,44 @@ def _apply_cinematic_grade(image: Image.Image, scene: dict[str, Any], t: float) 
     return Image.alpha_composite(image, vignette).convert("RGB")
 
 
+@lru_cache(maxsize=8)
+def _load_ai_art(path: str, size: tuple[int, int]) -> Image.Image:
+    with Image.open(path) as source:
+        fitted = ImageOps.fit(source.convert("RGB"), size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.48))
+        return fitted.copy()
+
+
+def _render_ai_art_frame(scene: dict[str, Any], image_path: str, size: tuple[int, int],
+                         t: float, scene_duration: float) -> Image.Image:
+    width, height = size
+    image = _load_ai_art(image_path, size).copy()
+    image = _apply_cinematic_grade(image, scene, t)
+    draw = ImageDraw.Draw(image, "RGBA")
+    # A subtle edge treatment keeps the frame clean while the art remains the focus.
+    if height <= width:
+        bar = max(4, height // 140)
+        draw.rectangle((0, 0, width, bar), fill=(7, 12, 21, 120))
+        draw.rectangle((0, height - bar, width, height), fill=(7, 12, 21, 120))
+    label = "গল্পের আলো"
+    font = _font(max(17, int(width * 0.022)))
+    pad = max(8, width // 110)
+    bbox = draw.textbbox((0, 0), label, font=font)
+    label_w, label_h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    draw.rounded_rectangle(
+        (pad, pad, pad + label_w + pad, pad + label_h + pad),
+        radius=max(7, width // 110), fill=(8, 15, 25, 165),
+        outline=(230, 191, 139, 145), width=max(1, width // 900),
+    )
+    draw.text((pad + pad // 2, pad + pad // 3), label, font=font, fill=(255, 245, 225, 245))
+    return _apply_cinematic_camera(image, scene, t, scene_duration).convert("RGB")
+
+
 def render_scene_frame(scene: dict[str, Any], index: int, title: str, mode: str,
                        size: tuple[int, int], t: float, scene_duration: float = 5.0) -> Image.Image:
     width, height = size
+    ai_image_path = str(scene.get("ai_image_path", "")).strip()
+    if ai_image_path and Path(ai_image_path).is_file():
+        return _render_ai_art_frame(scene, ai_image_path, size, t, scene_duration)
     setting = str(scene.get("setting", "street_rain"))
     image = _make_background(setting, size, index).copy()
     draw = ImageDraw.Draw(image, "RGBA")
