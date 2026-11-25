@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = ROOT.parent / "artifacts" / "bangla-qasas"
 SAMPLE_FILE = ROOT / "story.sample.json"
 SHORT_SIZE, LONG_SIZE = (1080, 1920), (1920, 1080)
-SHORT_VOICE = os.getenv("TTS_VOICE", "bn-BD-NabanitaNeural")
-VOICE_FALLBACKS = ["bn-BD-PradeepNeural", "bn-IN-BashkarNeural"]
+SHORT_VOICE = os.getenv("TTS_VOICE", "bn-BD-PradeepNeural")
+VOICE_FALLBACKS = ["bn-BD-NabanitaNeural", "bn-IN-BashkarNeural"]
 SUPPORTED_SETTINGS = {
     "bookshop", "bus_stop", "street_rain", "library_night", "library_day",
     "home_morning", "home_night", "apartment", "rooftop", "construction_site",
@@ -708,7 +708,11 @@ def render_format(scenes: list[dict[str, Any]], story: dict[str, Any], out: Path
     return {"video": str(video), "thumbnail": str(thumb), "captions": str(full_srt),
             "duration_seconds": round(meta["duration_seconds"], 2), "width": meta["width"],
             "height": meta["height"], "fps": 30, "voices": sorted(voices),
-            "animation_style": "2D motion-comic with walk cycles, emotion-specific facial acting, camera push/pan, atmospheric depth and animated weather",
+            "animation_style": (
+                "AI-generated cinematic illustrations with shared character-reference consistency, two distinct visual beats per long scene, camera push/pan and atmospheric grading"
+                if any(scene.get("ai_image_paths") for scene in scenes)
+                else "2D motion-comic with walk cycles, emotion-specific facial acting, camera push/pan, atmospheric depth and animated weather"
+            ),
             "subtitle_style": "Kinetic Bengali captions: four-word phrases, karaoke word-by-word highlight, per-word pop-in scale animation, bold outlined type",
             "sound_design": "Procedural low-level setting-specific ambience mixed under narration; no stock music or unlicensed sound effects",
             "transitions": "0.28-second video dissolves and audio crossfades between story scenes"}
@@ -756,8 +760,8 @@ def main(argv: list[str] | None = None) -> int:
     if art.get("enabled"):
         if len(art["short_paths"]) != len(short_scenes) or len(art["long_paths"]) != len(long_scenes):
             raise RuntimeError("AI artwork count does not match the story scene count")
-        short_scenes = [{**scene, "ai_image_path": path} for scene, path in zip(short_scenes, art["short_paths"])]
-        long_scenes = [{**scene, "ai_image_path": path} for scene, path in zip(long_scenes, art["long_paths"])]
+        short_scenes = [{**scene, "ai_image_paths": paths} for scene, paths in zip(short_scenes, art["short_paths"])]
+        long_scenes = [{**scene, "ai_image_paths": paths} for scene, paths in zip(long_scenes, art["long_paths"])]
     print(f"Animation render: {FPS} source fps -> 30 fps delivery | AI artwork: {art.get('enabled', False)}")
     short = render_format(short_scenes, story, out, "short", scaled_size(SHORT_SIZE, args.render_scale), 30)
     long = render_format(long_scenes, story, out, "long", scaled_size(LONG_SIZE, args.render_scale), 26)
