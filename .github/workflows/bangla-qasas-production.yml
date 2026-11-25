@@ -82,7 +82,7 @@ jobs:
             echo "Generated story mode needs OPENROUTER_API_KEY."
             exit 1
           fi
-          if [ "$AI_ART_ENABLED" = "true" ] && ! python -c "import sys; sys.exit(0 if float('$AI_ART_BUDGET_USD') > 0 else 1)"; then
+          if [ "$AI_ART_ENABLED" = "true" ] && ! python -c "import os, sys; sys.exit(0 if float(os.environ.get('AI_ART_BUDGET_USD', '0')) > 0 else 1)"; then
             echo "AI artwork is paid. Set an explicit positive AI art budget or disable AI artwork."
             exit 1
           fi
