@@ -22,7 +22,7 @@ def valid_story():
          "distinguishing_features": "thin rectangular glasses"},
     ]
     narration = " ".join(["আজ", "একটি", "ঘটনা", "সবার", "চিন্তা", "বদলে", "দিল"] * 16)
-    visual = "A quiet Bangladeshi neighborhood street at dusk with layered foreground and background details, expressive characters, warm practical lighting, carefully composed cinematic frame."
+    visual = "A quiet Bangladeshi neighborhood street at dusk with layered foreground and background details, expressive characters, warm practical lighting, carefully composed cinematic frame, a distant row of small shops, hanging wires, soft rainy reflections, and a subtle depth of field."
     long_scenes = []
     for index in range(14):
         long_scenes.append({
