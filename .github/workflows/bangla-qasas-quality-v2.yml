@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bengali-quality-v2-\${{ github.ref }}
+  group: bengali-quality-v2-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      OPENROUTER_API_KEY: \${{ secrets.OPENROUTER_API_KEY }}
-      OPENROUTER_MODEL: \${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       OPENROUTER_IMAGE_MODEL: recraft/recraft-v4.1-flash-v2:free
       TTS_VOICE: bn-BD-NabanitaNeural
     steps:
