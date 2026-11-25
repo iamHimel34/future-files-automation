@@ -52,10 +52,12 @@ def _endpoint(model: str, key: str) -> dict[str, Any]:
         rate = max((float(p.get("cost_usd", 0)) for p in output), default=0.04)
         ref_rate = max((float(p.get("cost_usd", 0)) for p in references), default=0.0)
         unit = next((p.get("unit") for p in output), "image")
+        ref_unit = next((p.get("unit") for p in references), "image")
         estimate = rate * (1.5 if unit == "megapixel" else 1.0)
+        reference_estimate = ref_rate * (1.5 if ref_unit == "megapixel" else 1.0)
         candidates.append({
             "provider_tag": row.get("provider_tag"),
-            "estimated_image_usd": max(0.04, estimate),
+            "estimated_image_usd": max(0.04, estimate + reference_estimate),
             "reference_rate": ref_rate,
             "unit": unit,
         })
@@ -177,6 +179,11 @@ def generate_story_art(story: dict[str, Any], output_dir: Path, cache_dir: Path 
     char_cache = cache / f"{char_digest}.png"
     char_output = output_dir / "characters.png"
     char_cached = char_cache.exists() and _is_image(char_cache)
+    if char_cached:
+        shutil.copy2(char_cache, char_output)
+        ref_hash_preflight = hashlib.sha256(char_output.read_bytes()).hexdigest()
+    else:
+        ref_hash_preflight = ""
 
     all_items = (
         [(scene, i, len(longs), "16:9", "long") for i, scene in enumerate(longs, 1)]
@@ -185,9 +192,9 @@ def generate_story_art(story: dict[str, Any], output_dir: Path, cache_dir: Path 
     planned_missing = 0 if char_cached else 1
     for scene, index, total, aspect, folder in all_items:
         prompt = _scene_prompt(story, scene, index, total, aspect)
-        digest = _cache_key(model, prompt, aspect, char_digest)
-        candidate = cache / f"{digest}.png"
-        if not candidate.exists() or not _is_image(candidate):
+        digest = _cache_key(model, prompt, aspect, ref_hash_preflight) if ref_hash_preflight else ""
+        candidate = cache / f"{digest}.png" if digest else None
+        if candidate is None or not candidate.exists() or not _is_image(candidate):
             planned_missing += 1
     forecast = planned_missing * endpoint["estimated_image_usd"] * 1.15
     if forecast > budget:
@@ -197,16 +204,12 @@ def generate_story_art(story: dict[str, Any], output_dir: Path, cache_dir: Path 
         )
 
     reported_cost = 0.0
-    cache_hits = 0
-    if char_cached:
-        shutil.copy2(char_cache, char_output)
-        cache_hits += 1
-    else:
+    cache_hits = 1 if char_cached else 0
+    if not char_cached:
         reported_cost += _generate(
             key, model, char_prompt, "16:9", char_cache, None, endpoint.get("provider_tag")
         ) or endpoint["estimated_image_usd"]
         shutil.copy2(char_cache, char_output)
-
     ref_hash = hashlib.sha256(char_output.read_bytes()).hexdigest()
 
     def render_set(items: list[dict[str, Any]], aspect: str, folder: str, offset: int) -> list[str]:
