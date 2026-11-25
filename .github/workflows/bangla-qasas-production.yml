@@ -44,7 +44,7 @@ jobs:
       AI_ART_BUDGET_USD: ${{ inputs.ai_art_budget_usd || '0.00' }}
       AI_ART_MODEL: black-forest-labs/flux.2-klein-4b
       AI_ART_CACHE_DIR: bangla-qasas/.cache/ai_art
-      TTS_VOICE: bn-BD-NabanitaNeural
+      TTS_VOICE: bn-BD-PradeepNeural
       RENDER_SCALE: ${{ inputs.render_scale || '1.0' }}
       ANIMATION_FPS: "20"
       STORY_MODE: ${{ inputs.story_mode || 'generated' }}
@@ -111,7 +111,11 @@ jobs:
               raise SystemExit("Unexpected story generation mode")
           if mode == "generated" and len(story.get("long_scenes", [])) != 18:
               raise SystemExit("Generated production stories must contain 18 long-form scenes")
-          for name, expected in (("short", (720, 1280)), ("long", (1280, 720))):
+          scale = float("${{ inputs.render_scale }}")
+          def scaled(width, height):
+              return (max(2, round(width * scale / 2) * 2), max(2, round(height * scale / 2) * 2))
+          expected_sizes = {"short": scaled(1080, 1920), "long": scaled(1920, 1080)}
+          for name, expected in expected_sizes.items():
               path = root / f"golper-alo-{name}.mp4"
               if not path.is_file() or path.stat().st_size < 100_000:
                   raise SystemExit(f"{name} MP4 missing or too small")
@@ -137,7 +141,7 @@ jobs:
               print(f"VALID {name}: {expected[0]}x{expected[1]}, 30fps, {duration:.1f}s")
           if "${{ inputs.enable_ai_art }}" == "true":
               art = summary.get("ai_art", {})
-              if not art.get("enabled") or art.get("long_images") != len(story["long_scenes"]) or art.get("short_images") != len(story["short_scenes"]):
+              if not art.get("enabled") or art.get("long_images") != len(story["long_scenes"]) * 2 or art.get("short_images") != len(story["short_scenes"]):
                   raise SystemExit("AI artwork was requested but complete art assets were not rendered")
           print("Editorial report:", report.get("story_quality", {}).get("score"), "/", report.get("story_quality", {}).get("maximum"))
           PY
