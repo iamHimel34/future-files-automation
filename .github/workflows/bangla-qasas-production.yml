@@ -8,8 +8,9 @@ on:
         type: choice
         options:
           - generated
+          - authored
           - sample
-        default: generated
+        default: authored
       enable_ai_art:
         description: "Enable paid original AI scene artwork. Leave false for a no-image-charge build."
         required: true
@@ -47,7 +48,7 @@ jobs:
       TTS_VOICE: bn-BD-PradeepNeural
       RENDER_SCALE: ${{ inputs.render_scale || '1.0' }}
       ANIMATION_FPS: "20"
-      STORY_MODE: ${{ inputs.story_mode || 'generated' }}
+      STORY_MODE: ${{ inputs.story_mode || 'authored' }}
     steps:
       - name: Checkout isolated production branch
         uses: actions/checkout@v4
@@ -93,6 +94,8 @@ jobs:
         run: |
           if [ "$STORY_MODE" = "generated" ]; then
             python bangla-qasas/pipeline.py --require-generated --render-scale "$RENDER_SCALE"
+          elif [ "$STORY_MODE" = "authored" ]; then
+            python bangla-qasas/pipeline.py --story-file bangla-qasas/story.authored.json --require-original --render-scale "$RENDER_SCALE"
           else
             python bangla-qasas/pipeline.py --force-sample --render-scale "$RENDER_SCALE"
           fi
@@ -106,11 +109,12 @@ jobs:
           summary = json.loads((root / "build-summary.json").read_text(encoding="utf-8"))
           story = json.loads((root / "story.json").read_text(encoding="utf-8"))
           report = json.loads((root / "editorial-review.json").read_text(encoding="utf-8"))
-          mode = "${{ inputs.story_mode || 'generated' }}"
-          if summary["generation_mode"] != ("openrouter" if mode == "generated" else "sample"):
+          mode = "${{ inputs.story_mode || 'authored' }}"
+          expected_mode = {"generated": "openrouter", "authored": "authored", "sample": "sample"}[mode]
+          if summary["generation_mode"] != expected_mode:
               raise SystemExit("Unexpected story generation mode")
-          if mode == "generated" and len(story.get("long_scenes", [])) != 18:
-              raise SystemExit("Generated production stories must contain 18 long-form scenes")
+          if mode in {"generated", "authored"} and len(story.get("long_scenes", [])) != 18:
+              raise SystemExit("Original production stories must contain 18 long-form scenes")
           scale = float("${{ inputs.render_scale || '1.0' }}")
           def scaled(width, height):
               return (max(2, round(width * scale / 2) * 2), max(2, round(height * scale / 2) * 2))
@@ -135,7 +139,7 @@ jobs:
               if video.get("r_frame_rate") != "30/1":
                   raise SystemExit(f"{name}: output is not 30 fps")
               duration = float(meta["format"]["duration"])
-              minimum = 480 if name == "long" and mode == "generated" else 100
+              minimum = 480 if name == "long" and mode in {"generated", "authored"} else 100
               if duration < minimum:
                   raise SystemExit(f"{name}: duration {duration:.1f}s is below {minimum}s")
               print(f"VALID {name}: {expected[0]}x{expected[1]}, 30fps, {duration:.1f}s")
