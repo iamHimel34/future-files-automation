@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 180
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+      OPENROUTER_MODEL: baidu/ernie-5.5-flash-preview:free
       AI_ART_ENABLED: ${{ inputs.enable_ai_art && 'true' || 'false' }}
       AI_ART_BUDGET_USD: ${{ inputs.ai_art_budget_usd || '0.00' }}
       AI_ART_MODEL: black-forest-labs/flux.2-klein-4b
