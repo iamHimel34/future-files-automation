@@ -69,6 +69,8 @@ class BanglaQasasStoryTests(unittest.TestCase):
             )
             extended.append(scene)
         good["long_scenes"] = extended
+        for index, scene in enumerate(good["short_scenes"]):
+            scene["visual_prompt"] = extended[index]["visual_prompt"]
         bad = pipeline.sample_story()
         bad["description"] = "একটি নৈতিক গল্প।"
 
@@ -312,6 +314,11 @@ class BanglaQasasStoryTests(unittest.TestCase):
     def test_generated_story_requires_eighteen_long_scenes(self):
         story = pipeline.sample_story()
         story["generation_mode"] = "openrouter"
+        for scene in story["short_scenes"]:
+            scene["visual_prompt"] = (
+                "A carefully composed cinematic story frame showing the protagonist in an original Bangladeshi setting, "
+                "with expressive body language, meaningful objects, layered environment, and natural dramatic lighting."
+            )
         with self.assertRaisesRegex(ValueError, "exactly 18 long scenes"):
             pipeline.validate_story(story)
 
