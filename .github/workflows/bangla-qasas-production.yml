@@ -1,10 +1,5 @@
 name: Bangla Qasas — production video build
 on:
-  push:
-    branches:
-      - feat/imran-qasas-inspired-production
-    paths:
-      - "bangla-qasas/production-kickoff.txt"
   workflow_dispatch:
     inputs:
       story_mode:
@@ -50,7 +45,7 @@ jobs:
       AI_ART_MODEL: black-forest-labs/flux.2-klein-4b
       AI_ART_CACHE_DIR: bangla-qasas/.cache/ai_art
       TTS_VOICE: bn-BD-PradeepNeural
-      RENDER_SCALE: ${{ inputs.render_scale || (github.event_name == 'push' && '0.667') || '1.0' }}
+      RENDER_SCALE: ${{ inputs.render_scale || '1.0' }}
       ANIMATION_FPS: "20"
       STORY_MODE: ${{ inputs.story_mode || 'generated' }}
     steps:
@@ -116,7 +111,7 @@ jobs:
               raise SystemExit("Unexpected story generation mode")
           if mode == "generated" and len(story.get("long_scenes", [])) != 18:
               raise SystemExit("Generated production stories must contain 18 long-form scenes")
-          scale = float("${{ inputs.render_scale || (github.event_name == 'push' && '0.667') || '1.0' }}")
+          scale = float("${{ inputs.render_scale || '1.0' }}")
           def scaled(width, height):
               return (max(2, round(width * scale / 2) * 2), max(2, round(height * scale / 2) * 2))
           expected_sizes = {"short": scaled(1080, 1920), "long": scaled(1920, 1080)}
