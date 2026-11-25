@@ -380,8 +380,11 @@ def _load_ai_art(path: str, size: tuple[int, int]) -> Image.Image:
 
 
 def _render_ai_art_frame(scene: dict[str, Any], image_path: str, size: tuple[int, int],
-                         t: float, scene_duration: float) -> Image.Image:
+                         t: float, scene_duration: float, local_t: float | None = None,
+                         local_duration: float | None = None) -> Image.Image:
     width, height = size
+    camera_t = t if local_t is None else local_t
+    camera_duration = scene_duration if local_duration is None else local_duration
     image = _load_ai_art(image_path, size).copy()
     image = _apply_cinematic_grade(image, scene, t)
     draw = ImageDraw.Draw(image, "RGBA")
@@ -401,12 +404,25 @@ def _render_ai_art_frame(scene: dict[str, Any], image_path: str, size: tuple[int
         outline=(230, 191, 139, 145), width=max(1, width // 900),
     )
     draw.text((pad + pad // 2, pad + pad // 3), label, font=font, fill=(255, 245, 225, 245))
-    return _apply_cinematic_camera(image, scene, t, scene_duration).convert("RGB")
+    return _apply_cinematic_camera(image, scene, camera_t, camera_duration).convert("RGB")
 
 
 def render_scene_frame(scene: dict[str, Any], index: int, title: str, mode: str,
                        size: tuple[int, int], t: float, scene_duration: float = 5.0) -> Image.Image:
     width, height = size
+    ai_image_paths = scene.get("ai_image_paths") or []
+    if isinstance(ai_image_paths, list) and ai_image_paths:
+        valid_paths = [str(path) for path in ai_image_paths if Path(str(path)).is_file()]
+        if valid_paths:
+            progress = max(0.0, min(0.999999, t / max(0.5, scene_duration)))
+            position = progress * len(valid_paths)
+            slot = min(len(valid_paths) - 1, int(position))
+            local_progress = position - slot
+            local_duration = scene_duration / len(valid_paths)
+            local_t = local_progress * local_duration
+            return _render_ai_art_frame(
+                scene, valid_paths[slot], size, t, scene_duration, local_t, local_duration
+            )
     ai_image_path = str(scene.get("ai_image_path", "")).strip()
     if ai_image_path and Path(ai_image_path).is_file():
         return _render_ai_art_frame(scene, ai_image_path, size, t, scene_duration)
