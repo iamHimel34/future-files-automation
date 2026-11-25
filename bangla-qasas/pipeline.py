@@ -60,6 +60,15 @@ def sample_story() -> dict[str, Any]:
     return data
 
 
+def load_authored_story(path: Path) -> dict[str, Any]:
+    """Load a locally authored original story without calling a remote LLM."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Authored story file must contain a JSON object")
+    data["generation_mode"] = "authored"
+    return data
+
+
 
 def normalize_bengali_text(value: str) -> str:
     """Canonicalize Bengali Unicode so vowel signs and combining marks render consistently."""
@@ -734,16 +743,26 @@ def probe_video(path: Path) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--force-sample", action="store_true")
+    parser.add_argument("--story-file", type=Path, default=None,
+                        help="Load an explicitly authored original story JSON without remote generation.")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--render-scale", type=float, default=float(os.getenv("RENDER_SCALE", "1.0")))
     parser.add_argument("--require-generated", action="store_true",
-                        help="Fail instead of silently using the sample when generated story output is required.")
+                        help="Fail instead of silently using the sample when AI-generated story output is required.")
+    parser.add_argument("--require-original", action="store_true",
+                        help="Require an original authored or AI-generated story; reject the bundled sample.")
     args = parser.parse_args(argv)
+    if args.story_file and args.force_sample:
+        parser.error("--story-file and --force-sample cannot be used together")
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    story = sample_story() if args.force_sample else generate_story()
+    story = load_authored_story(args.story_file) if args.story_file else (
+        sample_story() if args.force_sample else generate_story()
+    )
     if args.require_generated and story.get("generation_mode") != "openrouter":
         raise RuntimeError("Production run requires an AI-generated story; sample fallback is disabled.")
+    if args.require_original and story.get("generation_mode") == "sample":
+        raise RuntimeError("Preview requires original authored content; bundled sample fallback is disabled.")
     normalize_story_text(story)
     validate_story(story)
     editorial_report = write_editorial_report(story, out / "editorial-review.json")
