@@ -49,7 +49,7 @@ jobs:
     env:
       AI_ART_ENABLED: "false"
       AI_ART_BUDGET_USD: "0.00"
-      STORY_FILE: bangla-qasas/story.authored.preview.json
+      STORY_FILE: bangla-qasas/story.authored.json
       TTS_VOICE: bn-BD-PradeepNeural
       RENDER_SCALE: "0.667"
       ANIMATION_FPS: "20"
