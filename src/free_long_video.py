@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 from subtitles import phrase_at_time
+from scene_art import render_scene_background
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
@@ -43,25 +44,10 @@ def frame(
     total: int,
     source_image: Path | None = None,
     subtitle: str = "",
+    visual_prompt: str = "",
 ) -> Image.Image:
     phase = scene_index * 0.21 + frame_number / 60.0
-    if source_image and source_image.exists():
-        with Image.open(source_image) as raw:
-            source = raw.convert("RGB")
-        scale = max(W / source.width, H / source.height)
-        zoom = 1.02 + 0.045 * (0.5 + 0.5 * math.sin(phase * 0.65))
-        source = source.resize((int(source.width * scale * zoom), int(source.height * scale * zoom)), Image.Resampling.LANCZOS)
-        max_left = max(0, source.width - W)
-        max_top = max(0, source.height - H)
-        left = int(max_left * (0.5 + 0.32 * math.sin(phase * 0.50)))
-        top = int(max_top * (0.5 + 0.32 * math.cos(phase * 0.42)))
-        image = source.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(0.3))
-    else:
-        image = Image.new("RGB", (W, H), (3, 7, 24))
-        draw_bg = ImageDraw.Draw(image)
-        for y in range(H):
-            glow = int(34 * (1 - y / H) + 9 * (0.5 + 0.5 * math.sin(phase)))
-            draw_bg.line((0, y, W, y), fill=(3 + glow // 6, 7 + glow // 4, 24 + glow))
+    image = render_scene_background(W, H, scene_index, frame_number, f"{caption}. {visual_prompt}")
     draw = ImageDraw.Draw(image, "RGBA")
     # Preserve the scene's focal point; the animated ring is a small corner HUD.
     cx, cy, r = W - 72, 100 + int(3 * math.sin(phase * 2)), 32 + int(2 * math.sin(phase * 2))
@@ -125,6 +111,7 @@ def render(episode_path: Path) -> Path:
             frame(
                 scene_index, i, scene["caption"], scene_index + 1,
                 len(data["scenes"]), source_image, subtitle,
+                str(scene.get("visual_prompt", "")),
             ).save(frame_dir / f"frame-{i:04d}.jpg", quality=92, optimize=True)
             i += 1
     output = ARTIFACTS / "future-files-long.mp4"
