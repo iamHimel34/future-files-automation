@@ -34,7 +34,7 @@ def _edge_tts(text: str, path: Path) -> None:
     voice = os.getenv("TTS_VOICE", "en-US-GuyNeural")
     rate = os.getenv("TTS_RATE", "+10%")
     run([
-        sys.executable, "-m", "edge_tts", "--voice", voice, "--rate", rate,
+        sys.executable, "-m", "edge_tts", "--voice", voice, f"--rate={rate}",
         "--text", text, "--write-media", str(path),
     ])
 
