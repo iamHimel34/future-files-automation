@@ -9,7 +9,6 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 from subtitles import phrase_at_time
-from scene_art import render_scene_background
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
@@ -50,10 +49,25 @@ def scene_frame(
     total: int,
     source_image: Path | None = None,
     subtitle: str = "",
-    visual_prompt: str = "",
 ) -> Image.Image:
     phase = scene_index * 0.21 + frame / 30.0
-    image = render_scene_background(W, H, scene_index, frame, f"{caption}. {visual_prompt}")
+    if source_image and source_image.exists():
+        with Image.open(source_image) as raw:
+            source = raw.convert("RGB")
+        scale = max(W / source.width, H / source.height)
+        zoom = 1.02 + 0.045 * (0.5 + 0.5 * math.sin(phase * 0.7))
+        source = source.resize((int(source.width * scale * zoom), int(source.height * scale * zoom)), Image.Resampling.LANCZOS)
+        max_left = max(0, source.width - W)
+        max_top = max(0, source.height - H)
+        left = int(max_left * (0.5 + 0.32 * math.sin(phase * 0.55)))
+        top = int(max_top * (0.5 + 0.32 * math.cos(phase * 0.47)))
+        image = source.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(0.35))
+    else:
+        image = Image.new("RGB", (W, H), (3, 7, 24))
+        draw_bg = ImageDraw.Draw(image)
+        for y in range(H):
+            glow = int(34 * (1 - y / H) + 9 * (0.5 + 0.5 * math.sin(phase)))
+            draw_bg.line((0, y, W, y), fill=(3 + glow // 6, 7 + glow // 4, 24 + glow))
     draw = ImageDraw.Draw(image, "RGBA")
     # Keep the episode image visible; use a small HUD ring instead of a large opaque overlay.
     cx = W - 86
@@ -119,7 +133,6 @@ def render_episode(episode_path: Path) -> Path:
             image = scene_frame(
                 scene_index, frame_index, scene["caption"], scene_index + 1,
                 len(data["scenes"]), source_image, subtitle,
-                str(scene.get("visual_prompt", "")),
             )
             image.save(frame_dir / f"frame-{frame_index:04d}.jpg", quality=92, optimize=True)
             frame_index += 1

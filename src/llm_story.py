@@ -87,20 +87,20 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
 
     model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "google/gemma-4-31b-it:free"
     system_prompt = (
-        "You are the original lead writer for Future Files After Dark. Write natural first-person fictional suspense for audio, using broad genre conventions only. "
+        "You are the original lead writer for Future Files After Dark, a channel publishing three-part fictional suspense anthologies. "
         "Create grounded, original first-person stories with the restrained pacing of an audio storyteller: intimate, conversational, observant, and quietly unsettling. "
         "Use broad suspense/horror genre conventions only. Do not imitate any existing creator's exact voice, signature phrases, scripts, branding, or known story premises. "
         "The episode contains exactly THREE distinct fictional stories. Use exactly six scenes: scenes 1-2 are story one, scenes 3-4 are story two, and scenes 5-6 are story three. "
         "Each pair must be a complete mini-story with its own narrator, ordinary setting, specific unsettling incident, escalation, and satisfying or lingering ending. "
         "Narrate every story in first person ('I', 'my', 'we') as a personal account, but clearly label the work as fiction in the description. Never claim the stories are true, verified, submitted by viewers, or real events. "
-        "Each story spans its assigned pair of scenes: scene 1/2, 3/4, or 5/6. Scene one opens with a vivid cold-open moment and plants one clue; scene two escalates through evidence, pays off that clue, and ends on a memorable lingering image. The long narration must be 155-185 words per scene. Keep spoken English natural, use contractions, and vary sentence length. "
+        "The long narration must be 190-215 words per scene, for an approximately 8-10 minute landscape episode. Keep spoken English natural, use contractions, and vary sentence length. "
         "The six short_narration lines must each be 11-17 words and work together as a 35-55 second teaser without revealing every ending. "
-        "Start with a 8-24-word hook naming a concrete unsettling event, not a general promise. Each story should build tension through plausible cause and effect, include a clear choice, consequence, payoff, and final unresolved question. Avoid generic filler, repeated beats, and over-explaining the mystery. "
+        "Each story should open with a concrete detail or event, build tension through plausible cause and effect, and avoid generic filler, repeated beats, and over-explaining the mystery. "
         "Use fresh settings and varied endings. Avoid cliches such as 'I will never forget', 'you won't believe', 'the real danger', or 'it was only the beginning'. "
         "Keep the suspense non-graphic: no gore, explicit injury detail, sexual content, or instructions for wrongdoing. Do not involve identifiable real people. "
         "Visual prompts must begin with a concise searchable subject/place (for example, 'Empty apartment hallway, ...'), then describe a different realistic cinematic still for that scene. Vary location, object, framing, and lighting. No text rendered inside images. "
         "Captions must be 2-5 words, punchy but not clickbait. Set seconds to 6. "
-        "Write a specific title between 18 and 60 characters without claiming the stories are true. Description must say these are original fictional stories and include a natural viewer poll with two or three choices. "
+        "Write a specific title under 60 characters without claiming the stories are true. Description must say these are original fictional stories and include one natural viewer question. "
         "Return ONLY valid JSON with keys title, description, tags, hook, scenes. tags must be an array of 5-8 short strings. Each scene needs visual_prompt, caption, short_narration, narration, seconds. No extra keys, markdown fences, or preamble."
     )
     base_payload = {
@@ -161,8 +161,8 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
                 long_words = len(scene["narration"].split())
                 if not 11 <= short_words <= 17:
                     raise ValueError(f"Short narration in scene {index} has {short_words} words; expected 11-17")
-                if not 145 <= long_words <= 200:
-                    raise ValueError(f"Long narration in scene {index} has {long_words} words; expected 145-200")
+                if not 175 <= long_words <= 235:
+                    raise ValueError(f"Long narration in scene {index} has {long_words} words; expected 175-235")
                 if len(scene["caption"].split()) > 5:
                     raise ValueError(f"Scene {index} caption exceeds five words")
                 scene["seconds"] = 6

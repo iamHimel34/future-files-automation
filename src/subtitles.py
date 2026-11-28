@@ -18,23 +18,7 @@ def phrase_at_time(
     ):
         return ""
 
-    # Longer spoken words occupy more time than short function words.
-    weights = [max(1.0, len(word) / 6.0) for word in words]
-    total_weight = sum(weights)
-    target = min(0.999999, max(0.0, elapsed_seconds / speech_duration_seconds)) * total_weight
-    running = 0.0
-    word_index = len(words) - 1
-    for index, weight in enumerate(weights):
-        running += weight
-        if target < running:
-            word_index = index
-            break
-
+    ratio = min(0.999999, max(0.0, elapsed_seconds / speech_duration_seconds))
+    word_index = min(len(words) - 1, int(ratio * len(words)))
     phrase_start = (word_index // words_per_phrase) * words_per_phrase
-    phrase_end = min(len(words), phrase_start + words_per_phrase)
-    # Prefer a nearby spoken pause while keeping captions to a short reading chunk.
-    for index in range(word_index, min(phrase_end, word_index + 2)):
-        if words[index].endswith((".", "!", "?", ",", ";", ":")):
-            phrase_end = index + 1
-            break
-    return " ".join(words[phrase_start:phrase_end])
+    return " ".join(words[phrase_start:phrase_start + words_per_phrase])

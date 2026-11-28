@@ -48,7 +48,6 @@ jobs:
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       TTS_VOICE: en-US-GuyNeural
       TTS_RATE: '-7%'
-      PREVIEW_MODE: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.publish) }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -71,7 +70,7 @@ jobs:
       - name: Score script, hook, title, and scene originality
         run: python src/content_quality.py --report-only
       - name: Block low-quality or template-fallback publishing
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || env.OPENROUTER_API_KEY != ''
         run: python src/content_quality.py --enforce
       - name: Collect licensed visual sources
         run: python src/free_assets.py

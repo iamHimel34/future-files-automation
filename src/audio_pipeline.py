@@ -13,7 +13,7 @@ ARTIFACTS = ROOT / "artifacts"
 NARRATION = ARTIFACTS / "narration"
 FPS = 2
 FALLBACK_LONG_SCENE_SECONDS = 12
-AI_LONG_SCENE_SECONDS = 75
+AI_LONG_SCENE_SECONDS = 80
 FALLBACK_LONG_DURATION = 72
 
 
@@ -34,7 +34,7 @@ def _edge_tts(text: str, path: Path) -> None:
     voice = os.getenv("TTS_VOICE", "en-US-GuyNeural")
     rate = os.getenv("TTS_RATE", "+10%")
     run([
-        sys.executable, "-m", "edge_tts", "--voice", voice, f"--rate={rate}",
+        sys.executable, "-m", "edge_tts", "--voice", voice, "--rate", rate,
         "--text", text, "--write-media", str(path),
     ])
 
@@ -139,7 +139,6 @@ def main() -> int:
 
     generation_mode = episode.get("generation_mode", "template")
     ai_long_form = generation_mode == "openrouter"
-    long_form = True
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     NARRATION.mkdir(parents=True, exist_ok=True)
 
@@ -160,7 +159,7 @@ def main() -> int:
         short_engines.append(short_engine)
         print(f"Short narration scene {index}/6: {short_engine}, {short_duration:.1f}s")
 
-        if long_form:
+        if ai_long_form:
             long_text = str(scene.get("narration", "")).strip()
             long_clip = NARRATION / f"long-scene-{index:02d}.mp3"
             long_engine = synthesize(long_text, long_clip)
@@ -181,11 +180,10 @@ def main() -> int:
             f"Short narration would run {short_duration:.1f}s. Shorten the generated short_narration."
         )
 
-    if long_form:
-        # Keep a proper narrated landscape episode even when the free model is unavailable.
-        # Each scene gets a brief breath after speech instead of reusing the short teaser audio.
+    if ai_long_form:
+        # Each long scene lasts at least 80 seconds, or enough to fit its narration plus a brief breath.
         long_scene_seconds = [
-            max(float(AI_LONG_SCENE_SECONDS), math.ceil((clip_duration + 2.4) * FPS) / FPS)
+            max(float(AI_LONG_SCENE_SECONDS), math.ceil((clip_duration + 2.0) * FPS) / FPS)
             for clip_duration in long_durations
         ]
         long_duration = float(sum(long_scene_seconds))
