@@ -18,6 +18,7 @@ PALETTES = {
     "bookshop": ((18, 31, 51), (91, 76, 66), (54, 50, 53)),
     "bus_stop": ((17, 31, 55), (76, 96, 112), (32, 47, 63)),
     "street_rain": ((23, 38, 61), (92, 105, 119), (31, 43, 56)),
+    "hospital": ((36, 54, 72), (160, 183, 190), (47, 56, 63)),
     "library_night": ((20, 33, 53), (106, 78, 61), (49, 44, 44)),
     "library_day": ((78, 125, 143), (220, 189, 143), (95, 91, 73)),
     "home_morning": ((97, 143, 159), (237, 202, 151), (111, 91, 72)),
@@ -110,6 +111,43 @@ def _make_background(setting: str, size: tuple[int, int], index: int) -> Image.I
         draw.rounded_rectangle((int(width * .27), by, int(width * .73), by + int(height * .04)), radius=8, fill=(118, 75, 50, 255))
         draw.line((int(width * .31), by + int(height * .04), int(width * .29), by + int(height * .11)), fill=(35, 37, 43, 255), width=max(4, width // 220))
         draw.line((int(width * .69), by + int(height * .04), int(width * .71), by + int(height * .11)), fill=(35, 37, 43, 255), width=max(4, width // 220))
+    elif setting == "hospital":
+        # District-hospital corridor: doors, curtain bays, beds and receding ceiling lights.
+        wall_top = int(height * .08)
+        wall_bottom = int(height * .69)
+        draw.rectangle((0, 0, width, wall_bottom), fill=(177, 199, 200, 255))
+        draw.polygon([(0, wall_bottom), (width, wall_bottom), (int(width*.67), int(height*.43)),
+                      (int(width*.33), int(height*.43))], fill=(202, 211, 204, 255))
+        draw.polygon([(0, 0), (width, 0), (int(width*.67), int(height*.43)),
+                      (int(width*.33), int(height*.43))], fill=(225, 232, 225, 255))
+        vanish = (int(width*.5), int(height*.43))
+        for x in (0, int(width*.16), int(width*.84), width):
+            draw.line((vanish[0], vanish[1], x, height), fill=(236, 228, 208, 90), width=max(2, width//500))
+        for x in (int(width*.04), int(width*.23), int(width*.77), int(width*.96)):
+            door_top = int(height*.22)
+            door_bottom = int(height*.68)
+            draw.rounded_rectangle((x-int(width*.07), door_top, x+int(width*.07), door_bottom),
+                                   radius=max(4, width//100), fill=(89, 119, 126, 255),
+                                   outline=(235, 228, 210, 230), width=max(2, width//300))
+            draw.rectangle((x-int(width*.053), door_top+int(height*.04), x+int(width*.053), door_bottom-int(height*.03)),
+                           fill=(113, 143, 147, 255))
+            draw.ellipse((x+int(width*.038), int(height*.46), x+int(width*.045), int(height*.47)),
+                         fill=(243, 194, 118, 255))
+        for x in (int(width*.27), int(width*.73)):
+            draw.line((x, int(height*.26), x, int(height*.67)), fill=(220, 230, 222, 220), width=max(3, width//160))
+            draw.line((x+int(width*.08), int(height*.26), x+int(width*.08), int(height*.67)),
+                      fill=(220, 230, 222, 190), width=max(3, width//160))
+            bed_y = int(height*.62)
+            draw.rounded_rectangle((x-int(width*.1), bed_y, x+int(width*.12), bed_y+int(height*.045)),
+                                   radius=max(4, width//160), fill=(224, 226, 214, 255),
+                                   outline=(54, 77, 86, 230), width=max(2, width//400))
+            draw.line((x-int(width*.07), bed_y+int(height*.045), x-int(width*.08), bed_y+int(height*.1)),
+                      fill=(51, 64, 68, 255), width=max(3, width//180))
+            draw.line((x+int(width*.08), bed_y+int(height*.045), x+int(width*.09), bed_y+int(height*.1)),
+                      fill=(51, 64, 68, 255), width=max(3, width//180))
+        for x in (int(width*.38), int(width*.5), int(width*.62)):
+            draw.rounded_rectangle((x-int(width*.025), wall_top, x+int(width*.025), wall_top+int(height*.035)),
+                                   radius=max(3, width//400), fill=(255, 244, 215, 230))
     elif setting in {"home_morning", "home_night"}:
         draw.rectangle((int(width * .12), int(height * .16), int(width * .49), int(height * .54)), fill=(30, 45, 59, 255), outline=(212, 169, 113, 255), width=max(3, width // 260))
         draw.line((int(width * .305), int(height * .16), int(width * .305), int(height * .54)), fill=(212, 169, 113, 255), width=max(3, width // 280))
@@ -196,7 +234,7 @@ def _draw_character(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: f
     elif action in {"hold_wallet", "examine_photo", "search"}:
         left = [(gx-66*s,gy-313*s),(gx-116*s,gy-245*s),(gx-37*s,gy-225*s)]
         right = [(gx+66*s,gy-313*s),(gx+105*s,gy-245*s),(gx+40*s,gy-224*s)]
-    elif action in {"return_wallet", "offer"}:
+    elif action in {"return_wallet", "offer", "hand_over"}:
         left = [(gx-66*s,gy-313*s),(gx-125*s,gy-260*s),(gx-151*s,gy-250*s)]
         right = [(gx+66*s,gy-313*s),(gx+125*s,gy-260*s),(gx+151*s,gy-250*s)]
     elif action in {"speak", "remember"}:
@@ -289,6 +327,14 @@ def _draw_prop(draw: ImageDraw.ImageDraw, scene: dict[str, Any], x: float, y: fl
         if action == "examine_photo":
             draw.rectangle((bx-20*s,by-17*s,bx+20*s,by+12*s), fill=(231,217,187,255))
             draw.ellipse((bx-8*s,by-12*s,bx+8*s,by+3*s), fill=(88,103,110,255))
+    elif action in {"offer", "hand_over", "wrap_blanket", "hold_blanket"}:
+        bx, by = x + 112*s, y - 250*s + math.sin(t * 2.0) * 3*s
+        fabric = (93, 137, 157, 255)
+        draw.rounded_rectangle((bx-66*s, by-31*s, bx+66*s, by+31*s), radius=max(5, int(11*s)),
+                               fill=fabric, outline=(225, 222, 204, 245), width=max(2, int(4*s)))
+        draw.polygon([(bx-66*s,by-4*s),(bx-25*s,by-29*s),(bx+10*s,by-25*s),(bx-22*s,by+4*s)],
+                     fill=(124, 164, 177, 255))
+        draw.line((bx-49*s,by+20*s,bx+45*s,by+20*s), fill=(221, 221, 203, 210), width=max(2,int(3*s)))
     elif action in {"read_book", "open_library"}:
         bx, by = x + 95*s, y - 248*s
         draw.polygon([(bx-30*s,by-20*s),(bx,by-29*s),(bx+2*s,by+17*s),(bx-30*s,by+8*s)],
