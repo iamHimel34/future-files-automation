@@ -1,288 +1,288 @@
 {
   "channel_name": "গল্পের আলো",
   "language": "bn-BD",
-  "title": "যে ঘরটার চাবি হারায়নি",
-  "short_title": "সাত নম্বর চাবি",
-  "hook": "সাত দিন পর পাঠাগার বন্ধ হবে—কিন্তু সাত নম্বর চাবির ওপাশে যে হিসাব ছিল, তা কেউ জানত না।",
-  "description": "একটি পুরোনো পাড়ার পাঠাগার, ভুল বোঝাবুঝি, গোপন রাখা স্মৃতি এবং দায়িত্ব ভাগ করে নেওয়ার গল্প। এটি সম্পূর্ণ কাল্পনিক বাংলা সামাজিক গল্প; কোনো বাস্তব ব্যক্তি বা ঘটনার বিবরণ নয়।",
-  "moral": "কোনো জায়গা শুধু স্মৃতিতে বাঁচে না; দায়িত্ব ও স্বচ্ছতা ভাগ করে নিলে তবেই তা ভবিষ্যৎ পায়।",
-  "religious_note": "এটি কল্পিত সামাজিক গল্প। কোনো আয়াত বা হাদিস উদ্ধৃত করা হয়নি; কোনো যাচাইহীন ধর্মীয় দাবি করা হয়নি।",
+  "title": "রাত বারোটার কম্বল",
+  "short_title": "শেষ শিফটের চাবি",
+  "hook": "প্রতি রাতে হাসপাতালের কম্বল কমছিল, আর শেষ শিফটে স্টোররুমের চাবি থাকত শুধু করিম স্যারের হাতে। নাবিল তাকে অনুসরণ করে যা দেখল, তাতে অভিযোগটা আর সহজ রইল না।",
+  "description": "একটি জেলা হাসপাতালের রাতের শিফটে কম্বল গায়েব হওয়া নিয়ে সন্দেহ, ভুল অভিযোগ, আর এক পরিচ্ছন্নতাকর্মীর গোপন সিদ্ধান্তের গল্প। এটি সম্পূর্ণ কাল্পনিক বাংলা সামাজিক কাহিনি; কোনো বাস্তব ব্যক্তি বা ঘটনার বিবরণ নয়।",
+  "moral": "ভালো উদ্দেশ্য থাকলেও গোপন সিদ্ধান্ত আস্থা নষ্ট করতে পারে। সত্য বলা, ভুলের দায় নেওয়া এবং নিয়ম স্বচ্ছ করা—এই তিনটিই মানুষকে আবার কাছে আনে।",
+  "religious_note": "এটি একটি কল্পিত সামাজিক গল্প। কোনো আয়াত বা হাদিস উদ্ধৃত করা হয়নি; কোনো যাচাইহীন ধর্মীয় দাবি করা হয়নি।",
   "characters": [
     {
       "id": "nabil",
       "name": "নাবিল",
-      "role": "ছাপাখানায় কাজের সুযোগ পাওয়া তরুণ, পাঠাগারের সাবেক পাঠক",
-      "clothing": "গাঢ় নীল-সবুজ শার্ট, কালো প্যান্ট, কাঁধে সাধারণ ব্যাগ"
+      "role": "জেলা হাসপাতালে রাতের শিফটে কাজ শেখা তরুণ স্বেচ্ছাসেবক",
+      "clothing": "গাঢ় নীল-সবুজ শার্ট, কালো প্যান্ট, গলায় সাধারণ পরিচয়পত্র"
     },
     {
       "id": "karim",
       "name": "করিম স্যার",
-      "role": "অবসরপ্রাপ্ত শিক্ষক ও পুরোনো পাঠাগারের দেখাশোনা করেন",
+      "role": "বহু বছর ধরে হাসপাতালের রাতের পরিচ্ছন্নতার কাজ করেন; নীরব, অভিজ্ঞ, কিন্তু ভুল করলে তা স্বীকার করতে শেখেন",
       "clothing": "হালকা বাদামি পাঞ্জাবি, ধূসর চুল, গাঢ় শাল"
     }
   ],
   "short_scenes": [
     {
-      "caption": "সাত দিনের নোটিশ",
-      "setting": "bookshop",
-      "focus": "nabil",
-      "emotion": "shocked",
-      "action": "examine_photo",
-      "shot": "wide",
-      "narration": "সাত দিন পর পাঠাগার বন্ধ হবে—নাবিল জানত, এর পেছনে শুধু ভাড়ার হিসাব নেই। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Nabil holds a closure notice at an old neighborhood library entrance, Karim Sir watches with a key ring. Wide dramatic framing, late afternoon light, no text."
-    },
-    {
-      "caption": "অভিযোগ ছড়াল",
-      "setting": "market",
-      "focus": "both",
-      "emotion": "angry",
-      "action": "argue",
-      "shot": "medium",
-      "narration": "লোকজন করিম স্যারকে সন্দেহ করল; নাবিলও পুরো সত্য জানত না। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Nabil and Karim Sir near a busy tea stall while neighbors debate behind them. Medium shot, realistic Bangladeshi market, tense faces, no lettering. Keep the established character designs consistent, with expressive body language, layered environment detail, natural directional lighting, cinematic depth, a clear focal point, and absolutely no readable signs or subtitles."
-    },
-    {
-      "caption": "চাকরি না পাঠাগার",
-      "setting": "office",
+      "caption": "কম্বল কমছে",
+      "setting": "hospital",
       "focus": "nabil",
       "emotion": "worried",
-      "action": "write",
-      "shot": "close",
-      "narration": "স্থায়ী চাকরির সুযোগ আর বাবার স্মৃতির পাঠাগার—দুটো একসঙ্গে বাঁচানো কঠিন। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Close-up of Nabil holding a job offer phone beside unpaid bills and a library card, print shop desk, cool light. Keep the established character designs consistent, with expressive body language, layered environment detail, natural directional lighting, cinematic depth, a clear focal point, and absolutely no readable signs or subtitles."
+      "action": "search",
+      "shot": "wide",
+      "narration": "হাসপাতালের স্টোররুমে প্রতি রাতেই কম্বল কমছে। শেষ শিফটের চাবি থাকে করিম স্যারের হাতে, তাই সবার সন্দেহও তাঁর দিকে।",
+      "visual_prompt": "Wide rainy-night hospital corridor. Nabil checks a nearly empty blanket shelf while Karim Sir stands near a locked storeroom with keys. Cinematic light, clear silhouettes, no readable text."
     },
     {
-      "caption": "সাত নম্বর চাবি",
-      "setting": "library_night",
+      "caption": "ফিসফাসের শিফট",
+      "setting": "market",
+      "focus": "both",
+      "emotion": "frustrated",
+      "action": "argue",
+      "shot": "medium",
+      "narration": "কেউ বলল করিম স্যার কম্বল বিক্রি করেন। নাবিলও প্রশ্ন করল, কিন্তু প্রমাণ ছাড়াই তাঁকে চোর বলা কি ঠিক?",
+      "visual_prompt": "Nabil and Karim Sir in a modest hospital staff room as a supervisor questions them. Tense expressions, practical fluorescent light, layered composition, no text."
+    },
+    {
+      "caption": "বৃষ্টির পেছনে",
+      "setting": "street_rain",
       "focus": "nabil",
       "emotion": "curious",
-      "action": "search",
-      "shot": "over_shoulder",
-      "narration": "পুরোনো দরজার সাত নম্বর চাবি খুলল এমন এক ঘর, যা কেউ দেখেনি। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Over-shoulder view of Nabil facing a dusty locked archive while Karim holds a brass key, warm bulb, suspenseful shadows. Keep the established character designs consistent, with expressive body language, layered environment detail, natural directional lighting, cinematic depth, a clear focal point, and absolutely no readable signs or subtitles."
+      "action": "walk",
+      "shot": "wide",
+      "narration": "এক রাতে নাবিল দেখল, করিম স্যার কম্বলের বোঝা নিয়ে পেছনের গেট দিয়ে বেরিয়ে যাচ্ছেন। নাবিল চুপচাপ তাঁর পিছু নিল।",
+      "visual_prompt": "Nabil follows Karim Sir carrying folded blankets through a rain-soaked hospital back gate. Reflections, deep perspective, suspenseful blue and amber lighting, no text."
     },
     {
-      "caption": "বাবার কার্ড",
-      "setting": "home_morning",
-      "focus": "nabil",
+      "caption": "গেটের ওপাশে",
+      "setting": "bus_stop",
+      "focus": "both",
       "emotion": "sad",
-      "action": "remember",
-      "shot": "close",
-      "narration": "ভেতরে টাকা নয়—নাবিল পেল বাবার পুরোনো পাঠক কার্ড আর বহু মানুষের স্মৃতি। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Nabil holds a faded blue library card over an old photograph at home, intimate close framing, gentle morning light. Keep the established character designs consistent, with expressive body language, layered environment detail, natural directional lighting, cinematic depth, a clear focal point, and absolutely no readable signs or subtitles."
+      "action": "offer",
+      "shot": "medium",
+      "narration": "গেটের বাইরে অসুস্থ স্বজনদের অপেক্ষার ঘর। কাঁপতে থাকা এক শিশুর গায়ে করিম স্যার নিজের হাতে কম্বল জড়িয়ে দিলেন।",
+      "visual_prompt": "At a sheltered hospital waiting area, Karim Sir gently covers a shivering child while Nabil watches from the rain. Human, respectful, cinematic framing."
     },
     {
-      "caption": "সত্যি অর্ধেক ছিল",
-      "setting": "library_day",
+      "caption": "ஒரு কম্বল কম",
+      "setting": "hospital",
+      "focus": "nabil",
+      "emotion": "worried",
+      "action": "point",
+      "shot": "close",
+      "narration": "কিন্তু ওয়ার্ডে জ্বরে কাঁপা এক রোগীর জন্যও কম্বল ছিল না। করিম স্যারের ভালো কাজ কি অন্য কারও প্রয়োজন কেড়ে নিয়েছিল?",
+      "visual_prompt": "Close emotional shot: Nabil looks from an empty ward shelf toward a patient resting safely, concerned but non-graphic hospital scene."
+    },
+    {
+      "caption": "অর্ধেক সত্য",
+      "setting": "office",
       "focus": "both",
       "emotion": "ashamed",
-      "action": "read_book",
+      "action": "apologize",
       "shot": "medium",
-      "narration": "করিম স্যার টাকা চুরি করেননি; কিন্তু হিসাব সবার সামনে রাখেননি। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Karim Sir places a finance ledger on a library table while Nabil listens, medium cinematic shot, clear daylight. Keep the established character designs consistent, with expressive body language, layered environment detail, natural directional lighting, cinematic depth, a clear focal point, and absolutely no readable signs or subtitles."
+      "narration": "করিম স্যার সত্য বললেন: তিনি কম্বল বাইরে দিতেন, আর খাতায় লিখতেন সেগুলো নষ্ট। উদ্দেশ্য ভালো ছিল, কিন্তু হিসাবটা ছিল মিথ্যা।",
+      "visual_prompt": "Karim Sir admits the truth across an office desk; Nabil listens, an open ledger between them. Honest, restrained expressions, cinematic detail, no legible writing."
     },
     {
-      "caption": "চাবি সবার হাতে",
+      "caption": "খোলা হিসাব",
       "setting": "community_center",
       "focus": "both",
       "emotion": "determined",
-      "action": "hand_over",
+      "action": "write",
       "shot": "wide",
-      "narration": "নাবিল ব্যক্তিগত নাম গোপন রেখে খোলা হিসাব আর ভাগ করা দায়িত্বের প্রস্তাব দিল। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Nabil gives the library key to a small committee in a community room, Karim beside him, wide balanced composition. Keep the established character designs consistent, with expressive body language, layered environment detail, natural directional lighting, cinematic depth, a clear focal point, and absolutely no readable signs or subtitles."
+      "narration": "নাবিল প্রস্তাব দিল—প্রতিটি কম্বল কোথায় যাচ্ছে, খাতায় লিখে সবার সামনে রাখতে হবে। করিম স্যার এবার নিজের ভুলও লিখলেন।",
+      "visual_prompt": "Nabil and Karim Sir prepare a transparent sign-out sheet with hospital staff in a meeting room. Warm practical lighting and a balanced group composition."
     },
     {
-      "caption": "ঘরটা আবার খুলল",
-      "setting": "library_day",
+      "caption": "চাবি আর আস্থা",
+      "setting": "hospital",
       "focus": "both",
       "emotion": "hopeful",
-      "action": "open_door",
+      "action": "hand_over",
       "shot": "wide",
-      "narration": "এক মাস পর পাঠাগার ফিরল—এবার একজনের নয়, পুরো এলাকার দায়িত্বে। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Children return to a modest reopened library as Nabil and Karim stand at the entrance, warm evening atmosphere, no visible text. Keep the established character designs consistent, with expressive body language, layered environment detail, natural directional lighting, cinematic depth, a clear focal point, and absolutely no readable signs or subtitles."
+      "narration": "পরের ঝড়ের রাতে কম্বল গেল ঠিক জায়গায়, হিসাব রেখেই। নাবিল কি আগে করিম স্যারকে শুনতে পারত? তোমার মতামত জানাও।",
+      "visual_prompt": "The night team distributes blankets openly at the hospital, Karim Sir hands the storeroom key to Nabil, hopeful dawn light, dignified ending."
     }
   ],
   "long_scenes": [
     {
-      "caption": "নোটিশের সাত দিন",
-      "setting": "bookshop",
+      "caption": "শেষ শিফটের খাতা",
+      "setting": "hospital",
       "focus": "nabil",
       "emotion": "shocked",
-      "action": "examine_photo",
+      "action": "search",
       "shot": "wide",
-      "narration": "সাত দিন পর পাঠাগারের দরজায় তালা পড়বে—নোটিশটা দেখে নাবিল প্রথমে ভেবেছিল কেউ মজা করছে। কিন্তু কাগজে বাড়ির মালিকের সই, ঘর খালি করার তারিখ, আর নিচে বকেয়া ভাড়ার হিসাবও ছিল। যে ঘরে তার বাবা তাকে প্রথম বই পড়তে শিখিয়েছিলেন, সেটি এখন গুদাম হবে। দরজার পাশে দাঁড়িয়ে করিম স্যার পুরোনো চাবির গোছা ঘুরাচ্ছিলেন। নাবিল জিজ্ঞেস করল, “আপনি সবাইকে কিছু বলছেন না কেন?” বৃদ্ধ উত্তর দিলেন, “সবাই শুনতে চায়, কিন্তু হিসাব দেখতে কেউ আসে না।” কথাটা নাবিলের ভালো লাগল না; মনে হলো, স্যার কিছু একটা লুকাচ্ছেন।",
-      "visual_prompt": "Show Nabil holding a seven-day closure notice at the entrance of a modest old neighborhood library, Karim Sir behind him with a ring of keys. Bengali urban lane, faded signboard, late afternoon amber light, strong wide composition, no visible text."
+      "narration": "জেলা হাসপাতালের রাতের শিফটে নাবিলের কাজ ছিল ওয়ার্ডে কম্বল পৌঁছে দেওয়া আর সকাল হওয়ার আগে হিসাব মিলিয়ে রাখা। টানা তিন রাত ধরে স্টোররুমের খাতায় সংখ্যা মিলছিল না। প্রথম রাতে ছিল চল্লিশটি, সকালে গুনে পাওয়া গেল ছত্রিশ। পরের রাতে আরও তিনটি কমে গেল। নাবিল ভাবল, হয়তো ভুল গুনেছে। কিন্তু তৃতীয় রাতে শেলফে রাখা চাদরের ফাঁকে ধুলোর ওপর স্পষ্ট কয়েকটি বাক্স টানার দাগ দেখে তার বুক ধক করে উঠল। স্টোররুমের চাবি থাকত শুধু করিম স্যারের কাছে। মানুষটি বহু বছর ধরে হাসপাতাল পরিষ্কার করতেন, কাউকে বিরক্ত করতেন না; তবু এখন সবার চোখে তিনিই সন্দেহভাজন।",
+      "visual_prompt": "A cinematic wide view of a modest district hospital corridor at night. Nabil counts folded blankets beside an almost empty storeroom shelf; Karim Sir holds a key ring in the distance. Rainy window, layered depth, expressive faces, no readable signage."
     },
     {
-      "caption": "অভিযোগের দেয়াল",
-      "setting": "market",
+      "caption": "ফিসফাসের শব্দ",
+      "setting": "hospital",
       "focus": "both",
-      "emotion": "angry",
+      "emotion": "frustrated",
       "action": "argue",
       "shot": "medium",
-      "narration": "বাজারের চায়ের দোকানে খবরটা আগেই ছড়িয়ে পড়েছিল। কেউ বলছিল, পাঠাগারের দানের টাকা কোথায় গেছে তার উত্তর করিম স্যার দিতে পারবেন না; কেউ বলছিল, এত বছর একা চাবি রেখে তিনি জায়গাটাকে নিজের সম্পত্তি ভেবেছেন। নাবিল প্রতিবাদ করতে গিয়েও থেমে গেল, কারণ তার নিজেরও কোনো হিসাব জানা নেই। দোকানদার বলল, “আমরা বই দিয়েছি, টাকা দিয়েছি; এখন ঘর বন্ধ হলে দায় কার?” করিম স্যার পাশ দিয়ে যাচ্ছিলেন, কিন্তু থামলেন না। নাবিল প্রথমবার ভাবল, স্যার নির্দোষ হলেও তাঁর নীরবতা কি অন্যদের সন্দেহ করার সুযোগ দিচ্ছে না?",
-      "visual_prompt": "Depict Nabil and Karim Sir near a crowded Bangladeshi tea stall as neighbors debate in the background. Nabil looks conflicted, Karim keeps walking with lowered eyes. Market awning, tea glasses, layered crowd silhouettes, medium cinematic framing, natural daylight."
+      "narration": "সকালে কর্মীদের ঘরে খবরটা ছড়িয়ে পড়ল। কেউ বলল, বাইরে কম্বল বিক্রি হচ্ছে; কেউ বলল, করিম স্যার দীর্ঘদিনের চাকরি বলে সবাই তাঁকে বিশ্বাস করে। তত্ত্বাবধায়ক নাসের সাহেব নাবিলকে ডেকে বললেন, শুক্রবার দাতারা আসবেন, তার আগে হিসাব না মিললে দায়িত্বপ্রাপ্ত কাউকে সরাতে হবে। নাবিল জিজ্ঞেস করল, “খাতায় তো স্যারের সই নেই। শুধু চাবি তাঁর কাছে ছিল বলেই কি তাঁকে দোষী বলা যায়?” নাসের সাহেব বিরক্ত হয়ে বললেন, “তুমি নতুন, সব জানো না।” কথাটা শুনে নাবিলের মনে হলো, এখানে শুধু কম্বলের হিসাব নয়, কার কথা শোনা হবে সেই হিসাবও চলছে।",
+      "visual_prompt": "Inside a small hospital staff room, Nabil questions a stern supervisor while Karim Sir stands quietly near the doorway. A clipboard and folded blankets, tense but believable body language, balanced medium shot, realistic Bangladeshi hospital."
     },
     {
-      "caption": "সাত নম্বর চাবি",
-      "setting": "library_night",
+      "caption": "তিন রাতের মিল",
+      "setting": "hospital",
+      "focus": "nabil",
+      "emotion": "curious",
+      "action": "write",
+      "shot": "close",
+      "narration": "নাবিল আগের সাত দিনের ডিউটি তালিকা দেখল। কম্বল কমেছে ঠিক সেই রাতগুলোতে, যেদিন বাইরে প্রবল বৃষ্টি হয়েছিল। গেটের পাহারাদার বলল, সে কাউকে বেরোতে দেখেনি, তবে রাত বারোটার পর পেছনের আলো কয়েকবার জ্বলেছিল। নাবিলের মনে পড়ল, করিম স্যার প্রতিদিন শিফট শেষে চাবির গোছা জমা দিতেন; কিন্তু গত তিন রাতে তিনি কিছুক্ষণ বেশি থেকেছেন। নাবিল তাড়াহুড়ো করে সিদ্ধান্ত নিতে চাইল না। সে নিজেই খাতার সংখ্যা, ডিউটির সময় আর বৃষ্টির রাতগুলো আলাদা কাগজে লিখে রাখল। তিনটি குறிப்பு ஒரே நேரத்துக்கு வந்து சேர்ந்தன: রাত বারোটা, পেছনের গেট, আর করিম স্যারের শিফট।",
+      "visual_prompt": "Close over-shoulder view of Nabil comparing a duty roster and inventory sheet under a desk lamp. Three dates are circled without readable text, rain beyond the window, suspenseful composition."
+    },
+    {
+      "caption": "পেছনের গেট",
+      "setting": "street_rain",
+      "focus": "nabil",
+      "emotion": "worried",
+      "action": "walk",
+      "shot": "wide",
+      "narration": "চতুর্থ রাতে নাবিল ডিউটি শেষ হওয়ার ভান করে করিডরের মোড়ে দাঁড়াল। রাত বারোটা পেরোতেই করিম স্যার স্টোররুম খুললেন। তিনি তিনটি কম্বল ভাঁজ করে পুরোনো কাপড়ে মুড়লেন, তারপর পেছনের গেটের দিকে গেলেন। নাবিল তাঁকে থামাতে পারত, কিন্তু আগে জানতে চাইল কী হচ্ছে। বৃষ্টির শব্দে তাঁর পায়ের আওয়াজ ঢাকা পড়ল। গেটের বাইরে রাস্তার আলো দুলছিল; করিম স্যার কোনো দোকানের দিকে না গিয়ে হাসপাতালের বারান্দা পেরিয়ে অপেক্ষার ছাউনির দিকে হাঁটলেন। নাবিলের সন্দেহ তখনও যায়নি, তবে দৃশ্যটা তার ধারণার সঙ্গে মিলছিল না।",
+      "visual_prompt": "Nabil follows Karim Sir through a rain-soaked hospital back gate as he carries folded blankets. Wide cinematic tracking composition, wet pavement reflections, deep shadow and warm doorway light."
+    },
+    {
+      "caption": "যাদের ঘর ছিল না",
+      "setting": "bus_stop",
+      "focus": "both",
+      "emotion": "sad",
+      "action": "offer",
+      "shot": "wide",
+      "narration": "ছাউনির নিচে কয়েকটি পরিবার বসে ছিল। তাদের একজনের শিশু জ্বরে কাঁপছিল, আর মা নিজের ওড়না দিয়ে তাকে ঢাকার চেষ্টা করছিলেন। করিম স্যার কম্বলটা শিশুটির গায়ে জড়িয়ে দিয়ে বললেন, “ভোর হলে ফিরিয়ে দেবেন, এখন ওকে গরম রাখুন।” নাবিল দেখল, কম্বলগুলো বিক্রির জন্য নয়। তবু সে খেয়াল করল, স্যার কারও নাম লিখছেন না, হাসপাতালের অনুমতিও নিচ্ছেন না। মানুষের কষ্ট দেখলে সাহায্য করতে ইচ্ছে হয়, কিন্তু হাসপাতালের জিনিসেরও হিসাব আছে। করিম স্যারের কাজের মধ্যে মমতা ছিল, আর সেই মমতার আড়ালে একটা বিপজ্জনক গোপন সিদ্ধান্তও।",
+      "visual_prompt": "At a sheltered hospital waiting area in heavy rain, Karim Sir gently covers a shivering child while a tired parent watches. Nabil observes from nearby, compassionate but uneasy. Respectful, non-graphic, cinematic wide shot."
+    },
+    {
+      "caption": "ওয়ার্ডের খালি শেলফ",
+      "setting": "hospital",
+      "focus": "nabil",
+      "emotion": "worried",
+      "action": "point",
+      "shot": "medium",
+      "narration": "পরদিন শিশু ওয়ার্ডে এক রোগীর জন্য বাড়তি কম্বল চাওয়া হলো। নাবিল স্টোররুমে গিয়ে দেখল, শেলফে আর কিছু নেই। নার্স বললেন, রাতে ছাদের চুইয়ে পড়া পানিতে কয়েকটি বিছানা ভিজে গিয়েছিল; শুকনো কম্বল না থাকায় পরিবারকে অপেক্ষা করতে হয়েছে। নাবিলের মনে প্রশ্ন জাগল: বাইরে অপেক্ষা করা পরিবারগুলোকে উষ্ণ রাখা জরুরি, কিন্তু তার জন্য ভেতরের রোগীদের প্রয়োজন কি কম গুরুত্বপূর্ণ? সে বুঝল, করিম স্যারকে শুধু “চোর” বললে সত্যের অর্ধেক বলা হবে; আবার ভালো উদ্দেশ্যের কথা বলে কম্বলের অভাবও মুছে যাবে না।",
+      "visual_prompt": "Nabil stands between an empty linen shelf and a ward doorway where a nurse tends to a resting patient. Concerned expressions, clean non-graphic scene, medium cinematic composition."
+    },
+    {
+      "caption": "সত্যি জানতে চাওয়া",
+      "setting": "hospital",
+      "focus": "both",
+      "emotion": "frustrated",
+      "action": "speak",
+      "shot": "medium",
+      "narration": "সেদিন রাতে নাবিল করিম স্যারকে সরাসরি বলল, “আমি আপনাকে গেটের বাইরে দেখেছি। কম্বলগুলো কেন নিচ্ছেন?” করিম স্যার অনেকক্ষণ চুপ করে রইলেন। তারপর বললেন, বন্যার পানি উঠলে স্কুলের আশ্রয়কেন্দ্র বন্ধ হয়েছিল, আর হাসপাতালের ছাউনিতে মানুষ রাত কাটাচ্ছিল। তিনি আগে তত্ত্বাবধায়ককে জানিয়েছিলেন; উত্তর পেয়েছিলেন, হাসপাতালের জিনিস বাইরে দেওয়া যাবে না। “তাহলে আপনি থামলেন না কেন?” নাবিল জিজ্ঞেস করল। করিম স্যার মাথা নামিয়ে বললেন, “শিশুটাকে কাঁপতে দেখে ফিরতে পারিনি। কিন্তু খাতায় ভুল লিখেছি—সেই দায় আমার।”",
+      "visual_prompt": "Karim Sir and Nabil speak privately in a hospital corridor beside the locked linen room. Karim looks ashamed, Nabil is firm but listening, warm light in a cool night scene."
+    },
+    {
+      "caption": "খাতার ফাঁকা ঘর",
+      "setting": "office",
       "focus": "nabil",
       "emotion": "curious",
       "action": "search",
       "shot": "over_shoulder",
-      "narration": "রাতের পাঠাগারে গিয়ে নাবিল দেখল, করিম স্যার সামনের ঘর নয়, পেছনের সরু করিডরে দাঁড়িয়ে আছেন। সেখানে বহুদিন বন্ধ একটি দরজা; তালার ওপর ধুলো জমে আছে। স্যার চাবির গোছা থেকে ছোট পিতলের চাবি বের করলেন, তাতে হাতে খোদাই করা সাত নম্বর। নাবিল জিজ্ঞেস করল, “এ ঘরেই কি টাকার হিসাব?” করিম স্যার বললেন, “হিসাব আছে, তবে শুধু টাকার নয়।” তিনি চাবিটা নাবিলের হাতে দিলেন না। বরং বললেন, “ভেতরে যাদের নাম আছে, তাদের অনুমতি ছাড়া কিছু বাইরে নেওয়া যাবে না।” নাবিলের সন্দেহ আরও বাড়ল।",
-      "visual_prompt": "Over-shoulder view of Nabil facing a dusty locked archive door while Karim Sir holds a small brass key marked with a simple number symbol. Narrow corridor, stacked books, one warm ceiling bulb, suspenseful shadows, intimate framing."
+      "narration": "নাবিল খাতাটি আবার পরীক্ষা করল। কম্বল কমার দিনগুলোতে কেউ “নষ্ট” লিখে সই করেনি; কেবল পেন্সিলে ছোট দাগ টানা। পেছনের পাতায় ভাঁজ করা একটি আবেদন পাওয়া গেল। করিম স্যার কয়েক সপ্তাহ আগে বাড়তি কম্বল ব্যবহারের অনুমতি চেয়েছিলেন, কিন্তু সিদ্ধান্তের ঘরটি ফাঁকা। আবেদন ফেরতও দেওয়া হয়নি, অনুমতিও দেওয়া হয়নি। নাবিল বুঝল, নিয়মের ফাঁক ছিল, কিন্তু ফাঁক দেখে মিথ্যা হিসাব লেখা ঠিক হয়নি। তার সামনে এখন কঠিন কাজ: করিম স্যারের ভুল জানানো, আবার এমনভাবে জানানো যাতে রাতের অপেক্ষার পরিবারগুলোর দুর্দশাও অদৃশ্য না হয়।",
+      "visual_prompt": "Over-shoulder view of Nabil discovering a folded unanswered request behind an inventory ledger. Desk lamp, paper details, serious expression, no readable handwriting."
     },
     {
-      "caption": "যে নিয়ম বলা হয়নি",
-      "setting": "courthouse",
-      "focus": "both",
-      "emotion": "frustrated",
-      "action": "point",
-      "shot": "medium",
-      "narration": "নাবিল জানতে চাইল, তাহলে এত বছর ঘরটি বন্ধ রাখা হলো কেন। করিম স্যার বললেন, আগে পাঠাগার চালাতেন এলাকার কয়েকজন মানুষ; পরে সবাই কাজের জন্য ছড়িয়ে পড়েন। তাঁদের দেওয়া বই, ধার নেওয়ার কার্ড আর ব্যক্তিগত চিঠি ওই ঘরে রাখা। কিছু মানুষ চাননি তাঁদের পুরোনো ঠিকানা বা পারিবারিক কথা প্রকাশ পাক। নাবিল বলল, “তাহলে দানের টাকার হিসাবও কি সেখানে?” স্যার মাথা নাড়লেন, “টাকার খাতা আলাদা, সেটা সামনে দেখানো উচিত ছিল। ওই ভুল আমার।” প্রথমবার তিনি নিজের দায় স্বীকার করলেন, কিন্তু কেন আজই দরজাটা খুলছেন, তা বললেন না।",
-      "visual_prompt": "Show Karim Sir explaining a boundary while Nabil points toward the locked archive. A public notice board and old library shelves establish the space. Use balanced medium shot, thoughtful expressions, cool night tones with warm lamp accents, no lettering."
-    },
-    {
-      "caption": "পুরোনো কার্ডের সূত্র",
-      "setting": "home_night",
-      "focus": "nabil",
-      "emotion": "surprised",
-      "action": "examine_photo",
-      "shot": "close",
-      "narration": "নাবিল বাড়ি ফিরে বাবার পুরোনো কাগজের বাক্স খুলল। সে জানত, বাবা একসময় ওই পাঠাগারে নিয়মিত যেতেন; কিন্তু কোনো দানের কথা কখনো শোনেনি। বাক্সে স্কুলের সনদ, কয়েকটি সাদা-কালো ছবি আর নীল মলাটের একটি পাঠক কার্ড পাওয়া গেল। কার্ডের পেছনে একই সাত নম্বর লেখা, পাশে বাবার হাতের অক্ষরে একটি তারিখ। তারিখটি পাঠাগারের প্রথম ঘর খোলার দিনের সঙ্গে মিলে যায়। নাবিল মাকে জিজ্ঞেস করল, “বাবা কি ওই ঘর বানাতে সাহায্য করেছিলেন?” মা শুধু বললেন, “তিনি নিজের কথা কম বলতেন; অন্যের বই ফেরত দিতে কখনো দেরি করতেন না।”",
-      "visual_prompt": "Close-up of Nabil at home opening a worn family document box, holding a faded blue library card and an old monochrome photograph. Quiet modest room, table lamp, intimate domestic setting, expressive hands and face, no readable writing."
-    },
-    {
-      "caption": "চাবির ভয়",
-      "setting": "bus_stop",
-      "focus": "nabil",
-      "emotion": "determined",
-      "action": "walk",
-      "shot": "wide",
-      "narration": "পরদিন সকালে নাবিল পাঠাগারে যাওয়ার পথে দেখল, বাড়ির মালিকের লোকজন ঘর মাপছে। একজন বলল, “সাত দিনের মধ্যে সব সরাতে হবে; পুরোনো কাগজের জন্য সময় নষ্ট করবেন না।” নাবিলের হাতে তখন ছাপাখানার চাকরির কাগজ, দুপুরের মধ্যে সই না করলে সুযোগ চলে যাবে। সে পাঠাগারের সামনে দাঁড়িয়ে দুই দিকের কথা ভাবল। নিজের ভবিষ্যৎ গড়াও দায়িত্ব, আবার অন্যদের সন্দেহের মধ্যে ফেলে চলে যাওয়াও সহজ পালানো। করিম স্যার দরজা খুলে বললেন, “আজ সিদ্ধান্ত নাও, তবে রাগ থেকে নয়। যা দেখবে, তার মানে বুঝে নিও।”",
-      "visual_prompt": "Wide street view of Nabil outside the old library as workers measure the doorway and a shop bus passes in the distance. He carries a job form and hesitates between two directions. Overcast morning, layered urban perspective, cinematic scale."
-    },
-    {
-      "caption": "দরজার ওপাশে",
-      "setting": "library_night",
-      "focus": "both",
-      "emotion": "worried",
-      "action": "open_door",
-      "shot": "medium",
-      "narration": "রাতে করিম স্যারের সামনে নাবিল বাবার নীল কার্ডটি রাখল। কার্ড দেখে বৃদ্ধের মুখ বদলে গেল। তিনি আর বাধা দিলেন না; সাত নম্বর চাবি তালায় ঘুরিয়ে দরজা খুললেন। ঘরটি কোনো গোপন ভাণ্ডার ছিল না—দেয়ালজোড়া তাক, কাপড়ে মোড়া বাক্স, আর মাঝখানে একটি বড় রেজিস্টার। ধুলো সরাতেই নাবিল দেখল, প্রতিটি পাতায় বইয়ের নামের পাশে পাঠকের নাম নয়, অনেক সময় শুধু একটি চিহ্ন। করিম স্যার বললেন, “এগুলো ছিল ধার নেওয়া বইয়ের চিহ্ন। অনেকে নাম প্রকাশ করতে চাইতেন না।” নাবিল বুঝল, দরজার পেছনে টাকা নয়, মানুষের স্মৃতি রাখা ছিল।",
-      "visual_prompt": "Depict the archive door opening into a compact room of labeled boxes, shelves and a large ledger. Nabil holds a faded card while Karim turns the key. Warm light spills into the dark corridor, medium shot, reveal moment, no readable text."
-    },
-    {
-      "caption": "রেজিস্টারের পাতায়",
-      "setting": "library_day",
-      "focus": "nabil",
-      "emotion": "curious",
-      "action": "read_book",
-      "shot": "over_shoulder",
-      "narration": "রেজিস্টারের প্রথম পাতায় লেখা ছিল পাঠাগার শুরুর বছর, এরপর বই কেনার রসিদ ও ধার দেওয়ার হিসাব। নাবিল পাতাগুলো উল্টাতে গিয়ে বুঝল, কিছু চিহ্নের পাশে তারিখ আছে, কিন্তু ব্যক্তির নাম নেই। করিম স্যার ব্যাখ্যা করলেন, কেউ কেউ বই নিতে লজ্জা পেতেন, কারণ তাঁরা পড়তে শিখছিলেন বড় বয়সে; কেউ চাইতেন না তাঁদের সন্তান জানুক যে তাঁরা সাহায্য নিয়েছেন। তাই নামের বদলে নম্বর ব্যবহার করা হয়েছিল। নাবিল জিজ্ঞেস করল, “তাহলে লোকজন ভাবছে আপনি হিসাব লুকিয়েছেন কেন?” স্যার চুপ করে রইলেন। নাবিলের মনে হলো, ভালো উদ্দেশ্যও ব্যাখ্যা না করলে সন্দেহ তৈরি করে।",
-      "visual_prompt": "Show Nabil reading a thick ledger over his shoulder, with numbered marks and neatly stacked old receipts. Karim Sir explains beside the table. Daylight through a high window, detailed paper textures, focused composition, no legible text."
-    },
-    {
-      "caption": "বাবার চিহ্ন",
+      "caption": "যে পরিবারটা অপেক্ষা করছিল",
       "setting": "home_morning",
-      "focus": "both",
+      "focus": "nabil",
       "emotion": "sad",
       "action": "remember",
-      "shot": "close",
-      "narration": "একটি পাতায় নাবিলের বাবার পুরোনো কার্ড নম্বরটি পাওয়া গেল। পাশে লেখা ছিল, “নিজে বই নিলেন না; তিনটি শিশুদের বই রেখে গেলেন।” নাবিলের চোখ আটকে গেল। বাবা হয়তো নিজের জন্য নয়, আশপাশের বাচ্চাদের জন্য বই এনেছিলেন। করিম স্যার বললেন, “তোমার বাবা কখনো চাননি তাঁর নাম সামনে আসুক। তাই আমরা কার্ড নম্বর রেখেছিলাম।” নাবিলের মনে পড়ল, ছোটবেলায় বাবা তাকে বলতেন, বই কাউকে ছোট করে না; মানুষকে বড় করে। সে বুঝল, এই ঘর শুধু পুরোনো কাগজের ঘর নয়। এখানে অনেকের ছোট ছোট অবদান জমে আছে, যেগুলো কেউ একা নিজের বলে দাবি করতে পারে না।",
-      "visual_prompt": "Intimate close-up of Nabil and Karim Sir beside the open ledger, Nabil holding his father's faded library card with restrained emotion. Soft morning rays, old shelves blurred behind, gentle cinematic depth, no visible text."
+      "shot": "medium",
+      "narration": "ওয়ার্ডের রোগী রনির মা মিতু পরদিন নাবিলকে বললেন, বৃষ্টি ভরা রাতে ছাউনিতে শিশুরা কাঁদছিল, কেউ জায়গা ছাড়ছিল না। “করিম কাকা কম্বল না দিলে আমার ছেলে ঠান্ডায় আরও অসুস্থ হতো,” তিনি বললেন। নাবিল তাঁকে জানাল, হাসপাতালে কম্বল কমে যাওয়ায় অন্য রোগীরাও সমস্যায় পড়েছেন। মিতু অস্বস্তি নিয়ে বললেন, “আমরা জানতাম না কম্বলগুলো কার। জানলে ধার নিয়েই ফেরত দিতাম।” তাঁর কথায় নাবিলের মনে হলো, কাউকে সাহায্য করার সঙ্গে সঙ্গে তাঁকে সত্যিটা বলাও দরকার। নইলে সাহায্য পাওয়া মানুষও অজান্তে সন্দেহের অংশ হয়ে যায়।",
+      "visual_prompt": "A modest hospital family waiting area at morning. Mitu speaks with Nabil while her child rests safely, gentle daylight, empathetic faces, no distressing medical detail."
     },
     {
-      "caption": "সত্যিটা অর্ধেক ছিল",
+      "caption": "নাবিলের ওপর সন্দেহ",
+      "setting": "hospital",
+      "focus": "both",
+      "emotion": "angry",
+      "action": "point",
+      "shot": "medium",
+      "narration": "নাসের সাহেব শুনলেন নাবিল করিম স্যারের সঙ্গে কথা বলেছে। তিনি অভিযোগ করলেন, নাবিল হয়তো পরিচিত বলে স্যারকে বাঁচাতে চাইছে। নাবিলের বুক কেঁপে উঠল; নতুন কাজ, অল্প ভাতা, আর পরিবারের খরচ—সবকিছুই এই দায়িত্বের ওপর নির্ভর করছিল। সে চাইলে চুপ থাকতে পারত। কিন্তু তাতে হিসাব ঠিক হতো না। নাবিল বলল, “স্যার ভুল করেছেন, সেটা লিখব। তবে পরিবারগুলোকে কম্বল দেওয়ার আবেদনও খাতায় তুলব।” তত্ত্বাবধায়ক উত্তর দিলেন, “দুই পক্ষের কথা একসঙ্গে লিখলে রিপোর্ট দুর্বল হবে।” নাবিল প্রথমবার বুঝল, সত্য কখনো কখনো সুবিধাজনক এক লাইনে ধরে না।",
+      "visual_prompt": "Nabil stands his ground before Supervisor Naser in a bright hospital office. Karim Sir waits at the doorway, concerned. Clear triangle composition, restrained tension, no readable text."
+    },
+    {
+      "caption": "অস্বীকারের শেষ সুযোগ",
+      "setting": "hospital",
+      "focus": "karim",
+      "emotion": "worried",
+      "action": "wait",
+      "shot": "close",
+      "narration": "দাতারা আসার আগের রাত। করিম স্যারের সামনে ছিল দুটি পথ: চাবি জমা দিয়ে চুপ থাকা, অথবা নিজের হাতে ভুল হিসাবের কথা লেখা। তিনি নাবিলকে বললেন, “আমি যদি স্বীকার করি, চাকরিটা যাবে।” নাবিল বলল, “না বললেও খাতাটা সত্যি হয়ে যাবে না।” কিছুক্ষণ পর করিম স্যার পকেট থেকে ভাঁজ করা কার্বন কপি বের করলেন। আবেদনটির নিচে তারিখ ছিল, আর পাশে তত্ত্বাবধায়কের সিল—“সিদ্ধান্ত অপেক্ষমাণ”। তিনি এতদিন কপিটি লুকিয়েছিলেন, কারণ নিজের সাহায্যকে সঠিক প্রমাণ করার জন্য সেটাকে ঢাল বানাতে চাননি।",
+      "visual_prompt": "Close emotional shot of Karim Sir holding a folded carbon copy with a faint stamp, Nabil beside him. Night corridor, soft amber practical light, no legible text."
+    },
+    {
+      "caption": "ভালো কাজের দায়",
       "setting": "community_center",
       "focus": "both",
       "emotion": "ashamed",
       "action": "apologize",
       "shot": "medium",
-      "narration": "নাবিল এবার সরাসরি জিজ্ঞেস করল, “আপনি কি সবাইকে সবকিছু দেখাতে পারতেন না?” করিম স্যার দীর্ঘশ্বাস ফেললেন। “পারতাম। কিন্তু ব্যক্তিগত কার্ড আর চিঠি দেখাতে চাইনি। তাই পুরো হিসাবও আলাদা করে প্রকাশ করিনি। এই ভুলে মানুষ ভেবেছে আমি টাকা লুকিয়েছি।” তিনি টাকার খাতা এনে টেবিলে রাখলেন। সেখানে দানের পরিমাণ, খরচের রসিদ, ভাড়ার বকেয়া—সব লেখা, তবে কয়েকটি রসিদ অসম্পূর্ণ। স্যার বললেন, “আমার উদ্দেশ্য ঠিক ছিল, পদ্ধতি ঠিক ছিল।” নাবিল উত্তর দিল, “তাহলে এবার সবাইকে বুঝতে দিন, কোনটা ব্যক্তিগত আর কোনটা সবার হিসাব।” স্যার মাথা নেড়ে খাতাটি খুলে দিলেন।",
-      "visual_prompt": "Medium shot of Karim Sir placing a separate finance ledger and receipts on a community-center table while Nabil listens. The old teacher looks accountable, not heroic. Practical overhead lighting, papers neatly arranged, natural documentary-like framing."
+      "narration": "করিম স্যার বললেন, তিনি আবেদন করেছিলেন ঠিকই, কিন্তু উত্তর না পেয়ে নিজেই সিদ্ধান্ত নিয়েছেন; তারপর খাতায় “নষ্ট” লিখে বিষয়টা লুকিয়েছেন। নাবিল পরিষ্কার করে বলল, “আপনি মানুষকে উষ্ণ রেখেছেন, কিন্তু ওয়ার্ডের রোগীদের কম্বল কমেছে, আর সবার আস্থা নষ্ট হয়েছে।” করিম স্যার মাথা নেড়ে বললেন, “দুই কথাই সত্য।” নাবিলের রাগ পুরোপুরি যায়নি, তবে এখন সে মানুষটাকে বুঝতে পারছিল। ভুলের দায় স্বীকার করলেই ক্ষতি মুছে যায় না; কিন্তু সত্য বলার পরেই ক্ষতি মেরামতের কাজ শুরু করা যায়।",
+      "visual_prompt": "Nabil and Karim Sir sit across a table in a small meeting room, an open ledger between them. Karim accepts responsibility without excuses; subdued, honest lighting."
     },
     {
-      "caption": "চাকরির দরজা",
+      "caption": "প্রস্তাবের কাগজ",
       "setting": "office",
       "focus": "nabil",
-      "emotion": "worried",
-      "action": "write",
-      "shot": "close",
-      "narration": "দুপুরের আগে ছাপাখানার মালিক আবার ফোন করলেন। নাবিলকে এখনই উত্তর দিতে হবে। সে জানত, স্থায়ী চাকরি পেলে পরিবারের চাপ কমবে; পাঠাগারের কাজে জড়িয়ে গেলে প্রথম মাসেই সুযোগ হারাতে পারে। করিম স্যার বললেন, “তোমাকে এখানে আটকে রাখার অধিকার আমার নেই।” এই কথাটাই নাবিলকে থামাল। সে চাকরিটা নিতে চায়, কিন্তু পাঠাগার বাঁচানোর কাজও ফেলে যেতে চায় না। সে মালিককে প্রস্তাব দিল, প্রথম সপ্তাহে সন্ধ্যার পর কাজ করবে, আর দিনের শিফট অন্য কাউকে দিয়ে পূরণ করা যায় কি না দেখা হোক। উত্তর আসতে সময় লাগবে।",
-      "visual_prompt": "Close shot of Nabil speaking on the phone in a print shop doorway, job papers on one hand and the library card in the other. Show uncertainty and resolve through posture. Busy office background, crisp neutral lighting, no visible text."
-    },
-    {
-      "caption": "নাম নয়, অনুমতি",
-      "setting": "library_day",
-      "focus": "both",
       "emotion": "determined",
       "action": "write",
       "shot": "over_shoulder",
-      "narration": "নাবিল একটি নতুন পরিকল্পনা লিখল। পুরোনো রেজিস্টারের ব্যক্তিগত নাম, ঠিকানা বা চিঠি প্রকাশ করা হবে না; শুধু বইয়ের সংখ্যা, খরচ ও পাঠাগারের ব্যবহার নিয়ে সামগ্রিক হিসাব থাকবে। যাঁদের সঙ্গে যোগাযোগ করা সম্ভব, তাঁদের অনুমতি নিয়ে পুরোনো স্মৃতি সংগ্রহ করা হবে। করিম স্যার প্রথমে দ্বিধা করলেন। তিনি বললেন, “এত নিয়ম মানলে কাজ ধীর হবে।” নাবিল উত্তর দিল, “দ্রুত কাজ করে আবার বিশ্বাস হারালে লাভ কী?” স্যার কলমটা নাবিলের হাতে দিলেন। দীর্ঘদিন পর তিনি নিজের বদলে অন্য কাউকে দায়িত্ব লিখে দিতে রাজি হলেন।",
-      "visual_prompt": "Over-shoulder composition of Nabil drafting a privacy-respecting plan while Karim Sir signs beside him. Ledger open, separate public summary sheets, books stacked nearby. Clear daylight, organized workspace, documentary realism, no legible writing."
+      "narration": "নাবিল একটি সহজ নিয়ম লিখল: স্টোররুম থেকে কিছু বের হলে সময়, সংখ্যা, কোথায় যাচ্ছে এবং কার অনুমতিতে যাচ্ছে—সব লেখা হবে। জরুরি দরকারে সুপারভাইজার ফোনে অনুমতি দিলে পরদিন সই করবেন। বাইরে অপেক্ষার পরিবারদের জন্য আলাদা কয়েকটি কম্বল রাখা হবে, আর প্রতিদিন সকালে সংখ্যা মিলবে। নাসের সাহেব বললেন, নতুন নিয়মে কাগজ বাড়বে। নাবিল উত্তর দিল, “কাগজ বাড়লে সন্দেহ কমবে।” করিম স্যার নিচে নিজের ভুল হিসাবের পাশে স্বাক্ষর করলেন। এবার তাঁর নাম খাতায় ছিল, কিন্তু গোপনে নয়—দায় নেওয়ার জায়গায়।",
+      "visual_prompt": "Over-shoulder view as Nabil writes a clear sign-out plan on a blank form. Karim Sir signs beside him; supervisor listens. Natural office light, organized documents, no readable text."
     },
     {
-      "caption": "পুরোনো পাঠকের খোঁজে",
-      "setting": "market",
-      "focus": "nabil",
-      "emotion": "hopeful",
-      "action": "search",
-      "shot": "wide",
-      "narration": "রেজিস্টারের নম্বর ধরে পুরোনো পাঠকদের খোঁজ শুরু করল নাবিল। প্রথমে বাজারের এক বই বাঁধাইয়ের দোকানে গেল, যেখানে এক বৃদ্ধ কর্মী নিজের পুরোনো কার্ড চিনে ফেললেন। তিনি বললেন, “আমি তখন স্কুলে পড়তাম; এই ঘরেই প্রথম গল্পের বই পেয়েছিলাম।” তিনি টাকা দিতে পারলেন না, কিন্তু ভাঙা তাক মেরামত করতে রাজি হলেন। নাবিল বুঝল, সবাই একইভাবে সাহায্য করবে না। কারও সময় আছে, কারও দক্ষতা, কারও কাছে বাড়তি বই। পাঠাগারের দরজা খোলা রাখতে এক বড় দাতা নয়, অনেক ছোট অংশগ্রহণ দরকার। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Wide shot in a Bangladeshi bookbinding shop as Nabil meets an older former reader who recognizes an old library card. Paper bundles, repair tools and shelves create texture. Warm afternoon light, hopeful but grounded atmosphere."
-    },
-    {
-      "caption": "বাড়িওয়ালার শর্ত",
-      "setting": "rooftop",
+      "caption": "ঝড়ের দ্বিতীয় রাত",
+      "setting": "street_rain",
       "focus": "both",
-      "emotion": "frustrated",
-      "action": "point",
+      "emotion": "surprised",
+      "action": "walk",
       "shot": "wide",
-      "narration": "বাড়ির মালিক বিকেলে পাঠাগারে এলেন। তিনি বললেন, বকেয়া ভাড়া আর মেরামতের খরচ না মিটলে ঘর খালি করতেই হবে। করিম স্যার পুরোনো দিনের কথা বলতে শুরু করলে মালিক থামিয়ে দিলেন, “স্মৃতি দিয়ে বিদ্যুতের বিল দেওয়া যায় না।” নাবিল এবার রাগ না করে নতুন পরিকল্পনাটা দেখাল—সপ্তাহে তিন সন্ধ্যা পাঠাগার, স্বচ্ছ হিসাব, দায়িত্ব ভাগ করা এবং নির্দিষ্ট ভাড়া দেওয়ার লিখিত অঙ্গীকার। মালিক সঙ্গে সঙ্গে রাজি হলেন না। তিনি সাত দিনের বদলে আরও ত্রিশ দিন সময় দিতে পারেন, তবে প্রথম কিস্তি ও কমিটির স্বাক্ষর চাই।",
-      "visual_prompt": "Wide rooftop conversation overlooking the neighborhood, Nabil presenting a simple plan to the property owner while Karim listens. Evening skyline, water tanks and nearby rooftops, tense but civil negotiation, strong wide composition."
+      "narration": "পরিকল্পনা চালু হওয়ার আগেই আরেকটি ঝড় এলো। রাতের দিকে হাসপাতালের পেছনের ছাউনিতে নতুন কয়েকটি পরিবার আশ্রয় নিল। একই সময়ে শিশু ওয়ার্ডে ভেজা বিছানার জন্য অতিরিক্ত কম্বল দরকার হলো। করিম স্যার চাবির সামনে থামলেন। এবার তিনি নাবিলকে ডাকলেন, তারপর তত্ত্বাবধায়ককে ফোন করলেন। অনুমতি পেতে দেরি হচ্ছিল; কিন্তু তিনি আর চুপিচুপি কম্বল নিয়ে বেরোলেন না। নাবিল সংখ্যাগুলো খাতায় লিখল—চারটি ওয়ার্ডে, তিনটি ছাউনিতে। বৃষ্টির শব্দে ফোন কেটে যাচ্ছিল, আর সবাই অপেক্ষা করছিল তত্ত্বাবধায়কের উত্তরের জন্য।",
+      "visual_prompt": "In a stormy hospital corridor, Karim Sir pauses with the key while Nabil records blanket counts and calls the supervisor. Rain streaks the windows; urgent but controlled wide shot."
     },
     {
-      "caption": "খোলা হিসাব",
-      "setting": "courthouse",
+      "caption": "চাবি খোলা হলো",
+      "setting": "hospital",
       "focus": "both",
       "emotion": "determined",
-      "action": "hand_over",
+      "action": "open_door",
       "shot": "medium",
-      "narration": "পরদিন পাঠাগারের সামনে ছোট বৈঠক হলো। নাবিল দানের খাতা, ভাড়ার বকেয়া, মেরামতের সম্ভাব্য খরচ এবং দায়িত্বের তালিকা সবার সামনে রাখল। ব্যক্তিগত পাঠক-কার্ডগুলো আলাদা বাক্সে সিল করা হলো; কেউ সেগুলো দেখার দাবি করলে অনুমতি ছাড়া খোলা হবে না। কয়েকজন প্রশ্ন তুললেন, “আগেও তো টাকা উঠেছিল, এবার বিশ্বাস করব কীভাবে?” নাবিল বলল, প্রতি মাসে আয়-ব্যয়ের সারাংশ দেয়ালে টাঙানো হবে, আর দুইজন করে স্বেচ্ছাসেবক রসিদ মিলিয়ে দেখবেন। করিম স্যার নিজের একক দায়িত্ব ছেড়ে কমিটির হাতে চাবি তুলে দিলেন। এই সিদ্ধান্তের ফল কী হবে, তা তখনো কেউ জানত না।",
-      "visual_prompt": "Medium shot of a neighborhood meeting outside the library. Nabil hands the key to a small committee while Karim Sir stands beside an open public accounts folder. Diverse residents listen, clear daylight, balanced ensemble composition, no readable documents."
+      "narration": "তত্ত্বাবধায়ক ফোনে অনুমতি দিলেন, তবে শর্ত রাখলেন: ভোরের আগে সব ফেরত বা নতুন হিসাব করতে হবে। করিম স্যার স্টোররুম খুললেন, নাবিল কম্বলগুলো গুনল, আর নার্স দুই জায়গার প্রয়োজন মিলিয়ে দিলেন। বাইরে অপেক্ষার পরিবারকে দেওয়ার আগে প্রত্যেকটি কম্বলের পাশে নম্বর লিখল তারা। শিশুর মা সেটি হাতে নিয়ে বললেন, “সকালে নিজেই ফেরত দেব।” কেউ কারও কাছে পরিচয় জানতে চাইল না। সেদিন প্রথমবার সাহায্যও হলো, আবার হিসাবও থাকল। নাবিল বুঝল, নিয়ম মানে দরজা বন্ধ করা নয়; নিয়ম ঠিক হলে দরজাটা সবার জন্য খোলা রাখা যায়।",
+      "visual_prompt": "Nabil and Karim Sir open the storeroom as a nurse coordinates distribution. A simple numbered log is visible without readable text; layered medium shot, warm light through rain."
     },
     {
-      "caption": "প্রথম কিস্তির পরীক্ষা",
-      "setting": "office",
+      "caption": "সকালের হিসাব",
+      "setting": "hospital",
       "focus": "nabil",
-      "emotion": "worried",
-      "action": "wait",
-      "shot": "close",
-      "narration": "প্রথম কিস্তি জমার দিন যত এগিয়ে এল, ততই বোঝা গেল পরিকল্পনা কাগজে যত সহজ, বাস্তবে তত নয়। কেউ মাসে একশ টাকা দিতে পারবেন, কেউ তিন মাস পর; কয়েকজন শুধু বই দিতে চান। এক ব্যক্তি পুরো টাকা দিতে চাইলেন, কিন্তু বিনিময়ে পাঠাগারের নাম তাঁর পরিবারের নামে রাখতে বললেন। নাবিল প্রস্তাবটি ফিরিয়ে দিল। সে বলল, “একজনের দান দরকার, কিন্তু জায়গাটা সবার হলে নামও সবার থাকবে।” এতে সম্ভাব্য বড় সহায়তা চলে গেল। করিম স্যার ভয় পেলেন, সময় শেষ হওয়ার আগে টাকা উঠবে তো? নাবিলও নিশ্চিন্ত ছিল না। সে জানত, এই সিদ্ধান্তে সবাই খুশি হবে না, তবু নিয়মটা বদলানো দরকার।",
-      "visual_prompt": "Close shot of Nabil reviewing small contribution slips at a bank counter or payment desk, declining a large conditional donation. His expression is tense but firm. Muted colors, practical lighting, papers and phone visible without legible text."
+      "emotion": "relieved",
+      "action": "write",
+      "shot": "wide",
+      "narration": "ভোরে সব কম্বল ফেরেনি। એકটি শিশুর গায়ে ছিল, তার জ্বরও কমেনি; পরিবারকে আরও এক রাত থাকতে হবে। আগে হলে হয়তো কেউ সেটাকে চুরি বলত। এবার খাতায় লেখা হলো—একটি কম্বল রোগীর কাছে, ফেরতের সময় পরে। বাকি কম্বল গুনে পাওয়া গেল। দাতারা আসার সময় নাবিল পুরো হিসাব, করিম স্যারের স্বীকারোক্তি, আর নতুন নিয়ম দেখাল। নাসের সাহেবও বললেন, অনুমতির আবেদন ফেলে রাখা তাঁর ভুল ছিল। করিম স্যারের মিথ্যা এন্ট্রি মুছে গেল না; তার পাশে সংশোধন ও সই রইল।",
+      "visual_prompt": "Morning sunlight reaches the hospital storeroom. Nabil checks a transparent log while a nurse carries one blanket to a family; open, reassuring wide frame."
     },
     {
-      "caption": "দায় ভাগের দিন",
+      "caption": "দোষের বদলে সমাধান",
       "setting": "community_center",
       "focus": "both",
-      "emotion": "relieved",
-      "action": "apologize",
-      "shot": "medium",
-      "narration": "সন্ধ্যায় কমিটির সদস্যরা আবার জড়ো হলেন। কেউ নগদ দিলেন, কেউ মেরামতের কাজের সময় লিখে দিলেন, কেউ শিশুদের জন্য বই নিয়ে এলেন। মোট টাকা বড় অঙ্ক হলো না, কিন্তু প্রথম কিস্তি আর ছোটখাটো মেরামতের খরচ মেটানোর মতো হলো। আগের বৈঠকে করিম স্যারকে সন্দেহ করেছিলেন এমন এক ব্যক্তি তাঁর কাছে ক্ষমা চাইলেন। স্যার বললেন, “প্রশ্ন করা ভুল ছিল না; উত্তর না দিয়ে বসে থাকাটা আমার ভুল।” এই কথায় ঘরের পরিবেশ বদলে গেল। নাবিল বুঝল, বিশ্বাস ফেরে শুধু ভালো মানুষ প্রমাণ করে নয়, নিয়মকে সবার সামনে এনে।",
-      "visual_prompt": "Medium ensemble shot inside the community room as residents place books, small cash envelopes and volunteer schedules on a table. Karim Sir accepts an apology; Nabil watches with quiet relief. Warm practical lights, layered human expressions."
+      "emotion": "hopeful",
+      "action": "hand_over",
+      "shot": "wide",
+      "narration": "দাতারা অভিযোগ তুলে নিলেন না; বরং জানতে চাইলেন, পরের বার হিসাব কে দেখবে। কর্মীরা ঠিক করলেন, প্রতি সপ্তাহে দুজন মিলে স্টক গুনবেন। বৃষ্টির দিনে অপেক্ষার পরিবারদের জন্য আলাদা তাক থাকবে। করিম স্যারকে তৎক্ষণাৎ চাকরি থেকে বাদ দেওয়া হলো না, তবে এক মাসের জন্য তাঁর সঙ্গে আরেকজনের যৌথ চাবি রাখা হলো। তিনি শর্ত মেনে নিলেন। নাবিলের রিপোর্টে “നির্দোষ” লেখা হয়নি, “চোর”ও লেখা হয়নি; লেখা হলো কী ঘটেছে, কী ভুল হয়েছে, আর কী বদলাবে। মানুষের সম্মান ফেরে সত্যকে ঢেকে নয়, সত্যের পর কাজ করে।",
+      "visual_prompt": "Hospital staff and donors agree on a shared inventory system around a table. Nabil and Karim Sir exchange a key under joint supervision, hopeful but grounded wide composition."
     },
     {
-      "caption": "চাবির নতুন মালিক",
-      "setting": "library_day",
+      "caption": "যে আলোটা রইল",
+      "setting": "hospital",
       "focus": "both",
       "emotion": "hopeful",
-      "action": "open_door",
+      "action": "apologize",
       "shot": "wide",
-      "narration": "ত্রিশ দিন পর পাঠাগারের দরজায় নতুন তালা লাগানো হলো, কিন্তু চাবি আর একজনের হাতে রইল না। কমিটির তিনজনের কাছে আলাদা কপি, আর খোলার সময় লেখা থাকবে সবার দেখা যায় এমন বোর্ডে। ঘরের এক পাশ মেরামত হয়েছে; অন্য পাশে এখনো পুরোনো তাক। তবু নির্ধারিত তিন সন্ধ্যায় শিশুরা ফিরে আসতে শুরু করল। নাবিল ছাপাখানার চাকরিটাও পেয়েছে—সন্ধ্যার শিফট বদলাতে মালিক রাজি হয়েছেন। করিম স্যার এখন আর একা সব সামলান না; তিনি সপ্তাহে একদিন পড়ান। দরজার ওপর ছোট কাগজে লেখা হলো, “এই ঘর সবার দায়িত্ব।”",
-      "visual_prompt": "Wide cinematic shot of the reopened neighborhood library with children returning, Nabil and Karim Sir standing by the entrance and committee members sharing keys. Warm evening light, repaired shelves, inviting depth, hopeful conclusion, no written signage."
+      "narration": "কয়েক সপ্তাহ পর করিম স্যার ছাউনিতে কম্বল দিতে গেলে নাবিল পাশে থাকত, আর প্রতিটি সংখ্যা খাতায় উঠত। মিতুর ছেলে সুস্থ হয়ে বাড়ি ফিরল; যাওয়ার আগে সে কম্বলটা নিজ হাতে ভাঁজ করে দিল। করিম স্যার নাবিলকে বললেন, “সেদিন তুমি আমাকে অনুসরণ করেছিলে, কিন্তু পরে কথা শুনেছিলে—এটাই আমাকে নিজের ভুল বলতে সাহস দিয়েছে।” নাবিল উত্তর দিল, “আমি আগে শুনলে হয়তো কাউকে চোর বলার ভয়টা কমত।” গল্পটা এখানেই শেষ, কিন্তু প্রশ্নটা রয়ে যায়: নাবিলের জায়গায় তুমি হলে, আগে অভিযোগ করতে, নাকি আগে কথা বলতে?",
+      "visual_prompt": "At dawn outside the hospital, a recovered child returns a folded blanket to Karim Sir while Nabil watches. Soft sunlight, hopeful close-wide ending, dignified and cinematic."
     }
   ]
 }
