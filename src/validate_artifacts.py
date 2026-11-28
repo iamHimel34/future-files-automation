@@ -47,7 +47,8 @@ def main() -> int:
         require(path.exists() and path.stat().st_size > 1000, f"audio output missing or empty: {audio_name}")
 
     generation_mode = audio_manifest.get("generation_mode", "template")
-    long_duration_bounds = (450.0, 600.0) if generation_mode == "openrouter" else (65.0, 80.0)
+    # Both model-written episodes and authored review previews contain six long narration clips.
+    long_duration_bounds = (450.0, 600.0)
     expected = {
         short_path: (720, 1280, 15.0, 60.0),
         long_path: (1280, 720, long_duration_bounds[0], long_duration_bounds[1]),
