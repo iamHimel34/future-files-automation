@@ -57,7 +57,7 @@
       "setting": "bus_stop",
       "focus": "both",
       "emotion": "sad",
-      "action": "offer",
+      "action": "help",
       "shot": "medium",
       "narration": "গেটের বাইরে অসুস্থ স্বজনদের অপেক্ষার ঘর। কাঁপতে থাকা এক শিশুর গায়ে করিম স্যার নিজের হাতে কম্বল জড়িয়ে দিলেন।",
       "visual_prompt": "At a sheltered hospital waiting area, Karim Sir gently covers a shivering child while Nabil watches from the rain. Tired families wait nearby; human, respectful expressions and cinematic framing, no text."
@@ -149,7 +149,7 @@
       "setting": "bus_stop",
       "focus": "both",
       "emotion": "sad",
-      "action": "offer",
+      "action": "help",
       "shot": "wide",
       "narration": "ছাউনির নিচে কয়েকটি পরিবার বসে ছিল। তাদের একজনের শিশু জ্বরে কাঁপছিল, আর মা নিজের ওড়না দিয়ে তাকে ঢাকার চেষ্টা করছিলেন। করিম স্যার কম্বলটা শিশুটির গায়ে জড়িয়ে দিয়ে বললেন, “ভোর হলে ফিরিয়ে দেবেন, এখন ওকে গরম রাখুন।” নাবিল দেখল, কম্বলগুলো বিক্রির জন্য নয়। তবু সে খেয়াল করল, স্যার কারও নাম লিখছেন না, হাসপাতালের অনুমতিও নিচ্ছেন না। মানুষের কষ্ট দেখলে সাহায্য করতে ইচ্ছে হয়, কিন্তু হাসপাতালের জিনিসেরও হিসাব আছে। করিম স্যারের কাজের মধ্যে মমতা ছিল, আর সেই মমতার আড়ালে একটা বিপজ্জনক গোপন সিদ্ধান্তও।",
       "visual_prompt": "At a sheltered hospital waiting area in heavy rain, Karim Sir gently covers a shivering child while a tired parent watches. Nabil observes from nearby, compassionate but uneasy. Respectful, non-graphic, cinematic wide shot."
