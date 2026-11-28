@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -60,11 +61,19 @@ def build_preview(topic: str) -> Episode:
             "The old answering machine stopped, but the next morning my phone rang again.",
         ),
     ]
-    scenes = [
-        Scene(number=index, visual_prompt=visual, caption=caption, narration=narration,
-              short_narration=short, seconds=6)
-        for index, (visual, caption, narration, short) in enumerate(rows, start=1)
+    followup_art = [
+        ("Apartment elevator at floor four, security monitor showing an empty hallway, paper bag on tile", "THE BAG RETURNED"),
+        ("Motel security office with a glowing monitor, empty chair, room-nine key on desk", "THE OFFICE WAS EMPTY"),
+        ("House closet with an old answering machine, cassette turning in shadow", "THE PHONE RANG AGAIN"),
     ]
+    scenes = []
+    for story_index, row in enumerate(rows):
+        visual, caption, narration, short, payoff, payoff_short = row
+        next_visual, next_caption = followup_art[story_index]
+        scenes.append(Scene(number=story_index * 2 + 1, visual_prompt=visual, caption=caption,
+                            narration=narration, short_narration=short, seconds=6))
+        scenes.append(Scene(number=story_index * 2 + 2, visual_prompt=next_visual, caption=next_caption,
+                            narration=payoff, short_narration=payoff_short, seconds=6))
     title = topic.strip() or "Three Unsettling Night Stories"
     description = (
         "Three original fictional suspense stories about strange late-night deliveries, a motel room, "
@@ -79,7 +88,11 @@ def build_preview(topic: str) -> Episode:
 
 def save_episode(topic: str, out: Path) -> Episode:
     out.parent.mkdir(parents=True, exist_ok=True)
-    generated = try_generate_episode(topic)
+    if os.getenv("PREVIEW_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}:
+        print("Preview mode enabled; using the authored original story for a deterministic review render.")
+        generated = None
+    else:
+        generated = try_generate_episode(topic)
     if generated is not None:
         description = str(generated.get("description", "")).strip()
         fiction_note = (
