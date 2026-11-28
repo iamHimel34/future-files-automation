@@ -33,43 +33,31 @@ class Episode:
 
 
 def build_preview(topic: str) -> Episode:
-    """Create a clearly labelled local preview when the free LLM endpoint is unavailable."""
+    """Create an original, clearly fictional three-story preview when the free LLM is unavailable."""
     rows = [
         (
-            "Empty roadside motel reception at 2 a.m., one desk lamp on, rain on the glass doors, realistic cinematic photography",
-            "THE ROOM WAS BOOKED",
-            "I was covering the night desk at a nearly empty roadside motel. At 1:40 a.m., a guest asked for a room key, but the reservation screen showed that the room had been closed for repairs all week.",
-            "I gave him the key, then saw his name already written in my handwriting.",
+            "Apartment corridor, late-night delivery, rain-slick glass, package outside the wrong door, illustrated cinematic suspense",
+            "THE WRONG DOOR",
+            "At 11:48 on a Thursday, my delivery app sent me to apartment 4C with a paper bag that felt much heavier than dinner. The building was almost empty, and the lobby directory had no 4C listed. I called the number on the order. A woman answered in a whisper and said, 'Please leave it by the stairs. Don't knock.' Then the call ended. I could have left. Instead, I checked the label again. It had my own name, spelled correctly, though I had never ordered anything. The bag was warm through the paper, and something inside tapped once against the container. I set it on the landing and took a photo for the app. In the picture, the apartment door behind it was open a few inches. In front of me, it was shut. I looked up. The hall light above 4C clicked off, one fixture at a time, moving toward the stairs.",
+            "The delivery label had my name, and the dark hallway seemed to be moving toward me.",
+            "I ran downstairs and showed the photo to the night manager. He recognized the door immediately: 4C had been sealed since a pipe burst months earlier. He let me watch the lobby camera. The recording showed me entering alone, carrying an empty bag. I said the order was real and opened the app. The restaurant had no record of it. While we argued, the elevator chimed. Its display showed floor four, even though the car was still at the lobby. The doors opened on an empty cabin. On the floor sat the same paper bag, dry now, with the receipt facing up. My name was still printed on it. Under the total, someone had added a note in blue ink: 'You forgot the sauce.' The manager called building security. I backed into the street and waited for the lift to close. It didn't. The next morning, the app sent me a customer rating request for that order.",
+            "The lobby camera showed an empty bag, but the elevator returned with the receipt.",
         ),
         (
-            "Quiet motel corridor with a single open doorway, warm light at the far end, no visible people, cinematic suspense photograph",
-            "NO ONE CHECKED IN",
-            "I checked the security monitor. The corridor outside that room was empty, and the front door camera showed nobody entering. The key was still missing from the hook beside my desk.",
-            "At sunrise, a second key waited on the pillow inside the locked room.",
+            "Empty roadside motel room, rain against a window, old room key on a desk, blue neon, illustrated 2D story scene",
+            "A KEY FOR ROOM NINE",
+            "I worked the overnight desk at a roadside motel where most guests arrived after midnight and left before breakfast. One stormy evening, a man called from the parking lot and asked whether room nine was still available. I told him it was closed for repairs. He thanked me and hung up. A minute later, the desk bell rang behind me. A brass key rested on the counter, tagged ROOM 9. I checked the lobby camera; I was alone. The key cabinet was locked, and the master ring was still on my belt. I placed the key in an envelope and wrote the time across the seal. At 2:10, the phone rang again. This time, a child asked if I could turn on the light. I asked which room. The child said, 'The one where you left the key.' Then the line went quiet. Through the office window, room nine's curtains glowed yellow, though the building's power had been cut on that side.",
+            "I watched the dark motel room light up, and nobody was supposed to have a key.",
+            "I called the owner, who told me to stay in the office and wait for the electrician. We watched the room-nine camera together. The door never opened. Still, the curtains shifted as if someone had crossed behind them. When the electrician arrived, he found the room empty and the breaker untouched. The sealed envelope was still on my desk, but the key was gone. I checked the camera footage again. At 2:11, I walked out of the office, crossed the lot, and unlocked room nine. I had no memory of leaving my chair. The recording showed me standing in the doorway for almost a minute, listening. Then I stepped backward and shut the door. We went to the room. On the bed lay a dry child-sized raincoat, neatly folded, with a brass key in its pocket. I quit before sunrise. Years later, I still avoid motel room numbers that end in nine. The owner mailed me the camera still. In the background, the office chair was empty.",
+            "The footage showed me opening room nine while I was still watching from the office.",
         ),
         (
-            "Apartment building hallway with a long row of closed doors, dim ceiling light and polished floor, realistic night photography",
-            "THE FOOTSTEPS STOPPED",
-            "I lived on the seventh floor and knew the building's usual sounds. One night, footsteps climbed the stairs slowly, stopped outside my door, and stayed there long enough for the hallway light to switch off.",
-            "Through the peephole, the hallway was empty, but the elevator kept coming up.",
-        ),
-        (
-            "Apartment elevator doors opening onto an empty dim hallway, floor indicator glowing, moody realistic photography",
-            "THE ELEVATOR WAS EMPTY",
-            "I waited until morning to tell the building manager. He checked the lift log and found no trip to my floor that night. Then he showed me the maintenance note: the elevator had been disconnected before midnight.",
-            "The note beneath my door said, 'You left the hallway light on.'",
-        ),
-        (
-            "Small all-night diner beside a dark highway, one booth illuminated, empty road outside in mist, cinematic realistic photography",
-            "THE LAST CUSTOMER",
-            "I was closing a diner when a customer in the corner booth asked what time the last bus passed. I told him there had not been a bus on that road for years.",
-            "He paid in exact change, then the receipt printed tomorrow's date.",
-        ),
-        (
-            "Close-up of a paper receipt on an empty diner counter beside a switched-off lamp, dark window reflection, cinematic macro photograph",
-            "THE DATE WAS TOMORROW",
-            "I turned around; the booth was empty, and the locked door had not moved.",
-            "I kept the receipt. It was the only explanation I had, and by morning the date printed on it had become today.",
+            "Suburban house hallway, house-sitter beside an unanswered landline, upstairs door ajar, warm lamp and deep shadows, illustrated",
+            "THE HOUSE-SITTING RULE",
+            "My aunt left me one rule while I watched her house: if the upstairs landline rang, let it stop. The phone had been disconnected for years, but she still wrote the rule on a yellow note by the kitchen. On my second night, it rang at 12:26. I nearly laughed. Then I heard a second ring from somewhere upstairs. The handset downstairs had not moved. I texted my aunt. The message stayed undelivered. I went to the front door and found the chain latched from the inside, just as I had left it. The upstairs ring stopped. A moment later, my phone buzzed with a voicemail from my aunt's number. It was only six seconds long: a quiet breath, then my own voice saying, 'Don't go up there.' I replayed it. The voice sounded tired, like it had been recorded after a long day. From the landing came one slow creak. The house had been empty when I arrived.",
+            "An unplugged phone rang upstairs, then my own voice warned me to stay downstairs.",
+            "I slept in the car and called my aunt at sunrise. She said she had never left a note. When I returned with her, the yellow paper was gone. The upstairs phone was still unplugged, its cord coiled on the floor. We checked the voicemail together. It had vanished from my phone. My aunt blamed a sleepwalking dream until she opened the closet. Her old answering machine was inside, powered off, with a fresh cassette turning slowly behind its window. She unplugged it again. The tape stopped. At home that night, I copied the six-second message from a cloud backup and sent it to her. She listened once, then called me back. The recording was clearer now. Between the breathing and the warning, there was a faint house chime. My aunt went silent. She told me that chime had been removed when the upstairs door was replaced, years before I was born. I asked why the voice sounded like mine. She said she didn't know. The next morning, my phone showed a new voicemail from her number.",
+            "The old answering machine stopped, but the next morning my phone rang again.",
         ),
     ]
     scenes = [
@@ -79,16 +67,14 @@ def build_preview(topic: str) -> Episode:
     ]
     title = topic.strip() or "Three Unsettling Night Stories"
     description = (
-        "A preview of three original fictional suspense stories told in first person. "
-        "These are invented stories for entertainment, not reports of real events. "
-        "Which moment would have made you leave first?\n\n"
-        "#FutureFiles #FictionalHorror #ScaryStories #AfterDark"
+        "Three original fictional suspense stories about strange late-night deliveries, a motel room, "
+        "and a house with one rule. Which detail would make you leave first: the delivery receipt, "
+        "the empty room, or the upstairs phone? These are invented stories, not reports of real events."
     )
-    tags = [
-        "future files", "fictional horror stories", "scary stories",
-        "first person horror", "suspense stories", "after dark stories",
-    ]
-    return Episode(title, description, tags, scenes[0].narration, scenes)
+    tags = ["future files", "fictional horror stories", "scary stories", "suspense stories",
+            "late night stories", "first person fiction"]
+    hook = "The delivery label had my name, but I had never ordered anything."
+    return Episode(title, description, tags, hook, scenes)
 
 
 def save_episode(topic: str, out: Path) -> Episode:
