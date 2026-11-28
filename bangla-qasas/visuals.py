@@ -234,7 +234,7 @@ def _draw_character(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: f
     elif action in {"hold_wallet", "examine_photo", "search"}:
         left = [(gx-66*s,gy-313*s),(gx-116*s,gy-245*s),(gx-37*s,gy-225*s)]
         right = [(gx+66*s,gy-313*s),(gx+105*s,gy-245*s),(gx+40*s,gy-224*s)]
-    elif action in {"return_wallet", "offer", "hand_over"}:
+    elif action in {"return_wallet", "offer", "hand_over", "help"}:
         left = [(gx-66*s,gy-313*s),(gx-125*s,gy-260*s),(gx-151*s,gy-250*s)]
         right = [(gx+66*s,gy-313*s),(gx+125*s,gy-260*s),(gx+151*s,gy-250*s)]
     elif action in {"speak", "remember"}:
@@ -327,7 +327,7 @@ def _draw_prop(draw: ImageDraw.ImageDraw, scene: dict[str, Any], x: float, y: fl
         if action == "examine_photo":
             draw.rectangle((bx-20*s,by-17*s,bx+20*s,by+12*s), fill=(231,217,187,255))
             draw.ellipse((bx-8*s,by-12*s,bx+8*s,by+3*s), fill=(88,103,110,255))
-    elif action in {"offer", "hand_over", "wrap_blanket", "hold_blanket"}:
+    elif action in {"offer", "hand_over", "help", "wrap_blanket", "hold_blanket"}:
         bx, by = x + 112*s, y - 250*s + math.sin(t * 2.0) * 3*s
         fabric = (93, 137, 157, 255)
         draw.rounded_rectangle((bx-66*s, by-31*s, bx+66*s, by+31*s), radius=max(5, int(11*s)),
