@@ -40,7 +40,7 @@
       "action": "argue",
       "shot": "medium",
       "narration": "কেউ বলল করিম স্যার কম্বল বিক্রি করেন। নাবিলও প্রশ্ন করল, কিন্তু প্রমাণ ছাড়াই তাঁকে চোর বলা কি ঠিক?",
-      "visual_prompt": "Nabil and Karim Sir in a modest hospital staff room as a supervisor questions them. Tense expressions, practical fluorescent light, layered composition, no text."
+      "visual_prompt": "Nabil and Karim Sir face a supervisor in a modest hospital staff room. A clipboard and folded blankets sit between them; tense expressions, practical fluorescent light, layered composition, no readable text."
     },
     {
       "caption": "বৃষ্টির পেছনে",
@@ -50,7 +50,7 @@
       "action": "walk",
       "shot": "wide",
       "narration": "এক রাতে নাবিল দেখল, করিম স্যার কম্বলের বোঝা নিয়ে পেছনের গেট দিয়ে বেরিয়ে যাচ্ছেন। নাবিল চুপচাপ তাঁর পিছু নিল।",
-      "visual_prompt": "Nabil follows Karim Sir carrying folded blankets through a rain-soaked hospital back gate. Reflections, deep perspective, suspenseful blue and amber lighting, no text."
+      "visual_prompt": "Nabil follows Karim Sir carrying folded blankets through a rain-soaked hospital back gate. Reflections stretch across the wet pavement, deep perspective and suspenseful blue and amber lighting, no text."
     },
     {
       "caption": "গেটের ওপাশে",
@@ -60,7 +60,7 @@
       "action": "offer",
       "shot": "medium",
       "narration": "গেটের বাইরে অসুস্থ স্বজনদের অপেক্ষার ঘর। কাঁপতে থাকা এক শিশুর গায়ে করিম স্যার নিজের হাতে কম্বল জড়িয়ে দিলেন।",
-      "visual_prompt": "At a sheltered hospital waiting area, Karim Sir gently covers a shivering child while Nabil watches from the rain. Human, respectful, cinematic framing."
+      "visual_prompt": "At a sheltered hospital waiting area, Karim Sir gently covers a shivering child while Nabil watches from the rain. Tired families wait nearby; human, respectful expressions and cinematic framing, no text."
     },
     {
       "caption": "একটি কম্বল কম",
@@ -70,7 +70,7 @@
       "action": "point",
       "shot": "close",
       "narration": "কিন্তু ওয়ার্ডে জ্বরে কাঁপা এক রোগীর জন্যও কম্বল ছিল না। করিম স্যারের ভালো কাজ কি অন্য কারও প্রয়োজন কেড়ে নিয়েছিল?",
-      "visual_prompt": "Close emotional shot: Nabil looks from an empty ward shelf toward a patient resting safely, concerned but non-graphic hospital scene."
+      "visual_prompt": "Close emotional shot: Nabil looks from an empty ward shelf toward a patient resting safely. A nurse gestures to the missing blankets; concerned faces, clean non-graphic hospital scene, no readable text."
     },
     {
       "caption": "অর্ধেক সত্য",
@@ -80,7 +80,7 @@
       "action": "apologize",
       "shot": "medium",
       "narration": "করিম স্যার সত্য বললেন: তিনি কম্বল বাইরে দিতেন, আর খাতায় লিখতেন সেগুলো নষ্ট। উদ্দেশ্য ভালো ছিল, কিন্তু হিসাবটা ছিল মিথ্যা।",
-      "visual_prompt": "Karim Sir admits the truth across an office desk; Nabil listens, an open ledger between them. Honest, restrained expressions, cinematic detail, no legible writing."
+      "visual_prompt": "Karim Sir admits the truth across an office desk; Nabil listens, an open ledger between them. Honest, restrained expressions, practical light, cinematic detail, and absolutely no legible writing."
     },
     {
       "caption": "খোলা হিসাব",
@@ -90,7 +90,7 @@
       "action": "write",
       "shot": "wide",
       "narration": "নাবিল প্রস্তাব দিল—প্রতিটি কম্বল কোথায় যাচ্ছে, খাতায় লিখে সবার সামনে রাখতে হবে। করিম স্যার এবার নিজের ভুলও লিখলেন।",
-      "visual_prompt": "Nabil and Karim Sir prepare a transparent sign-out sheet with hospital staff in a meeting room. Warm practical lighting and a balanced group composition."
+      "visual_prompt": "Nabil and Karim Sir prepare a transparent sign-out sheet with hospital staff in a meeting room. Warm practical lighting, a balanced group composition, forms without readable words, realistic district-hospital details."
     },
     {
       "caption": "চাবি আর আস্থা",
@@ -100,7 +100,7 @@
       "action": "hand_over",
       "shot": "wide",
       "narration": "পরের ঝড়ের রাতে কম্বল গেল ঠিক জায়গায়, হিসাব রেখেই। নাবিল কি আগে করিম স্যারকে শুনতে পারত? তোমার মতামত জানাও।",
-      "visual_prompt": "The night team distributes blankets openly at the hospital, Karim Sir hands the storeroom key to Nabil, hopeful dawn light, dignified ending."
+      "visual_prompt": "The night team distributes blankets openly at the hospital. Karim Sir hands the storeroom key to Nabil as families receive help; hopeful dawn light, dignified ending, layered cinematic composition, no text."
     }
   ],
   "long_scenes": [
@@ -182,7 +182,7 @@
       "action": "search",
       "shot": "over_shoulder",
       "narration": "নাবিল খাতাটি আবার পরীক্ষা করল। কম্বল কমার দিনগুলোতে কেউ “নষ্ট” লিখে সই করেনি; কেবল পেন্সিলে ছোট দাগ টানা। পেছনের পাতায় ভাঁজ করা একটি আবেদন পাওয়া গেল। করিম স্যার কয়েক সপ্তাহ আগে বাড়তি কম্বল ব্যবহারের অনুমতি চেয়েছিলেন, কিন্তু সিদ্ধান্তের ঘরটি ফাঁকা। আবেদন ফেরতও দেওয়া হয়নি, অনুমতিও দেওয়া হয়নি। নাবিল বুঝল, নিয়মের ফাঁক ছিল, কিন্তু ফাঁক দেখে মিথ্যা হিসাব লেখা ঠিক হয়নি। তার সামনে এখন কঠিন কাজ: করিম স্যারের ভুল জানানো, আবার এমনভাবে জানানো যাতে রাতের অপেক্ষার পরিবারগুলোর দুর্দশাও অদৃশ্য না হয়।",
-      "visual_prompt": "Over-shoulder view of Nabil discovering a folded unanswered request behind an inventory ledger. Desk lamp, paper details, serious expression, no readable handwriting."
+      "visual_prompt": "Over-shoulder view of Nabil discovering a folded unanswered request behind an inventory ledger. Desk lamp pools warm light on the evidence, his face shows surprise, the quiet hospital office recedes into shadow, no legible writing."
     },
     {
       "caption": "যে পরিবারটা অপেক্ষা করছিল",
