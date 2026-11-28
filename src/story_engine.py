@@ -74,7 +74,7 @@ def build_preview(topic: str) -> Episode:
                             narration=narration, short_narration=short, seconds=6))
         scenes.append(Scene(number=story_index * 2 + 2, visual_prompt=next_visual, caption=next_caption,
                             narration=payoff, short_narration=payoff_short, seconds=6))
-    title = topic.strip() or "Three Unsettling Night Stories"
+    title = "Three Unsettling Night Stories"
     description = (
         "Three original fictional suspense stories about strange late-night deliveries, a motel room, "
         "and a house with one rule. Which detail would make you leave first: the delivery receipt, "
