@@ -107,7 +107,6 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         "model": model,
         "temperature": 0.85,
         "max_tokens": 8000,
-        "reasoning": {"effort": "minimal", "exclude": True},
                 "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Create one original After Dark episode from this collection premise: {topic}. The three stories must be distinct fictional first-person accounts."},
