@@ -38,10 +38,10 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       CONTENT_MODE: llm-with-free-template-fallback
-      VIDEO_PROVIDER: mock
+      VIDEO_PROVIDER: free-renderer
       UPLOAD_TO_YOUTUBE: true
       # Always publish generated videos publicly on YouTube.
-      YOUTUBE_PRIVACY_STATUS: public
+      YOUTUBE_PRIVACY_STATUS: unlisted
       YOUTUBE_UPLOAD_KIND: both
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
