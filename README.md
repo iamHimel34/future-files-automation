@@ -10,7 +10,7 @@ The workflow also creates one short teaser from the six short narration beats. T
 
 ## Production
 
-- **Writing:** OpenRouter using the repository's configured free model. Free-model availability and rate limits are controlled by the provider.
+- **Writing:** OpenRouter using the configured Gemma 4 31B free model with reasoning disabled for JSON story output. Free-model availability and rate limits are controlled by the provider.
 - **Narration:** Edge TTS, with offline espeak-ng fallback.
 - **Visuals:** permissively licensed Wikimedia Commons images with attribution, slow pan/zoom animation, scene cards, and subtitles. This is not text-to-video generation.
 - **Sound:** original low-volume ambient audio generated locally with FFmpeg.
@@ -23,7 +23,7 @@ GitHub Actions is free within the applicable account usage limits; this is not u
 
 The daily schedule remains **14:00 UTC (20:00 Bangladesh time)**. Scheduled runs build the episode and request public YouTube uploads.
 
-Pushes to `main` run tests, create scripts, render videos, and store the outputs as an Actions artifact; they do not upload to YouTube.
+Pushes to `main` run tests and build preview artifacts; they never upload to YouTube. Only the daily schedule or a manual run with `publish` explicitly selected can upload.
 
 Manual `workflow_dispatch` runs default to **build only**. Select the `publish` input only when the YouTube OAuth token is valid and you intend to upload.
 
