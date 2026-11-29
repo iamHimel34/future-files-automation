@@ -36,7 +36,7 @@ jobs:
       DRY_RUN: false
       LLM_PROVIDER: openrouter-optional
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || vars.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || vars.OPENROUTER_KEY }}
-      OPENROUTER_MODEL: google/gemma-3-27b-it:free
+      OPENROUTER_MODEL: baidu/ernie-5.5-flash-preview:free
       CONTENT_MODE: llm-with-free-template-fallback
       VIDEO_PROVIDER: free-renderer
       UPLOAD_TO_YOUTUBE: true
