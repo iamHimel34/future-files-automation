@@ -85,7 +85,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         print("OpenRouter key not configured; creating a clearly labelled local preview. No preview is eligible for publishing.")
         return None
 
-    model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "google/gemma-4-31b-it:free"
+    model = os.getenv("OPENROUTER_MODEL", "google/gemma-4-31b-it:free").strip() or "google/gemma-4-31b-it:free"
     system_prompt = (
         "You are the original lead writer for Future Files After Dark, a channel publishing three-part fictional suspense anthologies. "
         "Create grounded, original first-person stories with the restrained pacing of an audio storyteller: intimate, conversational, observant, and quietly unsettling. "
@@ -107,7 +107,9 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         "model": model,
         "temperature": 0.85,
         "max_tokens": 8000,
-                "messages": [
+        # Prevent reasoning-first free models from consuming the entire completion budget.
+        "reasoning": {"enabled": False},
+        "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Create one original After Dark episode from this collection premise: {topic}. The three stories must be distinct fictional first-person accounts."},
         ],
