@@ -106,8 +106,8 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
     base_payload = {
         "model": model,
         "temperature": 0.85,
-        "max_tokens": 12000,
-        "reasoning": {"effort": "minimal"},
+        "max_tokens": 8000,
+        "reasoning": {"effort": "minimal", "exclude": True},
                 "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Create one original After Dark episode from this collection premise: {topic}. The three stories must be distinct fictional first-person accounts."},
@@ -122,7 +122,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             # Some free endpoints return empty or non-text structured output. Retry in plain text.
             payload.pop("response_format", None)
             payload["temperature"] = 0.65
-            payload["max_tokens"] = 12000
+            payload["max_tokens"] = 8000
             if attempt == 2:
                 payload["temperature"] = 0.5
                 payload["messages"][1]["content"] += (
