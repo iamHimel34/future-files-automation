@@ -129,7 +129,7 @@ jobs:
           print(f"Validated story: {story.get('title', 'Untitled')}")
           PY
 
-      - name: Upload and schedule on the verified Future Files channel
+      - name: Upload and schedule using the supplied Future Files credentials
         run: python bangla-qasas/youtube_publish.py --artifact-root artifacts/bangla-qasas --expected-channel "Future Files"
 
       - name: Save the scheduled review package
