@@ -32,7 +32,7 @@ def missing_live_secrets(config: ProviderConfig) -> list[str]:
         required.append("OPENAI_API_KEY")
     if config.video_provider == "runway":
         required.append("RUNWAYML_API_SECRET")
-    elif config.video_provider != "mock":
+    elif config.video_provider not in {"mock", "free-renderer"}:
         required.append("VIDEO_PROVIDER_API_KEY")
 
     return [name for name in required if not os.getenv(name)]
