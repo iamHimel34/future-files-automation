@@ -1,0 +1,142 @@
+name: Bangla Qasas — weekly YouTube schedule
+
+on:
+  schedule:
+    - cron: "0 0 * * 0"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Publish the current reviewed preview, or render a new episode."
+        type: choice
+        required: true
+        default: current_preview
+        options:
+          - current_preview
+          - generate_new
+      artifact_run_id:
+        description: "Run ID containing the reviewed Bangla video and Short."
+        type: string
+        required: false
+        default: "46157208003"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bangla-qasas-weekly-youtube
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: baidu/ernie-5.5-flash-preview:free
+      AI_ART_ENABLED: "false"
+      AI_ART_BUDGET_USD: "0.00"
+      TTS_VOICE: bn-BD-PradeepNeural
+      ANIMATION_FPS: "20"
+      RENDER_SCALE: "1.0"
+      STORY_MODE: generated
+      YOUTUBE_CLIENT_ID: ${{ secrets.BANGLA_YOUTUBE_CLIENT_ID || secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.BANGLA_YOUTUBE_CLIENT_SECRET || secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.BANGLA_YOUTUBE_REFRESH_TOKEN || secrets.YOUTUBE_REFRESH_TOKEN }}
+    steps:
+      - name: Check out the isolated Bangla channel branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/imran-qasas-inspired-production
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: bangla-qasas/requirements.txt
+
+      - name: Install FFmpeg and Bengali review tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-noto-core hunspell hunspell-bn
+
+      - name: Install video and YouTube dependencies
+        run: python -m pip install --disable-pip-version-check -r bangla-qasas/requirements.txt -r requirements-youtube.txt
+
+      - name: Compile and run project checks
+        run: |
+          python -m compileall -q bangla-qasas tests
+          python -m unittest discover -s tests -v
+
+      - name: Generate this week's original story and both videos
+        if: github.event_name == 'schedule' || inputs.mode == 'generate_new'
+        env:
+          REQUIRE_NEURAL_TTS: "1"
+        run: python bangla-qasas/pipeline.py --require-generated --render-scale "$RENDER_SCALE"
+
+      - name: Download the reviewed preview artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'current_preview'
+        uses: actions/download-artifact@v4
+        with:
+          name: bangla-qasas-generated-preview-33
+          run-id: ${{ inputs.artifact_run_id || '46157208003' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/bangla-qasas
+
+      - name: Validate both files and story manifest
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+
+          root = Path("artifacts/bangla-qasas")
+          story_path = root / "story.json"
+          if not story_path.is_file():
+              matches = list(root.rglob("story.json"))
+              if len(matches) != 1:
+                  raise SystemExit("Story manifest is missing or ambiguous")
+              root = matches[0].parent
+              story_path = matches[0]
+          story = json.loads(story_path.read_text(encoding="utf-8"))
+          for name, expected in {
+              "golper-alo-long.mp4": (1280, 720),
+              "golper-alo-short.mp4": (720, 1280),
+          }.items():
+              path = root / name
+              if not path.is_file() or path.stat().st_size < 100_000:
+                  raise SystemExit(f"Missing or invalid video: {name}")
+              result = subprocess.run(
+                  ["ffprobe", "-v", "error", "-show_entries",
+                   "stream=codec_type,width,height", "-of", "json", str(path)],
+                  capture_output=True, text=True, check=True)
+              streams = json.loads(result.stdout).get("streams", [])
+              video = next((stream for stream in streams
+                            if stream.get("codec_type") == "video"), None)
+              audio = next((stream for stream in streams
+                            if stream.get("codec_type") == "audio"), None)
+              if not video or not audio:
+                  raise SystemExit(f"Missing audio/video stream: {name}")
+              if (video.get("width"), video.get("height")) != expected:
+                  raise SystemExit(f"Unexpected dimensions for {name}")
+          report_path = root / "editorial-review.json"
+          if report_path.exists():
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              quality = report.get("story_quality", {})
+              if quality and not quality.get("passed", False):
+                  raise SystemExit("Story did not pass the editorial quality screen")
+          print(f"Validated story: {story.get('title', 'Untitled')}")
+          PY
+
+      - name: Upload and schedule on the verified Future Files channel
+        run: python bangla-qasas/youtube_publish.py --artifact-root artifacts/bangla-qasas --expected-channel "Future Files"
+
+      - name: Save the scheduled review package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bangla-qasas-weekly-${{ github.run_number }}
+          path: artifacts/bangla-qasas/**
+          if-no-files-found: warn
+          retention-days: 14
