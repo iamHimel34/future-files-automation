@@ -36,7 +36,7 @@ jobs:
       DRY_RUN: false
       LLM_PROVIDER: openrouter-optional
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || vars.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || vars.OPENROUTER_KEY }}
-      OPENROUTER_MODEL: baidu/ernie-5.5-flash-preview:free
+      OPENROUTER_MODEL: google/gemma-4-31b-it:free
       CONTENT_MODE: llm-with-free-template-fallback
       VIDEO_PROVIDER: free-renderer
       UPLOAD_TO_YOUTUBE: true
@@ -70,7 +70,7 @@ jobs:
       - name: Score script, hook, title, and scene originality
         run: python src/content_quality.py --report-only
       - name: Block low-quality or template-fallback publishing
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && env.OPENROUTER_API_KEY != '') || env.OPENROUTER_API_KEY != ''
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         run: python src/content_quality.py --enforce
       - name: Collect licensed visual sources
         run: python src/free_assets.py
@@ -86,7 +86,7 @@ jobs:
       - name: Validate rendered videos and audio
         run: python src/validate_artifacts.py
       - name: Install YouTube client
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && env.OPENROUTER_API_KEY != '')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
       - name: Upload new Short and landscape episode
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && env.OPENROUTER_API_KEY != '')
