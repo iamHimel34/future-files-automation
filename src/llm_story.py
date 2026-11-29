@@ -99,7 +99,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         "Use fresh settings and varied endings. Avoid cliches such as 'I will never forget', 'you won't believe', 'the real danger', or 'it was only the beginning'. "
         "Keep the suspense non-graphic: no gore, explicit injury detail, sexual content, or instructions for wrongdoing. Do not involve identifiable real people. "
         "Visual prompts must begin with a concise searchable subject/place (for example, 'Empty apartment hallway, ...'), then describe a different realistic cinematic still for that scene. Vary location, object, framing, and lighting. No text rendered inside images. "
-        "Captions must be 2-5 words, punchy but not clickbait. Set seconds to 6. "
+        "The hook must be 8-24 words, begin with a concrete unsettling event, and be suitable as the first spoken line. Captions must be 2-5 words, punchy but not clickbait. Set seconds to 6. "
         "Write a specific title under 60 characters without claiming the stories are true. Description must say these are original fictional stories and include one natural viewer question. "
         "Return ONLY valid JSON with keys title, description, tags, hook, scenes. tags must be an array of 5-8 short strings. Each scene needs visual_prompt, caption, short_narration, narration, seconds. No extra keys, markdown fences, or preamble."
     )
@@ -189,7 +189,10 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             tags = [str(tag).strip() for tag in tags if str(tag).strip()]
             defaults = ["future files", "what if", "speculative science", "future scenarios", "cinematic story"]
             episode["tags"] = list(dict.fromkeys(tags + defaults))[:8]
-            if not isinstance(episode.get("hook"), str) or not episode["hook"].strip():
+            hook_text = episode.get("hook")
+            hook_word_count = len(hook_text.split()) if isinstance(hook_text, str) else 0
+            if not isinstance(hook_text, str) or not 8 <= hook_word_count <= 32:
+                # Use a complete, already-validated teaser line rather than a weak model-generated fragment.
                 episode["hook"] = scenes[0]["short_narration"]
             print(f"Generated episode with OpenRouter model: {actual_model} (attempt {attempt + 1})")
             return episode
