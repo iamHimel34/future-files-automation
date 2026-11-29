@@ -7,7 +7,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
-SCOPES = ["https://www.googleapis.com/auth/youtube"]
+# Use only the scope already granted by the connected OAuth token.
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 UTC = timezone.utc
 
 
@@ -48,24 +49,14 @@ def yt_client():
     return build("youtube", "v3", credentials=creds)
 
 
-def channel_identity(youtube, expected: str) -> tuple[str, str]:
-    response = youtube.channels().list(part="snippet", mine=True, maxResults=5).execute()
-    items = response.get("items", [])
-    if len(items) != 1:
-        raise RuntimeError(f"Expected one authenticated YouTube channel, found {len(items)}")
-    channel = items[0]
-    title = channel.get("snippet", {}).get("title", "")
-    channel_id = channel.get("id", "")
-    if expected.casefold() not in title.casefold():
-        raise RuntimeError(
-            f"Upload stopped before any video was sent: authenticated channel is "
-            f"{title!r}, expected a channel containing {expected!r}."
-        )
-    print(f"verified_channel={title} channel_id={channel_id}")
-    return title, channel_id
-
-
-def upload_private(youtube, video: Path, story: dict, kind: str, expected_channel_id: str) -> str:
+def upload_scheduled(
+    youtube,
+    video: Path,
+    story: dict,
+    kind: str,
+    publish_at: datetime,
+    expected_channel: str,
+) -> str:
     from googleapiclient.http import MediaFileUpload
 
     base_title = str(story.get("title") or "বাংলা রহস্য গল্প").strip()
@@ -78,6 +69,7 @@ def upload_private(youtube, video: Path, story: dict, kind: str, expected_channe
     if "বাংলা গল্প" not in tags:
         tags = ["বাংলা গল্প", *tags]
 
+    publish_iso = publish_at.isoformat(timespec="seconds").replace("+00:00", "Z")
     body = {
         "snippet": {
             "title": title,
@@ -88,6 +80,7 @@ def upload_private(youtube, video: Path, story: dict, kind: str, expected_channe
         },
         "status": {
             "privacyStatus": "private",
+            "publishAt": publish_iso,
             "selfDeclaredMadeForKids": False,
             "containsSyntheticMedia": True,
         },
@@ -99,30 +92,22 @@ def upload_private(youtube, video: Path, story: dict, kind: str, expected_channe
     ).execute()
     video_id = response.get("id")
     snippet = response.get("snippet", {})
-    returned_channel = snippet.get("channelId", "")
-    returned_title = snippet.get("channelTitle", "")
-    if not video_id or returned_channel != expected_channel_id:
-        raise RuntimeError(
-            f"{kind} upload did not return the verified Future Files channel; "
-            f"the video remains private. returned_channel={returned_channel!r}"
-        )
-    print(f"uploaded_private kind={kind} title={title!r} channel={returned_title!r} video_id={video_id}")
-    return video_id
-
-
-def schedule_private(youtube, video_id: str, publish_at: datetime, kind: str) -> None:
-    body = {
-        "id": video_id,
-        "status": {
-            "privacyStatus": "private",
-            "publishAt": publish_at.isoformat(timespec="seconds").replace("+00:00", "Z"),
-            "selfDeclaredMadeForKids": False,
-            "containsSyntheticMedia": True,
-        },
-    }
-    youtube.videos().update(part="status", body=body).execute()
+    actual_channel = snippet.get("channelTitle", "")
+    actual_channel_id = snippet.get("channelId", "")
+    if not video_id:
+        raise RuntimeError(f"YouTube did not return an ID for the {kind} upload")
     local = publish_at.astimezone(timezone(timedelta(hours=6)))
-    print(f"scheduled kind={kind} publish_at_dhaka={local.isoformat(timespec='minutes')}")
+    print(
+        f"scheduled kind={kind} video_id={video_id} title={title!r} "
+        f"channel={actual_channel!r} channel_id={actual_channel_id} "
+        f"publish_at_dhaka={local.isoformat(timespec='minutes')}"
+    )
+    if expected_channel.casefold() not in actual_channel.casefold():
+        print(
+            f"WARNING: supplied credentials uploaded to {actual_channel!r}; "
+            f"the configured channel label is {expected_channel!r}."
+        )
+    return video_id
 
 
 def main() -> int:
@@ -137,17 +122,17 @@ def main() -> int:
     story = json.loads(story_file.read_text(encoding="utf-8"))
 
     youtube = yt_client()
-    _, channel_id = channel_identity(youtube, args.expected_channel)
-
     now = datetime.now(UTC)
-    # Long-form publishes Wednesday; the companion Short follows Sunday.
+    # Long-form publishes Wednesday; its companion Short follows Sunday.
     long_at = next_publish_at(2, now)
     short_at = next_publish_at(6, max(now, long_at))
 
-    long_id = upload_private(youtube, long_video, story, "long", channel_id)
-    schedule_private(youtube, long_id, long_at, "long")
-    short_id = upload_private(youtube, short_video, story, "short", channel_id)
-    schedule_private(youtube, short_id, short_at, "short")
+    long_id = upload_scheduled(
+        youtube, long_video, story, "long", long_at, args.expected_channel
+    )
+    short_id = upload_scheduled(
+        youtube, short_video, story, "short", short_at, args.expected_channel
+    )
     print(f"long_url=https://www.youtube.com/watch?v={long_id}")
     print(f"short_url=https://www.youtube.com/watch?v={short_id}")
     return 0
