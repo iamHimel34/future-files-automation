@@ -106,7 +106,8 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
     base_payload = {
         "model": model,
         "temperature": 0.85,
-        "max_tokens": 8000,
+        "max_tokens": 12000,
+        "reasoning": {"effort": "minimal"},
                 "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Create one original After Dark episode from this collection premise: {topic}. The three stories must be distinct fictional first-person accounts."},
@@ -115,13 +116,19 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
     }
 
     last_error: Exception | None = None
-    for attempt in range(2):
+    for attempt in range(3):
         payload = json.loads(json.dumps(base_payload))
-        if attempt == 1:
+        if attempt >= 1:
             # Some free endpoints return empty or non-text structured output. Retry in plain text.
             payload.pop("response_format", None)
             payload["temperature"] = 0.65
-            payload["max_tokens"] = 10000
+            payload["max_tokens"] = 12000
+            if attempt == 2:
+                payload["temperature"] = 0.5
+                payload["messages"][1]["content"] += (
+                    "\\nKeep all six narration scenes complete at 175-235 words each. "
+                    "Do not summarize or shorten the stories to fit the response."
+                )
             payload["messages"][1]["content"] += (
                 "\nReturn the full six-scene episode now. The entire response must be one JSON object, "
                 "with no Markdown, preamble, tool calls, or extra keys."
@@ -188,9 +195,9 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
             return episode
         except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, IndexError) as exc:
             last_error = exc
-            print(f"OpenRouter attempt {attempt + 1}/2 failed: {type(exc).__name__}: {str(exc)[:220]}")
-            if attempt == 0:
-                print("Retrying once with plain-text JSON output.")
+            print(f"OpenRouter attempt {attempt + 1}/3 failed: {type(exc).__name__}: {str(exc)[:220]}")
+            if attempt < 2:
+                print("Retrying with a simpler JSON-only request.")
     error_name = type(last_error).__name__ if last_error else "unknown"
-    print(f"OpenRouter generation failed after two attempts ({error_name}); using a clearly labelled local preview story.")
+    print(f"OpenRouter generation failed after three attempts ({error_name}); using a clearly labelled local preview story.")
     return None
