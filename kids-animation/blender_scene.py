@@ -332,7 +332,7 @@ def create_scene(manifest, output, smoke):
     camera.location = (0, -12.7, 4.25)
     look_at(camera, (0, 0.65, 2.15))
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 8.2
+    camera.data.ortho_scale = 4.0
     bpy.context.scene.camera = camera
 
     # Broad soft sources create readable forms without noisy path tracing.
