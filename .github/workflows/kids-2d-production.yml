@@ -66,6 +66,28 @@ jobs:
             --outdir kids-2d/artifacts \
             --target-duration 600
 
+      - name: Verify story actions and highlight survived audio timing
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("kids-2d/artifacts")
+          story = json.loads((root / "story.json").read_text(encoding="utf-8"))
+          timing = json.loads((root / "dialogue_timing.json").read_text(encoding="utf-8"))
+          source_lines = story["lines"]
+          timing_lines = timing["lines"]
+          if len(source_lines) != len(timing_lines):
+              raise SystemExit("Dialogue timing lost story lines")
+          for index, (source, rendered) in enumerate(zip(source_lines, timing_lines), start=1):
+              for field in ("speaker", "act", "scene", "action", "text", "bubble", "short_highlight"):
+                  if source.get(field) != rendered.get(field):
+                      raise SystemExit(f"Story metadata mismatch in line {index}: {field}")
+          if sum(bool(line.get("short_highlight")) for line in timing_lines) != 1:
+              raise SystemExit("Exactly one Short highlight must survive audio timing")
+          print(f"TIMING_METADATA_VALID lines={len(timing_lines)} acts/scenes/actions/highlight preserved")
+          PY
+
       - name: Stream-render the 10-minute 2D animation at 32 fps
         run: |
           python kids-2d/render.py \
