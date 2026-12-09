@@ -131,6 +131,24 @@ class AnimationContractTests(unittest.TestCase):
         self.assertIn('id="sapling-repair-patch"', repair_frame)
         self.assertNotIn('id="sapling-crack"', repair_frame)
 
+
+    def test_generated_scene_and_camera_hold_during_dialogue_gaps(self):
+        timeline = [
+            {"speaker": "boy", "beat": "story_001", "start": 0.5, "end": 2.0,
+             "scene": "garden", "act": "clue_hunt", "action": "point",
+             "text": "পাতার দিকে দেখো", "bubble": "পাতা দেখো"},
+            {"speaker": "shopkeeper", "beat": "story_002", "start": 2.5, "end": 4.5,
+             "scene": "school", "act": "teamwork", "action": "talk",
+             "text": "এবার কাজটি করি", "bubble": "কাজটি করি"},
+        ]
+        self.assertEqual(shot_for_time(1.8, timeline), "boy_closeup")
+        self.assertEqual(shot_for_time(2.2, timeline), "boy_closeup")
+        self.assertEqual(camera_pose(2.0, timeline), camera_pose(2.2, timeline))
+        gap_frame = build_svg(2.2, timeline)
+        self.assertIn('id="scene-garden"', gap_frame)
+        self.assertNotIn('id="scene-shop"', gap_frame)
+        self.assertIn('id="sapling-crack"', gap_frame)
+
     def test_time_outside_episode_is_clamped_to_last_story_scene(self):
         self.assertEqual(shot_for_time(-2.0, TIMELINE), "wide_shop")
         self.assertEqual(shot_for_time(999.0, TIMELINE), "goodbye_wide")
