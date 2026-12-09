@@ -1,7 +1,8 @@
 name: Kids Cartoon Pilot Render
 
 on:
-  pull_request:
+  push:
+    branches: [kids-animation-pipeline]
     paths:
       - "kids-animation/**"
       - ".github/workflows/kids-cartoon.yml"
