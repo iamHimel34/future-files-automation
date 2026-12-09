@@ -541,7 +541,14 @@ def _plant_prop(time_seconds: float, line: dict[str, Any] | None) -> str:
 
 def _shop_counter() -> str:
     return """
-        {_shop_counter() if scene == "shop" else ""}
+        <g id="shop-counter">
+          <path d="M620 482 H1210 L1232 513 H595Z" fill="#ba855b"
+                stroke="#4b3529" stroke-width="7"/>
+          <rect x="600" y="506" width="620" height="158" rx="6" fill="url(#counter)"
+                stroke="#4b3529" stroke-width="8"/>
+          <path d="M615 526 H1205 M615 640 H1205" stroke="#d5a16c" stroke-width="5" opacity=".65"/>
+          <path d="M700 514 V655 M1120 514 V655" stroke="#5f4032" stroke-width="5" opacity=".45"/>
+        </g>
     """
 
 
@@ -621,14 +628,7 @@ def build_svg(
       <g id="animated-shot" data-shot="{shot}" transform="{camera}">
         {_plant_prop(t, active_line)}
         {_shopkeeper(t, uncle_pose)}
-        <g id="shop-counter">
-          <path d="M620 482 H1210 L1232 513 H595Z" fill="#ba855b"
-                stroke="#4b3529" stroke-width="7"/>
-          <rect x="600" y="506" width="620" height="158" rx="6" fill="url(#counter)"
-                stroke="#4b3529" stroke-width="8"/>
-          <path d="M615 526 H1205 M615 640 H1205" stroke="#d5a16c" stroke-width="5" opacity=".65"/>
-          <path d="M700 514 V655 M1120 514 V655" stroke="#5f4032" stroke-width="5" opacity=".45"/>
-        </g>
+        {_shop_counter() if scene == "shop" else ""}
         {handover_arm}
         {packet}
         {_boy(t, boy_pose)}
