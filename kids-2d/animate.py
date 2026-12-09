@@ -502,7 +502,7 @@ def _plant_prop(time_seconds: float, line: dict[str, Any] | None) -> str:
     recovered = act in {"resolution", "reflection"}
     droop = 1.0 if not recovered else 0.15
     sway = 5.0 * math.sin(time_seconds * 1.4)
-    x = 920 if line.get("speaker") == "boy" else 350
+    x = 640
     leaf_y = -95 if recovered else -78
     crack = (
         '<path d="M-40 -8 L-28 2 L-37 14" fill="none" stroke="#5f4032" stroke-width="4" stroke-linecap="round"/>'
@@ -536,6 +536,12 @@ def _plant_prop(time_seconds: float, line: dict[str, Any] | None) -> str:
       {patch}
       <path d="M-26 13 Q0 20 27 13" fill="none" stroke="#e4b080" stroke-width="3" opacity=".75"/>
     </g>
+    """
+
+
+def _shop_counter() -> str:
+    return """
+        {_shop_counter() if scene == "shop" else ""}
     """
 
 
