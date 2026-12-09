@@ -1,8 +1,8 @@
 name: Bangla Qasas — weekly YouTube schedule
 
 on:
-  schedule:
-    - cron: "0 0 * * 0"
+  # Manual-only: this legacy Bangla workflow targets the same channel as the main
+  # automation and must not create an extra, conflicting weekly upload.
   workflow_dispatch:
     inputs:
       mode:
