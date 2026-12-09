@@ -6,7 +6,7 @@ from typing import Any
 
 WIDTH = 1280
 HEIGHT = 720
-DURATION = 40.0
+DURATION = 600.0
 
 
 def _clamp(value: float, low: float, high: float) -> float:
@@ -22,10 +22,33 @@ def _beat_start(dialogue: list[dict[str, Any]], beat: str, default: float) -> fl
     return float(line["start"]) if line else default
 
 
+def _is_legacy_timeline(dialogue: list[dict[str, Any]]) -> bool:
+    legacy_beats = {"request", "ask_money", "empty_pocket", "show_pocket", "reassure", "handover", "thanks", "goodbye"}
+    return any(line.get("beat") in legacy_beats for line in dialogue)
+
+
 def shot_for_time(time_seconds: float, dialogue: list[dict[str, Any]] | None = None) -> str:
-    """Select six story-driven camera scenes using actual voice timings."""
+    """Choose a story-driven shot for either the original pilot or a generated episode."""
     t = max(0.0, float(time_seconds))
     lines = dialogue or []
+    if not _is_legacy_timeline(lines):
+        active = next(
+            (line for line in lines if float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))),
+            None,
+        )
+        if not active:
+            return "wide_shop"
+        action = active.get("action", "talk")
+        if action == "surprised":
+            return "pocket_reveal"
+        if action == "cheer":
+            return "handover_closeup"
+        if action == "wave":
+            return "goodbye_wide"
+        if action in {"walk", "look", "clap"}:
+            return "wide_shop"
+        return "boy_closeup" if active.get("speaker") == "boy" else "shopkeeper_closeup"
+
     boy_cut = 3.0
     shopkeeper_cut = max(boy_cut + 0.8, _beat_start(lines, "ask_money", 5.0))
     pocket_cut = max(shopkeeper_cut + 0.8, _beat_start(lines, "empty_pocket", 9.0))
@@ -45,18 +68,9 @@ def shot_for_time(time_seconds: float, dialogue: list[dict[str, Any]] | None = N
 
 
 def camera_pose(time_seconds: float, dialogue: list[dict[str, Any]] | None = None) -> dict[str, float]:
-    """Use six distinct camera compositions with gentle drift inside each shot."""
+    """Use shot-specific camera framing with a gentle animated drift."""
     t = max(0.0, float(time_seconds))
     lines = dialogue or []
-    cuts = [
-        0.0, 3.0,
-        max(3.8, _beat_start(lines, "ask_money", 5.0)),
-        max(5.0, _beat_start(lines, "empty_pocket", 9.0)),
-        max(6.0, _beat_start(lines, "handover", 18.0)),
-        max(7.0, _beat_start(lines, "thanks", 23.0)),
-        max(8.0, _beat_start(lines, "goodbye", 27.0) + 3.0),
-    ]
-    names = ["wide_shop", "boy_closeup", "shopkeeper_closeup", "pocket_reveal", "handover_closeup", "goodbye_wide"]
     presets = {
         "wide_shop": (1.00, 0.0),
         "boy_closeup": (1.16, 230.0),
@@ -67,6 +81,27 @@ def camera_pose(time_seconds: float, dialogue: list[dict[str, Any]] | None = Non
     }
     shot = shot_for_time(t, lines)
     zoom, pan = presets[shot]
+    if not _is_legacy_timeline(lines):
+        active = next(
+            (line for line in lines if float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))),
+            None,
+        )
+        start = float(active.get("start", t)) if active else t
+        end = float(active.get("end", t + 1.0)) if active else t + 1.0
+        progress = _clamp((t - start) / max(0.8, end - start), 0.0, 1.0)
+        eased = progress * progress * (3.0 - 2.0 * progress)
+        drift = 0.025 * eased if zoom > 1.05 else 0.012 * eased
+        return {"zoom": round(zoom + drift, 4), "pan": round(pan + 8.0 * math.sin(progress * math.pi), 2)}
+
+    cuts = [
+        0.0, 3.0,
+        max(3.8, _beat_start(lines, "ask_money", 5.0)),
+        max(5.0, _beat_start(lines, "empty_pocket", 9.0)),
+        max(6.0, _beat_start(lines, "handover", 18.0)),
+        max(7.0, _beat_start(lines, "thanks", 23.0)),
+        max(8.0, _beat_start(lines, "goodbye", 27.0) + 3.0),
+    ]
+    names = ["wide_shop", "boy_closeup", "shopkeeper_closeup", "pocket_reveal", "handover_closeup", "goodbye_wide"]
     index = names.index(shot)
     start, end = cuts[index], cuts[index + 1]
     progress = _clamp((t - start) / max(0.8, end - start), 0.0, 1.0)
@@ -76,20 +111,56 @@ def camera_pose(time_seconds: float, dialogue: list[dict[str, Any]] | None = Non
 
 
 def character_pose(name: str, time_seconds: float, dialogue: list[dict[str, Any]]) -> dict[str, Any]:
-    """Calculate a reusable puppet pose from the six story-action beats."""
+    """Calculate a reusable puppet pose from a story action and active dialogue beat."""
     t = max(0.0, float(time_seconds))
     active = next(
         (line for line in dialogue if line.get("speaker") == name
          and float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))),
         None,
     )
+    if not _is_legacy_timeline(dialogue):
+        action = str(active.get("action", "talk")) if active else "idle"
+        phase = 0.0 if name == "boy" else 1.25
+        wave = action == "wave"
+        walk_amount = 0.92 if action == "walk" else 0.0
+        if action == "point":
+            arm_angle = -72.0 + 5.0 * math.sin(t * 5.0 + phase)
+        elif action == "wave":
+            arm_angle = -132.0 + 15.0 * math.sin(t * 7.0 + phase)
+        elif action == "surprised":
+            arm_angle = 48.0 + 5.0 * math.sin(t * 4.0 + phase)
+        elif action == "cheer":
+            arm_angle = -145.0 + 10.0 * math.sin(t * 7.0 + phase)
+        elif action == "clap":
+            arm_angle = -55.0 + 16.0 * math.sin(t * 12.0 + phase)
+        else:
+            arm_angle = (-20.0 if name == "boy" else -10.0) + 19.0 * math.sin(t * 3.6 + phase)
+        blink_phase = (t + (0.7 if name == "shopkeeper" else 0.0)) % 3.8
+        jump = 8.0 * abs(math.sin(t * 7.0 + phase)) if action in {"cheer", "surprised"} else 0.0
+        leg_swing = 18.0 * walk_amount * math.sin(t * 12.5)
+        if walk_amount < 0.01:
+            leg_swing = 3.5 * math.sin(t * 3.4 + phase)
+        return {
+            "mouth": "open" if active else "closed",
+            "arm_angle": round(arm_angle, 2),
+            "head_tilt": round(4.2 * math.sin(t * 2.1 + phase), 2),
+            "body_bob": round(jump + 3.4 * math.sin(t * 4.6 + phase), 2),
+            "leg_swing": round(leg_swing, 2),
+            "walk_amount": round(walk_amount, 3),
+            "show_pocket": False,
+            "receiving": False,
+            "wave": wave,
+            "blink": blink_phase < 0.14,
+            "speaking": active is not None,
+        }
+
     pocket_start = _beat_start(dialogue, "empty_pocket", 9.0)
     handover_start = _beat_start(dialogue, "handover", 18.0)
     thanks_start = _beat_start(dialogue, "thanks", 23.0)
     walk_amount = _clamp(1.0 - t / 2.8, 0.0, 1.0) if name == "boy" else 0.0
     phase = 0.0 if name == "boy" else 1.25
-    wave = math.sin(t * 8.6 + phase)
-    arm_angle = (-20.0 if name == "boy" else -10.0) + 19.0 * wave
+    wave_value = math.sin(t * 8.6 + phase)
+    arm_angle = (-20.0 if name == "boy" else -10.0) + 19.0 * wave_value
     show_pocket = name == "boy" and pocket_start <= t < handover_start
     receiving = name == "boy" and handover_start <= t < thanks_start
     goodbye_wave = t >= thanks_start
@@ -346,6 +417,83 @@ def _background() -> str:
     """
 
 
+def _background_for_scene(scene: str) -> str:
+    """Draw five distinct, child-friendly environments for generated episodes."""
+    if scene == "shop" or scene not in {"road", "garden", "pond", "school"}:
+        return _background()
+    base = """
+      <defs>
+        <linearGradient id="story-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#a9dcf5"/><stop offset="1" stop-color="#f7e9bd"/>
+        </linearGradient>
+        <linearGradient id="story-ground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8ebc73"/><stop offset="1" stop-color="#5b8b58"/>
+        </linearGradient>
+      </defs>
+      <rect width="1280" height="720" fill="url(#story-sky)"/>
+      <circle cx="1080" cy="105" r="54" fill="#ffd56e"/>
+      <path d="M0 430 Q180 330 360 425 T720 420 T1080 405 T1280 420 V720 H0Z"
+            fill="url(#story-ground)"/>
+      <path d="M0 470 Q280 440 590 470 T1280 455" fill="none" stroke="#d5c18a" stroke-width="9" opacity=".65"/>
+    """
+    if scene == "road":
+        details = """
+          <path d="M0 590 Q340 510 660 585 T1280 560 V720 H0Z" fill="#cfad78"/>
+          <path d="M0 642 Q360 564 690 640 T1280 610" fill="none" stroke="#f0d69e" stroke-width="7"/>
+          <g stroke="#6a4d3b" stroke-width="7">
+            <path d="M120 410 V250 M1040 415 V225"/>
+            <path d="M70 270 Q120 175 172 270 Q220 175 275 277" fill="#4f8c58"/>
+            <path d="M980 260 Q1040 150 1110 260 Q1165 170 1210 275" fill="#4f8c58"/>
+          </g>
+          <g fill="#e9b77f" stroke="#76513b" stroke-width="7">
+            <path d="M330 420 V295 L440 220 L550 295 V420Z"/>
+            <path d="M760 430 V310 L850 250 L940 310 V430Z"/>
+          </g>
+          <g fill="#75a6bb" stroke="#76513b" stroke-width="5">
+            <rect x="370" y="325" width="48" height="58"/><rect x="455" y="325" width="48" height="58"/>
+            <rect x="800" y="335" width="44" height="55"/><rect x="875" y="335" width="44" height="55"/>
+          </g>
+        """
+    elif scene == "garden":
+        details = """
+          <g>
+            <path d="M150 480 V235" stroke="#76543a" stroke-width="25"/>
+            <circle cx="150" cy="210" r="105" fill="#4f965d"/>
+            <circle cx="80" cy="255" r="62" fill="#62a86b"/><circle cx="220" cy="250" r="66" fill="#5ba267"/>
+            <path d="M1080 470 V275" stroke="#76543a" stroke-width="22"/>
+            <circle cx="1080" cy="245" r="92" fill="#4a925b"/>
+          </g>
+          <path d="M0 520 H1280" stroke="#e8d7a6" stroke-width="7" stroke-dasharray="22 14"/>
+          <g fill="#f4d46e"><circle cx="245" cy="535" r="12"/><circle cx="300" cy="570" r="14"/><circle cx="1020" cy="550" r="13"/></g>
+          <g fill="#e98785"><circle cx="245" cy="535" r="5"/><circle cx="300" cy="570" r="6"/><circle cx="1020" cy="550" r="5"/></g>
+          <g stroke="#f6e6c4" stroke-width="7"><path d="M0 610 H1280 M0 660 H1280"/></g>
+          <g fill="#f4f0df" stroke="#725a42" stroke-width="5"><path d="M370 520 Q390 480 410 520 V575 H370Z"/><path d="M880 520 Q900 480 920 520 V575 H880Z"/></g>
+        """
+    elif scene == "pond":
+        details = """
+          <path d="M0 470 Q250 430 500 470 T1000 470 T1280 455 V720 H0Z" fill="#6bb3c7"/>
+          <path d="M0 560 Q260 530 520 560 T1040 560 T1280 545" fill="none" stroke="#b8e4df" stroke-width="8"/>
+          <path d="M0 650 Q270 620 560 650 T1120 640" fill="none" stroke="#b8e4df" stroke-width="6"/>
+          <g fill="#4a8859"><ellipse cx="220" cy="525" rx="48" ry="13"/><ellipse cx="1040" cy="575" rx="52" ry="14"/></g>
+          <g fill="#f4b8bc"><circle cx="220" cy="512" r="14"/><circle cx="205" cy="505" r="11"/><circle cx="235" cy="505" r="11"/></g>
+          <g stroke="#4d8655" stroke-width="8"><path d="M80 510 Q65 420 94 382 M115 500 Q145 418 130 370 M1160 500 Q1180 420 1165 375"/></g>
+          <g fill="#4d925e"><circle cx="360" cy="350" r="88"/><circle cx="1120" cy="330" r="72"/></g>
+        """
+    else:
+        details = """
+          <rect x="345" y="200" width="590" height="265" rx="12" fill="#f3d3a0" stroke="#76513b" stroke-width="9"/>
+          <path d="M305 215 L640 85 L975 215Z" fill="#b75f50" stroke="#76513b" stroke-width="9"/>
+          <rect x="565" y="315" width="150" height="150" fill="#7eacbd" stroke="#76513b" stroke-width="8"/>
+          <g fill="#9cc8d4" stroke="#76513b" stroke-width="7">
+            <rect x="395" y="255" width="88" height="84"/><rect x="797" y="255" width="88" height="84"/>
+          </g>
+          <path d="M565 465 V330 Q640 245 715 330 V465" fill="#8b6041" stroke="#76513b" stroke-width="8"/>
+          <path d="M0 520 H1280" stroke="#f3e7b6" stroke-width="7" stroke-dasharray="20 16"/>
+          <g fill="#e6bc69" stroke="#76513b" stroke-width="6"><rect x="90" y="475" width="130" height="44"/><rect x="1060" y="475" width="130" height="44"/></g>
+        """
+    return base + details + '<path d="M0 700 H1280" stroke="#4a7549" stroke-width="12"/>'
+
+
 def _speech_bubble(line: dict[str, Any] | None) -> str:
     if not line:
         return ""
@@ -374,14 +522,15 @@ def build_svg(
     height: int = HEIGHT,
 ) -> str:
     """Build a complete landscape frame for the six-shot Bengali cartoon story."""
-    t = _clamp(float(time_seconds), 0.0, DURATION)
-    shot = shot_for_time(t, dialogue)
-    boy_pose = character_pose("boy", t, dialogue)
-    uncle_pose = character_pose("shopkeeper", t, dialogue)
+    t = max(0.0, float(time_seconds))
     active_line = next(
         (line for line in dialogue if float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))),
         None,
     )
+    scene = str(active_line.get("scene", "shop")) if active_line else "shop"
+    shot = shot_for_time(t, dialogue)
+    boy_pose = character_pose("boy", t, dialogue)
+    uncle_pose = character_pose("shopkeeper", t, dialogue)
     camera_state = camera_pose(t, dialogue)
     camera_scale, camera_pan = camera_state["zoom"], camera_state["pan"]
     handover_line = _beat_line(dialogue, "handover")
@@ -433,7 +582,7 @@ def build_svg(
     camera = f'translate({640+camera_pan:.1f} 360) scale({camera_scale:.3f}) translate(-640 -360)'
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{int(width)}" height="{int(height)}"
         viewBox="0 0 1280 720" role="img" aria-label="Original Bengali 2D village-shop cartoon">
-      {_background()}
+      {_background_for_scene(scene)}
       <g id="animated-shot" data-shot="{shot}" transform="{camera}">
         {_shopkeeper(t, uncle_pose)}
         <g id="shop-counter">
