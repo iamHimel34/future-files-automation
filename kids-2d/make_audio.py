@@ -192,6 +192,7 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
             "beat": str(source.get("beat") or f"story_{len(timeline)+1:03}"),
             "voice": VOICES[source["speaker"]],
             "scene": str(source.get("scene") or "shop"),
+            "act": str(source.get("act") or "hook"),
             "action": str(source.get("action") or "talk"),
             "text": str(source["text"]).strip(),
             "bubble": str(source.get("bubble") or ""),
