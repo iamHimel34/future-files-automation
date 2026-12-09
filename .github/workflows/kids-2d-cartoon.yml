@@ -63,27 +63,41 @@ jobs:
             -framerate 24 -start_number 0 -i kids-2d/frames/%05d.png \
             -i kids-2d/artifacts/dialogue_mix.mp3 \
             -map 0:v:0 -map 1:a:0 \
-            -vf "subtitles=kids-2d/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=27,PrimaryColour=&H00FFFFFF,OutlineColour=&H00221A18,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=18'" \
+            -vf "subtitles=kids-2d/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=25,PrimaryColour=&H00FFFFFF,OutlineColour=&H00221A18,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=18'" \
             -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 24 \
             -c:a aac -b:a 160k -t "$DURATION" -movflags +faststart \
             kids-2d/artifacts/kids-2d-cartoon-pilot.mp4
 
-      - name: Create thumbnail and six scene review stills
+      - name: Create thumbnail and six story-beat review stills
         run: |
-          ffmpeg -y -ss 12.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/thumbnail.jpg
-          ffmpeg -y -ss 1.5 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-01-wide.jpg
-          ffmpeg -y -ss 4.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-02-boy.jpg
-          ffmpeg -y -ss 6.5 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-03-shopkeeper.jpg
-          ffmpeg -y -ss 11.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-04-pocket.jpg
-          ffmpeg -y -ss 18.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-05-handover.jpg
-          ffmpeg -y -ss 25.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-06-goodbye.jpg
+          python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          output = Path("kids-2d/artifacts")
+          video = output / "kids-2d-cartoon-pilot.mp4"
+          timing = json.loads((output / "dialogue_timing.json").read_text(encoding="utf-8"))
+          duration = float(timing["duration_seconds"])
+          beats = {line["beat"]: line for line in timing["lines"]}
+          captures = {
+              "review-scene-01-wide.jpg": 1.6,
+              "review-scene-02-boy.jpg": max(3.2, float(beats["request"]["end"]) - 0.7),
+              "review-scene-03-shopkeeper.jpg": float(beats["ask_money"]["start"]) + 0.7,
+              "review-scene-04-pocket.jpg": float(beats["show_pocket"]["start"]) + 0.6,
+              "review-scene-05-handover.jpg": float(beats["handover"]["start"]) + 2.8,
+              "review-scene-06-goodbye.jpg": float(beats["goodbye"]["start"]) + 0.7,
+              "thumbnail.jpg": float(beats["handover"]["start"]) + 2.8,
+          }
+          for filename, timestamp in captures.items():
+              if not 0 <= timestamp < duration - 0.2:
+                  raise ValueError(f"Review timestamp outside episode: {filename} at {timestamp:.2f}s")
+              subprocess.run([
+                  "ffmpeg", "-y", "-ss", f"{timestamp:.3f}", "-i", str(video),
+                  "-frames:v", "1", "-q:v", "2", str(output / filename),
+              ], check=True)
+              print(f"REVIEW_STILL {filename} @ {timestamp:.2f}s")
+          PY
 
       - name: Validate final MP4 streams and dimensions
         run: |

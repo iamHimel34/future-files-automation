@@ -10,7 +10,9 @@ Render a complete original Bengali 20–40 second story short in the cloud, with
 - [x] Add motion and camera drift.
 - [x] Expand the story to six scene beats.
 - [x] Reserve a clean subtitle-safe bottom band.
-- [ ] Run feature-branch cloud tests and complete render.
+- [x] Run feature-branch cloud tests and complete render.
+- [x] Reduce close-up zoom to protect subtitle clearance.
+- [x] Extract review stills from actual speech-beat timings.
 - [ ] Validate six review stills, MP4 streams and actual motion.
 - [ ] Keep YouTube publishing disabled.
 

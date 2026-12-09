@@ -15,7 +15,7 @@ Six camera scenes:
 5. Biscuit handover with independent arm and prop movement.
 6. Wide goodbye with both characters waving.
 
-The scene uses two original SVG puppet rigs, layered illustrated shop props, speech bubbles, expression/gesture changes and camera reframing. Subtitle-safe lower band must not cover character faces or feet.
+The scene uses two original SVG puppet rigs, layered illustrated shop props, speech bubbles, expression/gesture changes and camera reframing. Subtitle-safe lower band must not cover character faces or feet; close-up zoom is capped to preserve clearance. Review stills are sampled from dialogue beat timing rather than fixed timestamps.
 
 ## Audio
 Eight original Bengali dialogue lines are synthesized independently with two Edge TTS voices. The actual audio clip durations populate dialogue timing JSON; the renderer uses the active speaker interval to select mouth states. An original synthesized instrumental motif sits below the dialogue. Bengali captions are timed to the generated clips.

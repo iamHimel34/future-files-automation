@@ -59,10 +59,10 @@ def camera_pose(time_seconds: float, dialogue: list[dict[str, Any]] | None = Non
     names = ["wide_shop", "boy_closeup", "shopkeeper_closeup", "pocket_reveal", "handover_closeup", "goodbye_wide"]
     presets = {
         "wide_shop": (1.00, 0.0),
-        "boy_closeup": (1.30, 260.0),
-        "shopkeeper_closeup": (1.30, -250.0),
-        "pocket_reveal": (1.09, 105.0),
-        "handover_closeup": (1.22, -35.0),
+        "boy_closeup": (1.16, 230.0),
+        "shopkeeper_closeup": (1.16, -220.0),
+        "pocket_reveal": (1.04, 80.0),
+        "handover_closeup": (1.10, -28.0),
         "goodbye_wide": (1.00, 0.0),
     }
     shot = shot_for_time(t, lines)

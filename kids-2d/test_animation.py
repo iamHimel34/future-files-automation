@@ -48,6 +48,15 @@ class AnimationContractTests(unittest.TestCase):
         self.assertTrue(shopkeeper_wave["wave"])
         self.assertNotEqual(boy_pocket["arm_angle"], boy_walk["arm_angle"])
 
+
+    def test_closeup_zoom_preserves_subtitle_clearance(self):
+        boy_close = camera_pose(4.0, TIMELINE)
+        merchant_close = camera_pose(6.0, TIMELINE)
+        pocket = camera_pose(12.0, TIMELINE)
+        self.assertLessEqual(boy_close["zoom"], 1.18)
+        self.assertLessEqual(merchant_close["zoom"], 1.18)
+        self.assertLessEqual(pocket["zoom"], 1.06)
+
     def test_camera_moves_within_scenes(self):
         self.assertNotEqual(camera_pose(0.5, TIMELINE)["zoom"], camera_pose(2.5, TIMELINE)["zoom"])
         self.assertNotEqual(camera_pose(17.0, TIMELINE)["zoom"], camera_pose(20.0, TIMELINE)["zoom"])

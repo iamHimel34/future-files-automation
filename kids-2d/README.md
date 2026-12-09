@@ -4,7 +4,7 @@ A cloud-rendered, original Bengali cartoon short. No local rendering or paid med
 
 ## Story and animation
 
-- Six story-driven camera scenes: shop entrance, boy close-up, shopkeeper close-up, empty-pocket reveal, biscuit handover, and goodbye.
+- Six story-driven camera scenes: shop entrance, boy close-up, shopkeeper close-up, empty-pocket reveal, biscuit handover, and goodbye. Review stills are extracted from the actual dialogue beat timestamps.
 - Two original vector-puppet characters with walk-in motion, blinking, head tilts, gestures, dialogue-timed mouth states and waving.
 - Animated packet handover with the boy's receiving arm and a held-biscuit pose.
 - 8 original Bengali dialogue beats generated as separate Edge TTS clips; exact clip timings drive mouth states and SRT subtitles.
