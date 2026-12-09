@@ -11,7 +11,7 @@ import cairosvg
 from animate import build_svg
 
 
-def render_frames(dialogue_path: Path, outdir: Path, fps: int = 15) -> int:
+def render_frames(dialogue_path: Path, outdir: Path, fps: int = 24) -> int:
     if fps < 8 or fps > 30:
         raise ValueError("FPS must be between 8 and 30.")
     timing = json.loads(dialogue_path.read_text(encoding="utf-8"))
@@ -49,7 +49,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Render reusable 2D SVG puppet scenes to PNG frames.")
     parser.add_argument("--dialogue", type=Path, required=True)
     parser.add_argument("--outdir", type=Path, required=True)
-    parser.add_argument("--fps", type=int, default=15)
+    parser.add_argument("--fps", type=int, default=24)
     args = parser.parse_args()
     if not args.dialogue.exists():
         raise SystemExit(f"Dialogue timing file not found: {args.dialogue}")

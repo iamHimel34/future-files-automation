@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-09-2d-cartoon-pilot-design.md`
 
 ## Global Constraints
-- 1280×720, 16:9, 15 fps, H.264 video, AAC audio.
+- 1280×720, 16:9, 24 fps, H.264 video, AAC audio.
 - All rendering occurs on GitHub-hosted ubuntu-24.04; no user local install or render.
 - No paid API, service credits, subscription or asset licensing dependency.
 - No YouTube upload or scheduled publishing.

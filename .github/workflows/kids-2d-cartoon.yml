@@ -54,17 +54,17 @@ jobs:
           python kids-2d/render.py \
             --dialogue kids-2d/artifacts/dialogue_timing.json \
             --outdir kids-2d/frames \
-            --fps 15
+            --fps 24
 
       - name: Encode video, mix audio and burn Bengali subtitles
         run: |
           DURATION="$(python -c 'import json; print(json.load(open("kids-2d/artifacts/dialogue_timing.json", encoding="utf-8"))["duration_seconds"])')"
           ffmpeg -y \
-            -framerate 15 -start_number 0 -i kids-2d/frames/%05d.png \
+            -framerate 24 -start_number 0 -i kids-2d/frames/%05d.png \
             -i kids-2d/artifacts/dialogue_mix.mp3 \
             -map 0:v:0 -map 1:a:0 \
             -vf "subtitles=kids-2d/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=30,PrimaryColour=&H00FFFFFF,OutlineColour=&H00221A18,BorderStyle=1,Outline=4,Shadow=1,Alignment=2,MarginV=30'" \
-            -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 15 \
+            -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 24 \
             -c:a aac -b:a 160k -t "$DURATION" -movflags +faststart \
             kids-2d/artifacts/kids-2d-cartoon-pilot.mp4
 
@@ -101,7 +101,7 @@ jobs:
           v = video[0]
           assert (v.get("width"), v.get("height")) == (1280, 720), "Expected 1280x720 landscape"
           assert v.get("codec_name") == "h264", "Expected H.264 video"
-          assert Fraction(v.get("avg_frame_rate", "0/1")) == Fraction(15, 1), "Expected 15 fps"
+          assert Fraction(v.get("avg_frame_rate", "0/1")) == Fraction(24, 1), "Expected 24 fps"
           assert audio[0].get("codec_name") == "aac", "Expected AAC audio"
           duration = float(data["format"]["duration"])
           assert 10.0 <= duration <= 16.0, f"Unexpected pilot duration: {duration:.2f}s"

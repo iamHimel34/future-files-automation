@@ -146,7 +146,7 @@ async def build(outdir: Path) -> None:
     timing = {
         "title": "দোকানের ছোট্ট কথা",
         "duration_seconds": total_duration,
-        "fps": 15,
+        "fps": 24,
         "width": 1280,
         "height": 720,
         "lines": timeline,

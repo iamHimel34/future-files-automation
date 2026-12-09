@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from animate import build_svg, character_pose, shot_for_time
+from animate import build_svg, camera_pose, character_pose, shot_for_time
 
 
 class AnimationContractTests(unittest.TestCase):
@@ -40,6 +40,17 @@ class AnimationContractTests(unittest.TestCase):
         self.assertIn("<svg", svg)
         self.assertIn("দোকান", svg)
         self.assertIn("boy-mouth", svg)
+
+    def test_camera_moves_within_each_shot(self):
+        self.assertNotEqual(camera_pose(0.5)["zoom"], camera_pose(3.5)["zoom"])
+        self.assertNotEqual(camera_pose(9.0)["zoom"], camera_pose(13.0)["zoom"])
+
+    def test_closeup_keeps_animating_after_twelve_seconds(self):
+        timeline = [{"speaker": "shopkeeper", "start": 9.0, "end": 13.0}]
+        first = build_svg(12.2, timeline)
+        later = build_svg(13.2, timeline)
+        self.assertNotEqual(first, later)
+        self.assertIn('data-shot="close_up"', later)
 
     def test_time_outside_episode_is_clamped_to_valid_scene(self):
         self.assertEqual(shot_for_time(-2.0), "wide_shop")

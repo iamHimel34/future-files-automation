@@ -26,7 +26,7 @@ Replace the failed 3D-object visual direction with a small, original 2D cut-out 
 Python builds an animated SVG frame sequence from reusable character and environment components. CairoSVG rasterizes frames; FFmpeg creates an H.264/AAC video and burns SRT captions. Edge TTS produces two Bengali character voices; the audio generator writes real speech timings consumed by the renderer for mouth animation.
 
 ## Constraints
-- Output: 1280×720, 16:9, H.264 video, AAC audio, 15 fps, approximately 12–14 seconds.
+- Output: 1280×720, 16:9, H.264 video, AAC audio, 24 fps, approximately 12–14 seconds.
 - Cloud runner: ubuntu-24.04; no GPU required.
 - Free dependencies only: Python, CairoSVG, Edge TTS, FFmpeg, Noto Bengali fonts, GitHub Actions within account usage limits.
 - Workflow triggers only on pushes to this feature branch and manual dispatch; no schedule, no YouTube upload.

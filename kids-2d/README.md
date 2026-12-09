@@ -4,7 +4,7 @@ An isolated, original 2D Bengali story-cartoon pilot. It is designed to run enti
 
 ## Pilot format
 
-- 16:9 landscape, 1280×720, 15 fps.
+- 16:9 landscape, 1280×720, 24 fps.
 - Two original SVG puppet characters: a boy and a village shopkeeper.
 - A detailed village-shop background with a signboard, shelves, jars, packets and counter.
 - Three camera compositions: wide shop, two-shot conversation and closer handover shot.
