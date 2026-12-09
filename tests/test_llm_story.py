@@ -67,7 +67,7 @@ class LLMStoryTests(unittest.TestCase):
     def test_rejects_long_narration_outside_target(self):
         fake = FakeResponse(episode_payload(long_words=40))
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
-            with patch("urllib.request.urlopen", side_effect=[fake, fake, fake]):
+            with patch("urllib.request.urlopen", side_effect=[fake, fake, fake, fake, fake, fake, fake, fake, fake]):
                 self.assertIsNone(try_generate_episode("What if the Moon vanished?"))
 
 
