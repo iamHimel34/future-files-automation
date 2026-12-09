@@ -12,7 +12,7 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
-FPS = 15
+FPS = 12
 DURATION = 12.0
 WIDTH, HEIGHT = 480, 854
 
@@ -394,8 +394,10 @@ def create_scene(manifest, output, smoke):
     available_engines = scene.render.bl_rna.properties["engine"].enum_items.keys()
     if "BLENDER_EEVEE_NEXT" in available_engines:
         scene.render.engine = "BLENDER_EEVEE_NEXT"
+        scene.eevee.taa_render_samples = 8
     elif "BLENDER_EEVEE" in available_engines:
         scene.render.engine = "BLENDER_EEVEE"
+        scene.eevee.taa_render_samples = 8
     else:
         scene.render.engine = "CYCLES"
         scene.cycles.samples = 12
