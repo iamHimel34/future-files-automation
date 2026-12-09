@@ -102,6 +102,16 @@ class AnimationContractTests(unittest.TestCase):
         self.assertIn('id="scene-garden"', garden)
         self.assertNotEqual(road, garden)
 
+
+    def test_shop_counter_only_appears_in_the_shop_scene(self):
+        shop = [{"speaker": "boy", "beat": "story_001", "start": 0.5, "end": 5.0,
+                 "scene": "shop", "action": "talk", "text": "একটি কথা বলি আজ", "bubble": "একটি কথা"}]
+        garden = [{"speaker": "boy", "beat": "story_001", "start": 0.5, "end": 5.0,
+                   "scene": "garden", "action": "talk", "text": "একটি কথা বলি আজ", "bubble": "একটি কথা"}]
+        self.assertIn('id="shop-counter"', build_svg(2.0, shop))
+        self.assertNotIn('id="shop-counter"', build_svg(2.0, garden))
+        self.assertIn('id="story-sapling"', build_svg(2.0, garden))
+
     def test_time_outside_episode_is_clamped_to_last_story_scene(self):
         self.assertEqual(shot_for_time(-2.0, TIMELINE), "wide_shop")
         self.assertEqual(shot_for_time(999.0, TIMELINE), "goodbye_wide")
