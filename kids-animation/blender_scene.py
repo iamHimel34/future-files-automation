@@ -115,35 +115,35 @@ def make_bunny(mats):
     sphere("Momo - soft cream body", (0, 0, 1.02), (0.43, 0.34, 0.59), mats["cream"], root)
     sphere("Momo - soft pink tummy", (0, -0.305, 1.06), (0.25, 0.055, 0.34), mats["pink"], root, 20)
     sphere("Momo - round head", (0, 0, 0), (0.43, 0.37, 0.43), mats["cream"], head)
-    sphere("Momo - left cheek", (-0.24, -0.305, -0.13), (0.14, 0.055, 0.09), mats["blush"], head)
-    sphere("Momo - right cheek", (0.24, -0.305, -0.13), (0.14, 0.055, 0.09), mats["blush"], head)
+    sphere("Momo - left cheek", (-0.24, -0.305, 1.70), (0.14, 0.055, 0.09), mats["blush"], head)
+    sphere("Momo - right cheek", (0.24, -0.305, 1.70), (0.14, 0.055, 0.09), mats["blush"], head)
     for side in (-1, 1):
         ear = sphere(
             f"Momo - floppy ear {side}",
-            (side * 0.21, 0.02, 0.39),
+            (side * 0.21, 0.02, 2.22),
             (0.13, 0.15, 0.43),
             mats["cream"], head
         )
         ear.rotation_euler[1] = side * math.radians(12)
         inner = sphere(
             f"Momo - ear pink {side}",
-            (side * 0.21, -0.115, 0.40),
+            (side * 0.21, -0.115, 2.23),
             (0.067, 0.035, 0.31),
             mats["pink"], head, 20
         )
         inner.rotation_euler[1] = side * math.radians(12)
         sphere(
             f"Momo - eye white {side}",
-            (side * 0.145, -0.335, 0.015),
+            (side * 0.145, -0.335, 1.845),
             (0.075, 0.04, 0.095), mats["white"], head, 20
         )
         sphere(
             f"Momo - eye pupil {side}",
-            (side * 0.145, -0.372, 0.005),
+            (side * 0.145, -0.372, 1.835),
             (0.034, 0.022, 0.052), mats["ink"], head, 16
         )
-    sphere("Momo - tiny nose", (0, -0.393, -0.12), (0.055, 0.035, 0.04), mats["pink"], head, 16)
-    sphere("Momo - smile", (0, -0.374, -0.205), (0.10, 0.018, 0.027), mats["ink"], head, 16)
+    sphere("Momo - tiny nose", (0, -0.393, 1.71), (0.055, 0.035, 0.04), mats["pink"], head, 16)
+    sphere("Momo - smile", (0, -0.374, 1.625), (0.10, 0.018, 0.027), mats["ink"], head, 16)
 
     arms = []
     legs = []
@@ -185,18 +185,18 @@ def make_bird(mats, bird_color):
     for side in (-1, 1):
         sphere(
             f"Piku - eye white {side}",
-            (side * 0.13, -0.315, 0.025),
+            (side * 0.13, -0.315, 1.645),
             (0.078, 0.04, 0.095), mats["white"], head, 20
         )
         sphere(
             f"Piku - eye pupil {side}",
-            (side * 0.13, -0.351, 0.012),
+            (side * 0.13, -0.351, 1.632),
             (0.035, 0.022, 0.052), mats["ink"], head, 16
         )
         wing = empty(f"Piku - wing pivot {side}", (side * 0.31, 0.0, 1.20), root)
         sphere(
             f"Piku - wing {side}",
-            (side * 0.17, -0.015, -0.01),
+            (side * 0.48, -0.015, 1.19),
             (0.23, 0.13, 0.34), bird_color, wing, 20
         )
     beak = cylinder(
