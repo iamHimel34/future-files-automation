@@ -505,11 +505,11 @@ def _plant_prop(time_seconds: float, line: dict[str, Any] | None) -> str:
     x = 640
     leaf_y = -95 if recovered else -78
     crack = (
-        '<path d="M-40 -8 L-28 2 L-37 14" fill="none" stroke="#5f4032" stroke-width="4" stroke-linecap="round"/>'
+        '<path id="sapling-crack" d="M-40 -8 L-28 2 L-37 14" fill="none" stroke="#5f4032" stroke-width="4" stroke-linecap="round"/>'
         if act in {"clue_hunt", "discovery"} else ""
     )
     patch = (
-        '<path d="M-44 -5 Q-25 -17 -4 -7 L-9 8 Q-30 14 -46 5Z" fill="#9b7855" stroke="#654936" stroke-width="3"/>'
+        '<path id="sapling-repair-patch" d="M-44 -5 Q-25 -17 -4 -7 L-9 8 Q-30 14 -46 5Z" fill="#9b7855" stroke="#654936" stroke-width="3"/>'
         if act in {"teamwork", "resolution", "reflection"} else ""
     )
     leaf_left = -17.0 + sway * droop
