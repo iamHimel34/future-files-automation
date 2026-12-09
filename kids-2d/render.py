@@ -78,6 +78,10 @@ def draw_bengali_overlays(
     image: Image.Image,
     time_seconds: float,
     lines: list[dict],
+    *,
+    include_sign: bool = True,
+    include_bubble: bool = True,
+    include_subtitle: bool = True,
 ) -> Image.Image:
     """Draw sign, speech bubble and subtitles with proper Bengali OpenType shaping."""
     frame = image.convert("RGBA")
@@ -96,7 +100,7 @@ def draw_bengali_overlays(
             break
 
     # Shop sign text is rasterized with RAQM, not Cairo's unshaped SVG text.
-    if current_scene == "shop":
+    if include_sign and current_scene == "shop":
         sign_font = _font(39, True)
         sign_text = "মায়ের দোয়া দোকান"
         while draw.textlength(sign_text, font=sign_font, language="bn") > 420 and sign_font.size > 28:
@@ -118,7 +122,7 @@ def draw_bengali_overlays(
     if active:
         who = active.get("speaker")
         bubble = str(active.get("bubble", "")).strip()
-        if bubble:
+        if include_bubble and bubble:
             x = 245.0 if who == "boy" else 760.0
             left, top = _transform(x, 175.0, camera)
             right, bottom = _transform(x + 375.0, 278.0, camera)
@@ -175,7 +179,7 @@ def draw_bengali_overlays(
 
         # Clean, two-to-four-line caption panel. No oversized single-line subtitle.
         subtitle = str(active.get("text", "")).strip()
-        if subtitle:
+        if include_subtitle and subtitle:
             panel = (64, 586, 1216, 710)
             draw.rounded_rectangle(
                 panel,
@@ -239,7 +243,14 @@ def load_timing(dialogue_path: Path) -> tuple[list[dict], float]:
     return lines, duration
 
 
-def render_frame(time_seconds: float, lines: list[dict]) -> Image.Image:
+def render_frame(
+    time_seconds: float,
+    lines: list[dict],
+    *,
+    include_sign: bool = True,
+    include_bubble: bool = True,
+    include_subtitle: bool = True,
+) -> Image.Image:
     svg = build_svg(time_seconds, lines)
     png = cairosvg.svg2png(
         bytestring=svg.encode("utf-8"),
@@ -247,7 +258,14 @@ def render_frame(time_seconds: float, lines: list[dict]) -> Image.Image:
         output_height=HEIGHT,
     )
     base = Image.open(io.BytesIO(png)).convert("RGB")
-    return draw_bengali_overlays(base, time_seconds, lines)
+    return draw_bengali_overlays(
+        base,
+        time_seconds,
+        lines,
+        include_sign=include_sign,
+        include_bubble=include_bubble,
+        include_subtitle=include_subtitle,
+    )
 
 
 def render_frames(dialogue_path: Path, outdir: Path, fps: int = 32) -> int:
