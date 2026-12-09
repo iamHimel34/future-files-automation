@@ -10,7 +10,7 @@ A cloud-rendered Bengali children's cartoon pipeline using original scripts, two
 - Dialogue-driven character actions include walking, pointing, looking, waving, surprise, cheering and clapping.
 - A changing sapling prop visually reflects the story's problem, investigation and recovery.
 - Bengali speech bubbles, the shop sign and subtitles are rasterized using Pillow's RAQM shaping engine with Noto Sans Bengali. SVG/Cairo text is deliberately not used for Bengali glyph shaping.
-- Landscape captions are measured and wrapped into a restrained lower panel. The Short gets its own 9:16 speaker-focused crop and separately timed, larger Bengali captions.
+- Landscape captions are measured and wrapped into a restrained lower panel. The Short is re-rendered from the same animated scene timeline in native 9:16 composition, with landscape sign/bubbles omitted and its own separately timed, larger Bengali captions shaped with RAQM.
 
 ## Editorial story quality
 
