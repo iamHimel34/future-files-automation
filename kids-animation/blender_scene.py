@@ -82,7 +82,6 @@ def cylinder(name, location, radius, depth, mat, rotation=(0, 0, 0), parent=None
     bevel = obj.modifiers.new("Soft cartoon edges", "BEVEL")
     bevel.width = min(0.04, radius * 0.22)
     bevel.segments = 3
-    obj.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
     if mat:
         obj.data.materials.append(mat)
     shade_smooth(obj)
