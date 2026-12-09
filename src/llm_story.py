@@ -80,147 +80,162 @@ def _parse_episode_json(raw: str) -> dict[str, Any]:
 
 
 def try_generate_episode(topic: str) -> dict[str, Any] | None:
-    """Generate an episode through OpenRouter; return None only after robust retries fail."""
+    """Generate three independently validated story pairs through OpenRouter."""
     api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not api_key:
         print("OpenRouter key not configured; creating a clearly labelled local preview. No preview is eligible for publishing.")
         return None
 
     model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
-    system_prompt = (
-        "You are the original lead writer for Future Files After Dark, a channel publishing three-part fictional suspense anthologies. "
-        "Create grounded, original first-person stories with the restrained pacing of an audio storyteller: intimate, conversational, observant, and quietly unsettling. "
-        "Use broad suspense/horror genre conventions only. Do not imitate any existing creator's exact voice, signature phrases, scripts, branding, or known story premises. "
-        "The episode contains exactly THREE distinct fictional stories. Use exactly six scenes: scenes 1-2 are story one, scenes 3-4 are story two, and scenes 5-6 are story three. "
-        "Each pair must be a complete mini-story with its own narrator, ordinary setting, specific unsettling incident, escalation, and satisfying or lingering ending. "
-        "Narrate every story in first person ('I', 'my', 'we') as a personal account, but clearly label the work as fiction in the description. Never claim the stories are true, verified, submitted by viewers, or real events. "
-        "The long narration must be 190-215 words per scene, for an approximately 8-10 minute landscape episode. Keep spoken English natural, use contractions, and vary sentence length. "
-        "The six short_narration lines must each be 11-17 words and work together as a 35-55 second teaser without revealing every ending. "
-        "Each story should open with a concrete detail or event, build tension through plausible cause and effect, and avoid generic filler, repeated beats, and over-explaining the mystery. "
-        "Use fresh settings and varied endings. Avoid cliches such as 'I will never forget', 'you won't believe', 'the real danger', or 'it was only the beginning'. "
-        "Keep the suspense non-graphic: no gore, explicit injury detail, sexual content, or instructions for wrongdoing. Do not involve identifiable real people. "
-        "Visual prompts must begin with a concise searchable subject/place (for example, 'Empty apartment hallway, ...'), then describe a different realistic cinematic still for that scene. Vary location, object, framing, and lighting. No text rendered inside images. "
-        "The hook must be 8-24 words, begin with a concrete unsettling event, and be suitable as the first spoken line. Captions must be 2-5 words, punchy but not clickbait. Set seconds to 6. "
-        "Write a specific title under 60 characters without claiming the stories are true. Description must say these are original fictional stories and include one natural viewer question. "
-        "Return ONLY valid JSON with keys title, description, tags, hook, scenes. tags must be an array of 5-8 short strings. Each scene needs visual_prompt, caption, short_narration, narration, seconds. No extra keys, markdown fences, or preamble."
-    )
-    base_payload = {
-        "model": model,
-        "temperature": 0.85,
-        "max_tokens": 8000,
-        # Prevent reasoning-first free models from consuming the entire completion budget.
-        "reasoning": {"enabled": False},
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": f"Create one original After Dark episode from this collection premise: {topic}. The three stories must be distinct fictional first-person accounts."},
-        ],
-        "response_format": {"type": "json_object"},
-    }
+    episode: dict[str, Any] = {}
+    all_scenes: list[dict[str, Any]] = []
+    settings = [
+        "a quiet overnight workplace, with an unusual but plausible access record",
+        "an ordinary residential building, with a confusing sound or building-system event",
+        "a late-night roadside business, with a stranger and an unexplained detail",
+    ]
 
-    last_error: Exception | None = None
-    for attempt in range(3):
-        payload = json.loads(json.dumps(base_payload))
-        if attempt >= 1:
-            # Some free endpoints return empty or non-text structured output. Retry in plain text.
-            payload.pop("response_format", None)
-            payload["temperature"] = 0.65
-            payload["max_tokens"] = 8000
-            if attempt == 2:
-                payload["temperature"] = 0.5
-                payload["messages"][1]["content"] += (
-                    "\\nKeep all six narration scenes complete at 175-235 words each. "
-                    "Do not summarize or shorten the stories to fit the response."
-                )
-            payload["messages"][1]["content"] += (
-                "\nReturn the full six-scene episode now. The entire response must be one JSON object, "
-                "with no Markdown, preamble, tool calls, or extra keys."
-            )
-        request = urllib.request.Request(
-            "https://openrouter.ai/api/v1/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "HTTP-Referer": "https://github.com/iamHimel34/future-files-automation",
-                "X-Title": "Future Files Automation",
-            },
-            method="POST",
+    for story_number, setting in enumerate(settings, start=1):
+        system_prompt = (
+            "You are an original suspense anthology writer for Future Files After Dark. "
+            "Write restrained, conversational, first-person fictional suspense. Do not imitate any existing creator, "
+            "their scripts, signature phrases, branding, or known premises. Keep it non-graphic and suitable for a broad audience. "
+            f"This is story {story_number} of a three-story episode. It must be a distinct, self-contained mini-story. "
+            "Return exactly TWO scenes for this one story, in chronological order. Together the two narration fields must form "
+            "one complete story with an ordinary setting, concrete unsettling incident, plausible escalation, and a satisfying or lingering ending. "
+            "Each narration field MUST contain 180-210 words. Do not summarize, outline, or stop early. "
+            "Each short_narration field MUST contain 11-17 words. Each caption must contain 2-5 words. "
+            "Each visual_prompt must contain at least 10 words, start with a searchable place or subject, and describe a distinct realistic cinematic still. "
+            "Return one JSON object with keys title, description, tags, hook, scenes. The scenes array must contain exactly two objects, "
+            "each with visual_prompt, caption, short_narration, narration. Include useful title/description/tags/hook metadata. "
+            "The description must clearly say these are fictional stories, not verified events. The hook must be 8-24 words. "
+            "No Markdown, preamble, commentary, or extra keys."
         )
-        try:
+        user_prompt = (
+            f"Episode collection premise: {topic}. Write only story {story_number} of 3. "
+            f"Use this distinct setting direction: {setting}. Do not refer to the other stories. "
+            "Scene 1 establishes the incident and raises a specific question. Scene 2 escalates naturally and resolves or deliberately leaves that question open. "
+            "Make the narration full-length: 180-210 words in EACH scene, not total. Return exactly two scenes."
+        )
+
+        part: dict[str, Any] | None = None
+        last_error: Exception | None = None
+        for attempt in range(3):
+            payload = {
+                "model": model,
+                "temperature": 0.8 if attempt == 0 else 0.55,
+                "max_tokens": 4200,
+                "reasoning": {"enabled": False},
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {
+                        "role": "user",
+                        "content": user_prompt + (
+                            "\nSTRICT REPAIR: Output exactly two complete scenes. Each narration must be 180-210 words. Do not shorten."
+                            if attempt > 0 else ""
+                        ),
+                    },
+                ],
+                "response_format": {"type": "json_object"},
+            }
+            request = urllib.request.Request(
+                "https://openrouter.ai/api/v1/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "https://github.com/iamHimel34/future-files-automation",
+                    "X-Title": "Future Files Automation",
+                },
+                method="POST",
+            )
             try:
-                with urllib.request.urlopen(request, timeout=120) as response:
-                    response_data = json.loads(response.read().decode("utf-8"))
-            except urllib.error.HTTPError as exc:
-                body = exc.read().decode("utf-8", errors="replace")[:220]
-                retryable = exc.code in {408, 409, 425, 429, 500, 502, 503, 504}
-                if retryable and attempt < 2:
-                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
-                    try:
-                        delay = (
-                            max(0.0, min(float(retry_after), 30.0))
-                            if retry_after is not None
-                            else min(5.0 * (2 ** attempt), 30.0)
-                        )
-                    except (TypeError, ValueError):
-                        delay = min(5.0 * (2 ** attempt), 30.0)
-                    print(
-                        f"OpenRouter HTTP {exc.code}; retrying through the free-model router "
-                        f"after {delay:g}s."
-                    )
-                    if delay:
-                        time.sleep(delay)
-                    continue
-                raise ValueError(f"OpenRouter HTTP {exc.code}: {body}") from exc
+                try:
+                    with urllib.request.urlopen(request, timeout=120) as response:
+                        response_data = json.loads(response.read().decode("utf-8"))
+                except urllib.error.HTTPError as exc:
+                    body = exc.read().decode("utf-8", errors="replace")[:220]
+                    retryable = exc.code in {408, 409, 425, 429, 500, 502, 503, 504}
+                    if retryable and attempt < 2:
+                        retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                        try:
+                            delay = (
+                                max(0.0, min(float(retry_after), 20.0))
+                                if retry_after else min(4.0 * (2 ** attempt), 20.0)
+                            )
+                        except (TypeError, ValueError):
+                            delay = min(4.0 * (2 ** attempt), 20.0)
+                        print(f"OpenRouter HTTP {exc.code} for story {story_number}; retrying after {delay:g}s.")
+                        if delay:
+                            time.sleep(delay)
+                        continue
+                    raise ValueError(f"OpenRouter HTTP {exc.code}: {body}") from exc
 
-            actual_model = str(response_data.get("model", model)) if isinstance(response_data, dict) else model
-            raw = _extract_message_text(response_data)
-            episode = _parse_episode_json(raw)
-            scenes = episode.get("scenes")
-            if not isinstance(scenes, list) or len(scenes) != 6:
-                raise ValueError("LLM response must contain exactly six scenes")
-            for index, scene in enumerate(scenes, start=1):
-                if not isinstance(scene, dict):
-                    raise ValueError(f"LLM scene {index} is not a JSON object")
-                for key in ("visual_prompt", "caption", "short_narration", "narration"):
-                    if not isinstance(scene.get(key), str) or not scene[key].strip():
-                        raise ValueError(f"LLM scene {index} is missing required text: {key}")
-                short_words = len(scene["short_narration"].split())
-                long_words = len(scene["narration"].split())
-                if not 11 <= short_words <= 17:
-                    raise ValueError(f"Short narration in scene {index} has {short_words} words; expected 11-17")
-                if not 175 <= long_words <= 235:
-                    raise ValueError(f"Long narration in scene {index} has {long_words} words; expected 175-235")
-                if len(scene["caption"].split()) > 5:
-                    raise ValueError(f"Scene {index} caption exceeds five words")
-                scene["seconds"] = 6
+                raw = _extract_message_text(response_data)
+                part = _parse_episode_json(raw)
+                scenes = part.get("scenes")
+                if not isinstance(scenes, list) or len(scenes) != 2:
+                    raise ValueError(f"Story {story_number}: model must return exactly two scenes")
+                for index, scene in enumerate(scenes, start=1):
+                    if not isinstance(scene, dict):
+                        raise ValueError(f"Story {story_number}, scene {index}: invalid scene object")
+                    for key in ("visual_prompt", "caption", "short_narration", "narration"):
+                        if not isinstance(scene.get(key), str) or not scene[key].strip():
+                            raise ValueError(f"Story {story_number}, scene {index}: missing {key}")
+                    short_words = len(scene["short_narration"].split())
+                    long_words = len(scene["narration"].split())
+                    if not 11 <= short_words <= 17:
+                        raise ValueError(f"Story {story_number}, scene {index}: short narration has {short_words} words")
+                    if not 175 <= long_words <= 235:
+                        raise ValueError(f"Story {story_number}, scene {index}: long narration has {long_words} words")
+                    if not 2 <= len(scene["caption"].split()) <= 5:
+                        raise ValueError(f"Story {story_number}, scene {index}: caption must be 2-5 words")
+                    if len(scene["visual_prompt"].split()) < 8:
+                        raise ValueError(f"Story {story_number}, scene {index}: visual prompt is too short")
+                    scene["seconds"] = 6
 
-            if not isinstance(episode.get("title"), str) or not episode["title"].strip():
-                raise ValueError("LLM response has no title")
-            description = episode.get("description")
-            if not isinstance(description, str) or len(description.strip()) < 100:
-                episode["description"] = (
-                    f"{str(description or '').strip()}\n\n"
-                    f"Future Files explores the speculative scenario: {topic}. "
-                    "What would you do if it happened? #FutureFiles"
-                ).strip()
-            tags = episode.get("tags")
-            if not isinstance(tags, list):
-                tags = []
-            tags = [str(tag).strip() for tag in tags if str(tag).strip()]
-            defaults = ["future files", "what if", "speculative science", "future scenarios", "cinematic story"]
-            episode["tags"] = list(dict.fromkeys(tags + defaults))[:8]
-            hook_text = episode.get("hook")
-            hook_word_count = len(hook_text.split()) if isinstance(hook_text, str) else 0
-            if not isinstance(hook_text, str) or not 8 <= hook_word_count <= 32:
-                # Use a complete, already-validated teaser line rather than a weak model-generated fragment.
-                episode["hook"] = scenes[0]["short_narration"]
-            print(f"Generated episode with OpenRouter model: {actual_model} (attempt {attempt + 1})")
-            return episode
-        except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, IndexError) as exc:
-            last_error = exc
-            print(f"OpenRouter attempt {attempt + 1}/3 failed: {type(exc).__name__}: {str(exc)[:220]}")
-            if attempt < 2:
-                print("Retrying with a simpler JSON-only request.")
-    error_name = type(last_error).__name__ if last_error else "unknown"
-    print(f"OpenRouter generation failed after three attempts ({error_name}); using a clearly labelled local preview story.")
-    return None
+                if story_number == 1:
+                    episode = {
+                        "title": str(part.get("title", "")).strip(),
+                        "description": str(part.get("description", "")).strip(),
+                        "tags": part.get("tags", []),
+                        "hook": str(part.get("hook", "")).strip(),
+                    }
+                all_scenes.extend(scenes)
+                print(f"Generated story {story_number}/3 using OpenRouter.")
+                break
+            except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, IndexError) as exc:
+                last_error = exc
+                print(f"OpenRouter story {story_number}, attempt {attempt + 1}/3 failed: {type(exc).__name__}: {str(exc)[:200]}")
+                if attempt == 2:
+                    print(f"Story {story_number} failed validation after three attempts.")
+
+        if part is None:
+            error_name = type(last_error).__name__ if last_error else "unknown"
+            print(f"OpenRouter could not produce story {story_number}: {error_name}. Using non-publishable preview fallback.")
+            return None
+
+    if len(all_scenes) != 6:
+        print("OpenRouter did not return all six validated scenes; refusing partial episode.")
+        return None
+    if len(episode.get("title", "")) < 12:
+        print("OpenRouter episode metadata missing a usable title.")
+        return None
+
+    description = episode.get("description", "")
+    if len(description) < 100 or "fiction" not in description.lower():
+        episode["description"] = (
+            f"{description}\n\nThese are original fictional suspense stories, not reports of real events. "
+            "Which story would you have found most unsettling?"
+        ).strip()
+    tags = episode.get("tags")
+    if not isinstance(tags, list):
+        tags = []
+    defaults = ["future files", "fictional horror stories", "scary stories", "first person horror", "suspense stories"]
+    episode["tags"] = list(dict.fromkeys([str(tag).strip() for tag in tags if str(tag).strip()] + defaults))[:8]
+    hook = episode.get("hook", "")
+    if not isinstance(hook, str) or not 8 <= len(hook.split()) <= 32:
+        episode["hook"] = all_scenes[0]["short_narration"]
+    episode["scenes"] = all_scenes
+    print("Generated complete six-scene episode using three validated OpenRouter story requests.")
+    return episode
