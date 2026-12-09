@@ -128,10 +128,8 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         if not isinstance(source_lines, list) or len(source_lines) < 48:
             raise ValueError("A long-form story must contain at least 48 validated dialogue turns.")
 
-    timeline = []
-    cursor = 0.35
     clip_paths = []
-    highlight_start = 0.0
+    raw_durations = []
     for index, source in enumerate(source_lines, start=1):
         speaker = source.get("speaker")
         if speaker not in VOICES:
@@ -140,16 +138,46 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         if len(text.split()) < 3:
             raise ValueError(f"Dialogue line {index} is empty or too short.")
         clip = clips_dir / f"line-{index:03}.mp3"
-        rate = "-6%" if target_duration else "+0%"
-        await synthesize_line(text, VOICES[speaker], clip, rate=rate)
+        await synthesize_line(text, VOICES[speaker], clip, rate="+0%")
+        raw_durations.append(probe_duration(clip))
+        clip_paths.append(clip)
+
+    gap_seconds = 0.28 if target_duration else 0.38
+    leading_and_trailing = 0.90
+    tempo = 1.0
+    if target_duration is not None:
+        target_speech_duration = float(target_duration) - leading_and_trailing - gap_seconds * max(0, len(source_lines) - 1)
+        raw_speech_duration = sum(raw_durations)
+        tempo = raw_speech_duration / target_speech_duration
+        if not 0.80 <= tempo <= 1.25:
+            raise RuntimeError(
+                f"Natural dialogue total is {raw_speech_duration:.1f}s; reaching the target would require "
+                f"an unsuitable speech-speed factor ({tempo:.2f}x). Regenerate the script."
+            )
+        if abs(tempo - 1.0) > 0.01:
+            for clip in clip_paths:
+                adjusted = clip.with_name(clip.stem + "-timed.mp3")
+                run([
+                    "ffmpeg", "-y", "-loglevel", "error", "-i", str(clip),
+                    "-filter:a", f"atempo={tempo:.6f}",
+                    "-codec:a", "libmp3lame", "-b:a", "160k", str(adjusted),
+                ])
+                if not adjusted.exists() or adjusted.stat().st_size < 1024:
+                    raise RuntimeError(f"Audio duration adjustment failed for {clip.name}")
+                adjusted.replace(clip)
+
+    timeline = []
+    cursor = 0.35
+    highlight_start = 0.0
+    for source, clip in zip(source_lines, clip_paths):
         duration = probe_duration(clip)
         item = {
-            "speaker": speaker,
-            "beat": str(source.get("beat") or f"story_{index:03}"),
-            "voice": VOICES[speaker],
+            "speaker": source["speaker"],
+            "beat": str(source.get("beat") or f"story_{len(timeline)+1:03}"),
+            "voice": VOICES[source["speaker"]],
             "scene": str(source.get("scene") or "shop"),
             "action": str(source.get("action") or "talk"),
-            "text": text,
+            "text": str(source["text"]).strip(),
             "bubble": str(source.get("bubble") or ""),
             "short_highlight": bool(source.get("short_highlight", False)),
             "start": round(cursor, 3),
@@ -158,16 +186,10 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         timeline.append(item)
         if item["short_highlight"]:
             highlight_start = max(0.0, item["start"] - 7.0)
-        clip_paths.append(clip)
-        cursor = item["end"] + (0.28 if target_duration else 0.38)
+        cursor = item["end"] + gap_seconds
 
     spoken_duration = round(cursor + 0.55, 3)
     if target_duration is not None:
-        if spoken_duration < target_duration - 50 or spoken_duration > target_duration + 8:
-            raise RuntimeError(
-                f"Spoken story duration is {spoken_duration:.1f}s; expected about {target_duration:.0f}s. "
-                "Regenerate the story rather than padding a short script."
-            )
         total_duration = float(target_duration)
     else:
         total_duration = spoken_duration
