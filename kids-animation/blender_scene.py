@@ -48,15 +48,10 @@ def shade_smooth(obj):
     return obj
 
 def parent_keep_world(obj, parent):
-    # Keep each mesh in the character's intended world layout while preserving
-    # a shared animation root. The root stores a horizontal offset; nested
-    # controls inherit it so head/arm pivots remain correctly aligned.
-    world = obj.matrix_world.copy()
-    offset_x = float(parent.get("kids_world_offset_x", 0.0))
-    world.translation.x += offset_x
+    # Preserve the current world transform while parenting. Character roots
+    # are translated only after all their controls and meshes are assembled.
     obj.parent = parent
-    obj.matrix_world = world
-    obj["kids_world_offset_x"] = offset_x
+    obj.matrix_parent_inverse = parent.matrix_world.inverted()
 
 def empty(name, location=(0, 0, 0), parent=None):
     obj = bpy.data.objects.new(name, None)
@@ -116,7 +111,6 @@ def curve(name, points, mat, bevel_depth=0.025, parent=None):
 def make_bunny(mats):
     root = empty("Momo - character root")
     root.location.x = 0.0
-    root["kids_world_offset_x"] = -1.25
     root.scale = (0.92, 0.92, 0.92)
     head = empty("Momo - head control", (0, 0, 1.83), root)
     sphere("Momo - soft cream body", (0, 0, 1.02), (0.43, 0.34, 0.59), mats["cream"], root)
@@ -180,12 +174,13 @@ def make_bunny(mats):
             (0.19, 0.25, 0.12), mats["pink"], hip
         )
         legs.append(hip)
+    root.location.x = -0.88
+    root.location.x = 0.88
     return root, head, arms, legs
 
 def make_bird(mats, bird_color):
     root = empty("Piku - character root")
     root.location.x = 0.0
-    root["kids_world_offset_x"] = 1.22
     root.scale = (0.86, 0.86, 0.86)
     sphere("Piku - round bird body", (0, 0, 1.0), (0.43, 0.34, 0.49), bird_color, root)
     head = empty("Piku - head control", (0, 0, 1.62), root)
@@ -330,7 +325,7 @@ def create_scene(manifest, output, smoke):
     for i, x in enumerate([-2.2, -1.35, 1.45, 2.25]):
         z = 3.65 + (i % 2) * 0.38
         root = empty(f"Balloon control {i}")
-        make_balloon(i, 0, z, mats["balloons"][i], root)
+        make_balloon(i, x * 0.72, z, mats["balloons"][i], root)
         balloons.append(root)
 
     # Camera is portrait and frames both full characters.
@@ -338,9 +333,9 @@ def create_scene(manifest, output, smoke):
     camera = bpy.data.objects.new("Kids cartoon portrait camera", camera_data)
     bpy.context.collection.objects.link(camera)
     camera.location = (0, -12.7, 4.25)
-    look_at(camera, (0, 0.65, 2.15))
+    look_at(camera, (0, 0.65, 2.20))
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 4.0
+    camera.data.ortho_scale = 5.8
     bpy.context.scene.camera = camera
 
     # Broad soft sources create readable forms without noisy path tracing.
