@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kids-cartoon-render-\${{ github.ref }}
+  group: kids-cartoon-render-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -60,7 +60,7 @@ jobs:
         env:
           KIDS_TTS_VOICE: bn-BD-NabanitaNeural
         run: |
-          SEED="\${{ inputs.seed || github.run_number }}"
+          SEED="${{ inputs.seed || github.run_number }}"
           python kids-animation/make_audio.py --seed "$SEED"
 
       - name: Render and validate one Blender smoke-test frame
@@ -68,7 +68,7 @@ jobs:
           blender --background --factory-startup \
             --python kids-animation/blender_scene.py -- \
             --output "$RUNNER_TEMP/kids-cartoon-smoke.png" \
-            --seed "\${{ inputs.seed || github.run_number }}" \
+            --seed "${{ inputs.seed || github.run_number }}" \
             --smoke-test
           test -s "$RUNNER_TEMP/kids-cartoon-smoke.png"
 
@@ -77,7 +77,7 @@ jobs:
           blender --background --factory-startup \
             --python kids-animation/blender_scene.py -- \
             --output "$GITHUB_WORKSPACE/kids-animation/artifacts/kids-cartoon-silent.mp4" \
-            --seed "\${{ inputs.seed || github.run_number }}"
+            --seed "${{ inputs.seed || github.run_number }}"
 
       - name: Add Bangla rhyme audio and timed captions
         run: |
@@ -125,7 +125,7 @@ jobs:
       - name: Upload review artifact (not to YouTube)
         uses: actions/upload-artifact@v4
         with:
-          name: kids-cartoon-pilot-\${{ github.run_number }}
+          name: kids-cartoon-pilot-${{ github.run_number }}
           path: |
             kids-animation/artifacts/kids-cartoon-pilot.mp4
             kids-animation/artifacts/thumbnail.jpg
