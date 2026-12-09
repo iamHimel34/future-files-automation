@@ -1,11 +1,6 @@
 name: Kids Cartoon Pilot Render
 
 on:
-  push:
-    branches: [main, kids-animation-pipeline]
-    paths:
-      - "kids-animation/**"
-      - ".github/workflows/kids-cartoon.yml"
   pull_request:
     paths:
       - "kids-animation/**"
@@ -24,8 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: kids-cartoon-render-${{ github.ref }}
-  cancel-in-progress: false
+  group: kids-cartoon-render-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   render:
@@ -44,7 +39,7 @@ jobs:
       - name: Install free rendering and subtitle tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg fonts-noto-core
+          sudo apt-get install -y blender ffmpeg fonts-noto-core libegl1 libegl-mesa0 libgl1-mesa-dri
           blender --version
           ffmpeg -version | head -n 2
 
@@ -65,7 +60,7 @@ jobs:
 
       - name: Render and validate one Blender smoke-test frame
         run: |
-          blender --background --factory-startup \
+          LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5 blender --background --factory-startup \
             --python kids-animation/blender_scene.py -- \
             --output "$RUNNER_TEMP/kids-cartoon-smoke.png" \
             --seed "${{ inputs.seed || github.run_number }}" \
@@ -74,7 +69,7 @@ jobs:
 
       - name: Render the complete 3D cartoon animation
         run: |
-          blender --background --factory-startup \
+          LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5 blender --background --factory-startup \
             --python kids-animation/blender_scene.py -- \
             --output "$GITHUB_WORKSPACE/kids-animation/artifacts/kids-cartoon-silent.mp4" \
             --seed "${{ inputs.seed || github.run_number }}"
