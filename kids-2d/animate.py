@@ -407,8 +407,7 @@ def _background() -> str:
             stroke="#4b3528" stroke-width="8"/>
       <rect x="418" y="52" width="444" height="70" rx="7" fill="none"
             stroke="#d6b56e" stroke-width="4"/>
-      <text x="640" y="98" text-anchor="middle" font-family="Noto Sans Bengali, sans-serif"
-            font-size="39" font-weight="bold" fill="#fff1d1">মায়ের দোয়া দোকান</text>
+
     </g>
     <g opacity=".9">
       <path d="M105 80 V38 M92 38 H118" stroke="#594437" stroke-width="6" stroke-linecap="round"/>
@@ -496,24 +495,8 @@ def _background_for_scene(scene: str) -> str:
 
 
 def _speech_bubble(line: dict[str, Any] | None) -> str:
-    if not line:
-        return ""
-    who = line.get("speaker")
-    text = escape(str(line.get("bubble", "")))
-    if not text:
-        return ""
-    x = 245 if who == "boy" else 760
-    anchor = x + 185
-    return f"""
-    <g id="speech-bubble">
-      <path d="M{x} 198 Q{x} 175 {x+26} 175 H{x+350} Q{x+375} 175 {x+375} 201
-               V253 Q{x+375} 278 {x+350} 278 H{anchor+12} L{anchor-5} 301 L{anchor-8} 278
-               H{x+26} Q{x} 278 {x} 253Z"
-            fill="#fff9eb" stroke="#4a342b" stroke-width="5" stroke-linejoin="round"/>
-      <text x="{x+188}" y="241" text-anchor="middle" font-family="Noto Sans Bengali, sans-serif"
-            font-size="26" font-weight="bold" fill="#392a27">{text}</text>
-    </g>
-    """
+    # Bengali text is drawn with Pillow/RAQM after SVG rasterization for proper shaping.
+    return ""
 
 
 def build_svg(
