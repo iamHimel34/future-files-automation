@@ -83,7 +83,7 @@ jobs:
             -vf "subtitles=kids-animation/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=25,PrimaryColour=&H00FFFFFF,OutlineColour=&H00151525,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=105'" \
             -map 0:v:0 -map 1:a:0 \
             -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p \
-            -c:a aac -b:a 160k -t 18 -movflags +faststart \
+            -c:a aac -b:a 160k -t 12 -movflags +faststart \
             kids-animation/artifacts/kids-cartoon-pilot.mp4
 
       - name: Create thumbnail
@@ -113,7 +113,7 @@ jobs:
           assert audio, "No audio stream"
           assert (video[0].get("width"), video[0].get("height")) == (480, 854), "Unexpected dimensions"
           duration = float(data["format"]["duration"])
-          assert 17.0 <= duration <= 18.5, f"Unexpected duration: {duration}"
+          assert 11.0 <= duration <= 12.5, f"Unexpected duration: {duration}"
           assert video[0].get("codec_name") == "h264", "Expected H.264 video"
           print(f"VALID: {duration:.2f}s, 480x854 H.264, audio present, {path.stat().st_size} bytes")
           PY
