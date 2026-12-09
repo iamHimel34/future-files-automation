@@ -49,7 +49,7 @@ jobs:
           ffmpeg -version | head -n 2
 
       - name: Install free story, voice and SVG dependencies
-        run: python -m pip install --disable-pip-version-check CairoSVG edge-tts
+        run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow Pillow
 
       - name: Compile and test the pipeline
         run: |
@@ -79,7 +79,6 @@ jobs:
             -i kids-2d/artifacts/episode-raw.mp4 \
             -i kids-2d/artifacts/dialogue_mix.mp3 \
             -map 0:v:0 -map 1:a:0 \
-            -vf "subtitles=kids-2d/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=25,PrimaryColour=&H00FFFFFF,OutlineColour=&H00221A18,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=18'" \
             -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 32 \
             -c:a aac -b:a 160k -t 600 -movflags +faststart \
             kids-2d/artifacts/kids-2d-cartoon-long.mp4
