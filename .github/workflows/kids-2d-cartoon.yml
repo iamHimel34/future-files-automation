@@ -39,7 +39,7 @@ jobs:
           fc-match "Noto Sans Bengali"
 
       - name: Install free Python tools
-        run: python -m pip install --disable-pip-version-check CairoSVG edge-tts
+        run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow Pillow
 
       - name: Compile and test the animation code
         run: |
@@ -63,8 +63,7 @@ jobs:
             -framerate 32 -start_number 0 -i kids-2d/frames/%05d.png \
             -i kids-2d/artifacts/dialogue_mix.mp3 \
             -map 0:v:0 -map 1:a:0 \
-            -vf "subtitles=kids-2d/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=25,PrimaryColour=&H00FFFFFF,OutlineColour=&H00221A18,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=18'" \
-            -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 32 \
+              -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 32 \
             -c:a aac -b:a 160k -t "$DURATION" -movflags +faststart \
             kids-2d/artifacts/kids-2d-cartoon-pilot.mp4
 
