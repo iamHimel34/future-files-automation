@@ -29,9 +29,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      OPENROUTER_API_KEY: \${{ secrets.OPENROUTER_API_KEY }}
-      OPENROUTER_MODEL: \${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
-      STORY_SEED: \${{ inputs.story_seed }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+      STORY_SEED: ${{ inputs.story_seed }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -143,7 +143,7 @@ jobs:
       - name: Upload review artifacts only — publishing remains disabled
         uses: actions/upload-artifact@v4
         with:
-          name: kids-2d-episode-\${{ github.run_number }}
+          name: kids-2d-episode-${{ github.run_number }}
           path: |
             kids-2d/artifacts/kids-2d-cartoon-long.mp4
             kids-2d/artifacts/kids-2d-cartoon-short.mp4
