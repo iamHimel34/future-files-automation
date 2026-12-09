@@ -15,7 +15,7 @@ An isolated, original 2D Bengali story-cartoon pilot. It is designed to run enti
 
 The `Kids 2D Cartoon Pilot` workflow runs on a standard GitHub-hosted Ubuntu runner. It installs CairoSVG, Edge TTS, FFmpeg and Noto Bengali fonts, generates dialogue/timing, renders each SVG frame, encodes H.264/AAC MP4, validates the result and uploads a review artifact.
 
-The workflow has no schedule and no YouTube upload step. It runs on pushes to the pilot branch or by manual workflow dispatch. GitHub Actions is free within applicable account usage limits; it is not unlimited compute.
+The workflow has no schedule and no YouTube upload step. Artifact names are generated from the GitHub run number so the review package is uniquely named. It runs on pushes to the pilot branch or by manual workflow dispatch. GitHub Actions is free within applicable account usage limits; it is not unlimited compute.
 
 ## Outputs
 
