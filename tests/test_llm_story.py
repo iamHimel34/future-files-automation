@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import io
 import json
 import os
 import sys
+from urllib.error import HTTPError
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -88,6 +90,23 @@ class LLMStoryTests(unittest.TestCase):
                 episode = try_generate_episode("What if the Moon vanished?")
         self.assertIsNotNone(episode)
         self.assertEqual(len(episode["scenes"]), 6)
+
+    def test_retries_after_provider_rate_limit(self):
+        limited = HTTPError(
+            "https://openrouter.ai/api/v1/chat/completions",
+            429,
+            "Too Many Requests",
+            {"Retry-After": "2"},
+            io.BytesIO(b'{"error":{"message":"provider rate limit"}}'),
+        )
+        valid = FakeResponse(episode_payload())
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
+            with patch("urllib.request.urlopen", side_effect=[limited, valid]) as mocked:
+                with patch("time.sleep") as sleep:
+                    episode = try_generate_episode("What if the Moon vanished?")
+        self.assertIsNotNone(episode)
+        self.assertEqual(mocked.call_count, 2)
+        sleep.assert_called_once_with(2.0)
 
 
 if __name__ == "__main__":
