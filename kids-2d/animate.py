@@ -494,6 +494,51 @@ def _background_for_scene(scene: str) -> str:
     return base + f'<g id="scene-{scene}">' + details + '</g><path d="M0 700 H1280" stroke="#4a7549" stroke-width="12"/>'
 
 
+def _plant_prop(time_seconds: float, line: dict[str, Any] | None) -> str:
+    """Draw the story's changing potted sapling as a visible, recurring prop."""
+    if not line or line.get("scene") not in {"garden", "school"}:
+        return ""
+    act = str(line.get("act", "hook"))
+    recovered = act in {"resolution", "reflection"}
+    droop = 1.0 if not recovered else 0.15
+    sway = 5.0 * math.sin(time_seconds * 1.4)
+    x = 920 if line.get("speaker") == "boy" else 350
+    leaf_y = -95 if recovered else -78
+    crack = (
+        '<path d="M-40 -8 L-28 2 L-37 14" fill="none" stroke="#5f4032" stroke-width="4" stroke-linecap="round"/>'
+        if act in {"clue_hunt", "discovery"} else ""
+    )
+    patch = (
+        '<path d="M-44 -5 Q-25 -17 -4 -7 L-9 8 Q-30 14 -46 5Z" fill="#9b7855" stroke="#654936" stroke-width="3"/>'
+        if act in {"teamwork", "resolution", "reflection"} else ""
+    )
+    leaf_left = -17.0 + sway * droop
+    leaf_right = 19.0 - sway * droop
+    return f"""
+    <g id="story-sapling" transform="translate({x} 515)">
+      <ellipse cx="0" cy="65" rx="76" ry="12" fill="#4a3b2b" opacity=".25"/>
+      <path d="M-58 0 Q-67 31 -48 68 Q0 82 48 68 Q67 31 58 0Z"
+            fill="#bd7650" stroke="#49372e" stroke-width="6"/>
+      <ellipse cx="0" cy="1" rx="59" ry="14" fill="#66452f" stroke="#49372e" stroke-width="5"/>
+      <path d="M0 0 Q-4 -28 0 -58 Q5 -77 2 -94" fill="none"
+            stroke="#47784b" stroke-width="9" stroke-linecap="round"/>
+      <path d="M0 -43 Q-25 -65 {leaf_left-23:.1f} {-66-droop*10:.1f}"
+            fill="none" stroke="#47784b" stroke-width="7" stroke-linecap="round"/>
+      <path d="M1 -59 Q25 -80 {leaf_right+22:.1f} {-78-droop*6:.1f}"
+            fill="none" stroke="#47784b" stroke-width="7" stroke-linecap="round"/>
+      <path d="M-5 -69 Q-37 -92 -57 {leaf_y-10:.1f} Q-36 {-105-droop*14:.1f} -8 -88Z"
+            fill="#8eb45b" stroke="#456f43" stroke-width="4"/>
+      <path d="M7 -76 Q33 -105 58 {leaf_y-7:.1f} Q36 {-113-droop*10:.1f} 7 -92Z"
+            fill="#77a84f" stroke="#456f43" stroke-width="4"/>
+      <path d="M-9 -92 Q-17 -122 -4 -139 Q15 -124 8 -94Z"
+            fill="#91bc61" stroke="#456f43" stroke-width="4"/>
+      {crack}
+      {patch}
+      <path d="M-26 13 Q0 20 27 13" fill="none" stroke="#e4b080" stroke-width="3" opacity=".75"/>
+    </g>
+    """
+
+
 def _speech_bubble(line: dict[str, Any] | None) -> str:
     # Bengali text is drawn with Pillow/RAQM after SVG rasterization for proper shaping.
     return ""
@@ -568,6 +613,7 @@ def build_svg(
         viewBox="0 0 1280 720" role="img" aria-label="Original Bengali 2D village-shop cartoon">
       {_background_for_scene(scene)}
       <g id="animated-shot" data-shot="{shot}" transform="{camera}">
+        {_plant_prop(t, active_line)}
         {_shopkeeper(t, uncle_pose)}
         <g id="shop-counter">
           <path d="M620 482 H1210 L1232 513 H595Z" fill="#ba855b"
