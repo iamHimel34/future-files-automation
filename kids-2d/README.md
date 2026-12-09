@@ -1,32 +1,40 @@
 # Bengali 2D Cartoon Production
 
-A cloud-rendered Bengali children's cartoon pipeline using original scripts, reusable 2D puppet characters, free Edge TTS voices and GitHub Actions.
+A cloud-rendered Bengali children's cartoon pipeline using original scripts, two reusable 2D puppet characters, Bengali neural TTS and GitHub Actions.
 
 ## Episode formats
 
-- Long-form episode: approximately 10 minutes, 1280×720 landscape, H.264/AAC at 32 fps.
-- Short: exactly 30 seconds, 720×1280 vertical, H.264/AAC at 32 fps.
-- The Short is cut from the episode's single marked highlight, so both formats share one story and character continuity.
-- Captions are timed from generated Bengali speech clips.
-- Five reusable illustrated environments: village shop, road, garden, pond and school.
-- Character poses react to dialogue and story actions: walking, pointing, looking, waving, surprise, cheering and clapping.
+- Long-form: approximately 10 minutes, 1280×720 landscape, H.264/AAC at 32 fps.
+- Short: exactly 30 seconds, 720×1280 portrait, H.264/AAC at 32 fps, taken from a marked highlight in the same episode.
+- Five reusable illustrated settings: shop, road, garden, pond and school.
+- Dialogue-driven character actions include walking, pointing, looking, waving, surprise, cheering and clapping.
+- A changing sapling prop visually reflects the story's problem, investigation and recovery.
+- Bengali speech bubbles, the shop sign and subtitles are rasterized using Pillow's RAQM shaping engine with Noto Sans Bengali. SVG/Cairo text is deliberately not used for Bengali glyph shaping.
+- Landscape captions are measured and wrapped into a restrained lower panel. The Short gets its own 9:16 speaker-focused crop and separately timed, larger Bengali captions.
 
-## Story and audio generation
+## Editorial story quality
 
-Run the story generator, then synthesize the Bengali voices and music with a 600-second target. Story generation uses the GitHub Actions secret OPENROUTER_API_KEY and the free route selected by OPENROUTER_MODEL (defaults to openrouter/free). The script checks title, line count, total word count, character IDs, locations, actions and exactly one Short highlight. Bengali dialogue is synthesized using Edge TTS. The audio duration must be close to 600 seconds; the workflow fails rather than filling a short script with silence or music.
+Story generation uses a free OpenRouter route when available. Its response is checked for:
+- a clear seven-act arc (hook, problem, clue hunt, discovery, teamwork, resolution, reflection);
+- 52–75 dialogue turns and 1,000–1,350 Bengali words;
+- natural speaker alternation, unique dialogue, varied locations and actions;
+- one middle-of-story Short highlight;
+- no repetitive filler and a resolved ending.
 
-## Cloud rendering
+A curated original Bengali fallback story, **গাছটার পানি কোথায় যায়?**, is included. It follows a child and a shopkeeper investigating why a school garden sapling keeps drying. If the free model returns an empty/invalid response or the API is unavailable, the workflow uses the editorial fallback instead of shipping broken or repetitive model output. The same fallback may repeat until a valid new model story is available.
 
-The production workflow runs on GitHub Actions at **20:00 Bangladesh time (14:00 UTC) daily**. It renders at 32 fps, builds the 10-minute landscape master, derives a 30-second vertical Short and validates both files with ffprobe.
+## Cloud rendering and schedule
 
-Long-form frames are streamed into FFmpeg to avoid creating tens of thousands of intermediate PNG files. The workflow uploads review artifacts to GitHub Actions for 14 days. It does not upload or publish to YouTube.
+The production workflow is configured for **20:00 Bangladesh time (14:00 UTC) daily**. It generates Bengali dialogue and timing, renders the landscape master at 32 fps, builds the 30-second portrait Short and validates both MP4s using ffprobe.
 
-GitHub scheduled workflows only run from the repository's default branch. This workflow must be merged into the default branch before the daily schedule becomes active. Push and manual runs can be tested on this feature branch.
+Long-form frames stream directly to FFmpeg; they are not stored as tens of thousands of PNGs. Review artifacts are kept by GitHub Actions for 14 days.
+
+GitHub scheduled workflows only run from the repository's default branch. This production schedule becomes active only after the workflow is merged into the default branch. Feature-branch push/manual checks are for testing.
 
 ## Free-tier constraints
 
-This design uses free/open-source software and free TTS/model routes, but it is not unlimited free compute. GitHub Actions minutes and storage are subject to account limits. Free model routing and Edge TTS availability/rate limits are controlled by their providers. A 10-minute 32-fps animation is much heavier than the original short pilot.
+The pipeline uses free/open-source software and free model/TTS routes, but compute is not unlimited. GitHub Actions minutes, storage, free model routing and Edge TTS availability/rate limits are controlled by their providers.
 
 ## Publishing
 
-YouTube publishing remains disabled. No YouTube upload step or schedule is included here. Review the MP4s, captions, voices and story quality before enabling any public upload workflow. Never place API keys or OAuth tokens in source files.
+YouTube upload/publication remains disabled. The workflow creates review artifacts only. Review the full episode, Short, Bengali text, timing, voice quality and story before enabling any public publishing step. Never place API keys or OAuth tokens in source files.
