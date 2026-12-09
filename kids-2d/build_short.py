@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from render import _font, render_frame, wrap_bengali_text
 
@@ -77,7 +77,7 @@ def active_line_at(time_seconds: float, lines: list[dict]) -> dict | None:
 
 
 def render_vertical_frame(time_seconds: float, lines: list[dict]) -> Image.Image:
-    """Re-render the active animation shot into 9:16 without clipped landscape text."""
+    """Compose a portrait Short with a full-scene inset and a clean Bengali caption area."""
     landscape = render_frame(
         time_seconds,
         lines,
@@ -85,17 +85,41 @@ def render_vertical_frame(time_seconds: float, lines: list[dict]) -> Image.Image
         include_bubble=False,
         include_subtitle=False,
     )
+
+    # The blurred portrait background fills 9:16; a full-width landscape inset
+    # preserves both characters and story props instead of cutting them off.
     crop_width = round(HEIGHT * 9 / 16)
     left = (landscape.width - crop_width) // 2
-    portrait = landscape.crop((left, 0, left + crop_width, landscape.height))
-    portrait = portrait.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS).convert("RGBA")
+    background = landscape.crop((left, 0, left + crop_width, landscape.height))
+    background = background.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+    background = background.filter(ImageFilter.GaussianBlur(radius=26)).convert("RGBA")
+    shade = Image.new("RGBA", (WIDTH, HEIGHT), (10, 15, 24, 105))
+    portrait = Image.alpha_composite(background, shade)
     draw = ImageDraw.Draw(portrait, "RGBA")
 
-    # Only draw the portrait caption region during speech; keep silent frames clean.
+    inset_width, inset_height = WIDTH - 36, round((WIDTH - 36) * 9 / 16)
+    inset_left = 18
+    inset_top = 405
+    draw.rounded_rectangle(
+        (inset_left - 6, inset_top - 6, inset_left + inset_width + 6, inset_top + inset_height + 6),
+        radius=22,
+        fill=(8, 10, 14, 180),
+        outline=(245, 229, 197, 235),
+        width=3,
+    )
+    inset = landscape.resize((inset_width, inset_height), Image.Resampling.LANCZOS).convert("RGBA")
+    mask = Image.new("L", (inset_width, inset_height), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, inset_width - 1, inset_height - 1),
+        radius=17,
+        fill=255,
+    )
+    portrait.paste(inset, (inset_left, inset_top), mask)
+
     active = active_line_at(time_seconds, lines)
     if active:
         draw.rounded_rectangle(
-            (24, 1000, WIDTH - 24, HEIGHT - 20),
+            (24, 860, WIDTH - 24, HEIGHT - 20),
             radius=28,
             fill=(18, 18, 20, 238),
             outline=(245, 229, 197, 235),
@@ -116,14 +140,14 @@ def render_vertical_frame(time_seconds: float, lines: list[dict]) -> Image.Image
                 align="center",
                 language="bn",
             )
-            if len(candidate_lines) <= 4 and bbox[3] - bbox[1] <= 220:
+            if len(candidate_lines) <= 4 and bbox[3] - bbox[1] <= 345:
                 selected_font, selected_lines = candidate_font, candidate_lines
                 break
         if not selected_lines:
             selected_font = _font(22, True)
             selected_lines = wrap_bengali_text(text, selected_font, max_width)
         draw.multiline_text(
-            (WIDTH // 2, 1118),
+            (WIDTH // 2, 1055),
             "\n".join(selected_lines),
             font=selected_font,
             fill=(255, 255, 255, 255),
@@ -134,7 +158,6 @@ def render_vertical_frame(time_seconds: float, lines: list[dict]) -> Image.Image
         )
 
     return portrait.convert("RGB")
-
 
 def render_vertical_video(
     lines: list[dict],
