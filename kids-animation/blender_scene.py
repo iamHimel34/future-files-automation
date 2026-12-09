@@ -460,11 +460,36 @@ def create_scene(manifest, output, smoke):
         scene.frame_end = 1
         bpy.ops.render.render(write_still=True)
     else:
+        scene.render.image_settings.file_format = "FFMPEG"
+        scene.render.use_file_extension = True
         scene.render.filepath = str(output_path.with_suffix(""))
         bpy.ops.render.render(animation=True)
 
+    # Blender may append a container extension depending on its build and
+    # render settings. Normalize the actual movie file to the path expected
+    # by the FFmpeg assembly workflow, rather than failing on a harmless
+    # filename difference.
+    candidates = [
+        path for path in output_path.parent.glob(output_path.stem + "*")
+        if path.is_file() and path.stat().st_size >= 10000
+    ]
     if not output_path.exists() or output_path.stat().st_size < 10000:
-        raise SystemExit(f"Render failed or output is too small: {output_path}")
+        mp4_candidates = [path for path in candidates if path.suffix.lower() == ".mp4"]
+        source = (mp4_candidates or candidates)
+        if source:
+            source = max(source, key=lambda path: path.stat().st_size)
+            if source != output_path:
+                source.replace(output_path)
+    if not output_path.exists() or output_path.stat().st_size < 10000:
+        listing = [
+            (path.name, path.stat().st_size)
+            for path in sorted(output_path.parent.glob(output_path.stem + "*"))
+            if path.is_file()
+        ]
+        raise SystemExit(
+            f"Render output missing/too small at {output_path}; "
+            f"matching files: {listing}"
+        )
     print(f"3D cartoon render completed: {output_path} ({output_path.stat().st_size} bytes)")
 
 def main():
