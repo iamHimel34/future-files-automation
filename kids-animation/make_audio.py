@@ -17,7 +17,7 @@ import edge_tts
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "artifacts"
 VOICE = os.getenv("KIDS_TTS_VOICE", "bn-BD-NabanitaNeural")
-DURATION = 18.0
+DURATION = 12.0
 SAMPLE_RATE = 22050
 
 PALETTES = [
@@ -102,9 +102,10 @@ async def make_voice(text: str, output: Path) -> None:
 
 def make_srt(lyrics: list[str], path: Path) -> None:
     cues = []
+    slot = DURATION / max(1, len(lyrics))
     for index, line in enumerate(lyrics):
-        start = index * 4.5
-        end = min(DURATION, start + 4.45)
+        start = index * slot
+        end = min(DURATION - 0.04, (index + 1) * slot - 0.04)
         def stamp(value: float) -> str:
             ms = int(round(value * 1000))
             hours, ms = divmod(ms, 3600000)
