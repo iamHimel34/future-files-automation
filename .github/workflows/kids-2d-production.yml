@@ -108,8 +108,8 @@ jobs:
       - name: Create a separate 30-second vertical Short from the marked story highlight
         run: |
           python kids-2d/build_short.py \
-            --master kids-2d/artifacts/kids-2d-cartoon-long.mp4 \
             --timing kids-2d/artifacts/dialogue_timing.json \
+            --audio kids-2d/artifacts/dialogue_mix.mp3 \
             --output kids-2d/artifacts/kids-2d-cartoon-short.mp4
 
       - name: Create thumbnail and validate both deliverables
