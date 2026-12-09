@@ -1,0 +1,142 @@
+name: Kids Cartoon Pilot Render
+
+on:
+  push:
+    branches: [main, kids-animation-pipeline]
+    paths:
+      - "kids-animation/**"
+      - ".github/workflows/kids-cartoon.yml"
+  pull_request:
+    paths:
+      - "kids-animation/**"
+      - ".github/workflows/kids-cartoon.yml"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Optional palette and music variation seed"
+        required: false
+        type: string
+  schedule:
+    # Tuesday and Saturday, 08:00 Bangladesh time (UTC+6).
+    - cron: "0 2 * * 2,6"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kids-cartoon-render-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Build and validate a 3D cartoon review video
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free rendering and subtitle tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg fonts-noto-core
+          blender --version
+          ffmpeg -version | head -n 2
+
+      - name: Install Python audio dependency
+        run: python -m pip install --disable-pip-version-check "edge-tts>=7,<8"
+
+      - name: Compile source and run project tests
+        run: |
+          python -m compileall -q kids-animation
+          python -m unittest discover -s kids-animation -v
+
+      - name: Build Bangla voice, original tune, captions and render manifest
+        env:
+          KIDS_TTS_VOICE: bn-BD-NabanitaNeural
+        run: |
+          SEED="\${{ inputs.seed || github.run_number }}"
+          python kids-animation/make_audio.py --seed "$SEED"
+
+      - name: Render and validate one Blender smoke-test frame
+        run: |
+          blender --background --factory-startup \
+            --python kids-animation/blender_scene.py -- \
+            --output "$RUNNER_TEMP/kids-cartoon-smoke.png" \
+            --seed "\${{ inputs.seed || github.run_number }}" \
+            --smoke-test
+          test -s "$RUNNER_TEMP/kids-cartoon-smoke.png"
+
+      - name: Render the complete 3D cartoon animation
+        run: |
+          blender --background --factory-startup \
+            --python kids-animation/blender_scene.py -- \
+            --output "$GITHUB_WORKSPACE/kids-animation/artifacts/kids-cartoon-silent.mp4" \
+            --seed "\${{ inputs.seed || github.run_number }}"
+
+      - name: Add Bangla rhyme audio and timed captions
+        run: |
+          ffmpeg -y \
+            -i kids-animation/artifacts/kids-cartoon-silent.mp4 \
+            -i kids-animation/artifacts/music-and-voice.mp3 \
+            -vf "subtitles=kids-animation/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=25,PrimaryColour=&H00FFFFFF,OutlineColour=&H00151525,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=105'" \
+            -map 0:v:0 -map 1:a:0 \
+            -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p \
+            -c:a aac -b:a 160k -t 18 -movflags +faststart \
+            kids-animation/artifacts/kids-cartoon-pilot.mp4
+
+      - name: Create thumbnail
+        run: |
+          ffmpeg -y -ss 2.5 \
+            -i kids-animation/artifacts/kids-cartoon-pilot.mp4 \
+            -frames:v 1 -q:v 2 \
+            kids-animation/artifacts/thumbnail.jpg
+
+      - name: Validate final video and audio streams
+        run: |
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_type,codec_name,width,height \
+            -of json kids-animation/artifacts/kids-cartoon-pilot.mp4 \
+            > kids-animation/artifacts/validation.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("kids-animation/artifacts/kids-cartoon-pilot.mp4")
+          data = json.loads(Path("kids-animation/artifacts/validation.json").read_text())
+          streams = data.get("streams", [])
+          video = [s for s in streams if s.get("codec_type") == "video"]
+          audio = [s for s in streams if s.get("codec_type") == "audio"]
+          assert path.exists() and path.stat().st_size > 100_000, "MP4 missing or too small"
+          assert video, "No video stream"
+          assert audio, "No audio stream"
+          assert (video[0].get("width"), video[0].get("height")) == (480, 854), "Unexpected dimensions"
+          duration = float(data["format"]["duration"])
+          assert 17.0 <= duration <= 18.5, f"Unexpected duration: {duration}"
+          assert video[0].get("codec_name") == "h264", "Expected H.264 video"
+          print(f"VALID: {duration:.2f}s, 480x854 H.264, audio present, {path.stat().st_size} bytes")
+          PY
+
+      - name: Upload review artifact (not to YouTube)
+        uses: actions/upload-artifact@v4
+        with:
+          name: kids-cartoon-pilot-\${{ github.run_number }}
+          path: |
+            kids-animation/artifacts/kids-cartoon-pilot.mp4
+            kids-animation/artifacts/thumbnail.jpg
+            kids-animation/artifacts/manifest.json
+            kids-animation/artifacts/captions.srt
+            kids-animation/artifacts/validation.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Write failure details to workflow summary
+        if: failure()
+        run: |
+          echo "## Kids cartoon build failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Open the failed step logs. No YouTube upload was attempted." >> "$GITHUB_STEP_SUMMARY"
