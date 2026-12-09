@@ -30,7 +30,7 @@ class FakeResponse:
 
 def episode_payload(long_words: int = 200) -> dict:
     scenes = []
-    for index in range(6):
+    for index in range(2):
         scenes.append({
             "visual_prompt": f"Cinematic shot {index + 1} of the lunar research station",
             "caption": f"SCENE {index + 1}",
@@ -56,7 +56,7 @@ class LLMStoryTests(unittest.TestCase):
     def test_accepts_six_scene_short_and_long_episode(self):
         fake = FakeResponse(episode_payload())
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
-            with patch("urllib.request.urlopen", return_value=fake):
+            with patch("urllib.request.urlopen", side_effect=[fake, fake, fake]):
                 episode = try_generate_episode("What if the Moon vanished?")
         self.assertIsNotNone(episode)
         self.assertEqual(len(episode["scenes"]), 6)
@@ -67,7 +67,7 @@ class LLMStoryTests(unittest.TestCase):
     def test_rejects_long_narration_outside_target(self):
         fake = FakeResponse(episode_payload(long_words=40))
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
-            with patch("urllib.request.urlopen", return_value=fake):
+            with patch("urllib.request.urlopen", side_effect=[fake, fake, fake]):
                 self.assertIsNone(try_generate_episode("What if the Moon vanished?"))
 
 
@@ -75,10 +75,10 @@ class LLMStoryTests(unittest.TestCase):
         empty = FakeResponse({"choices": [{"message": {"content": None}, "finish_reason": "stop"}]})
         valid = FakeResponse(episode_payload())
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
-            with patch("urllib.request.urlopen", side_effect=[empty, valid]) as mocked:
+            with patch("urllib.request.urlopen", side_effect=[empty, valid, valid, valid]) as mocked:
                 episode = try_generate_episode("What if the Moon vanished?")
         self.assertIsNotNone(episode)
-        self.assertEqual(mocked.call_count, 2)
+        self.assertEqual(mocked.call_count, 4)
 
     def test_accepts_multipart_text_content(self):
         payload = episode_payload()
@@ -86,7 +86,7 @@ class LLMStoryTests(unittest.TestCase):
         payload["choices"][0]["message"]["content"] = [{"type": "text", "text": raw}]
         fake = FakeResponse(payload)
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
-            with patch("urllib.request.urlopen", return_value=fake):
+            with patch("urllib.request.urlopen", side_effect=[fake, fake, fake]):
                 episode = try_generate_episode("What if the Moon vanished?")
         self.assertIsNotNone(episode)
         self.assertEqual(len(episode["scenes"]), 6)
@@ -101,11 +101,11 @@ class LLMStoryTests(unittest.TestCase):
         )
         valid = FakeResponse(episode_payload())
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}, clear=False):
-            with patch("urllib.request.urlopen", side_effect=[limited, valid]) as mocked:
+            with patch("urllib.request.urlopen", side_effect=[limited, valid, valid, valid]) as mocked:
                 with patch("time.sleep") as sleep:
                     episode = try_generate_episode("What if the Moon vanished?")
         self.assertIsNotNone(episode)
-        self.assertEqual(mocked.call_count, 2)
+        self.assertEqual(mocked.call_count, 4)
         sleep.assert_called_once_with(2.0)
 
 
