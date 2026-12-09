@@ -150,6 +150,7 @@ jobs:
             kids-2d/artifacts/story.json
             kids-2d/artifacts/dialogue_timing.json
             kids-2d/artifacts/captions.srt
+            kids-2d/artifacts/short-captions.srt
             kids-2d/artifacts/long-validation.json
             kids-2d/artifacts/short-validation.json
           if-no-files-found: error
