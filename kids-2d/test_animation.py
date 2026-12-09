@@ -112,6 +112,25 @@ class AnimationContractTests(unittest.TestCase):
         self.assertNotIn('id="shop-counter"', build_svg(2.0, garden))
         self.assertIn('id="story-sapling"', build_svg(2.0, garden))
 
+
+    def test_sapling_prop_reflects_clue_and_repair_story_acts(self):
+        clue_timeline = [
+            {"speaker": "boy", "beat": "story_001", "start": 0.5, "end": 5.0,
+             "scene": "garden", "act": "clue_hunt", "action": "look",
+             "text": "পাতাগুলো নুয়ে আছে", "bubble": "পাতা নুয়ে আছে"},
+        ]
+        repair_timeline = [
+            {"speaker": "boy", "beat": "story_002", "start": 0.5, "end": 5.0,
+             "scene": "school", "act": "teamwork", "action": "point",
+             "text": "ফাটল মেরামত করছি", "bubble": "ফাটল মেরামত"},
+        ]
+        clue_frame = build_svg(2.0, clue_timeline)
+        repair_frame = build_svg(2.0, repair_timeline)
+        self.assertIn('id="sapling-crack"', clue_frame)
+        self.assertNotIn('id="sapling-repair-patch"', clue_frame)
+        self.assertIn('id="sapling-repair-patch"', repair_frame)
+        self.assertNotIn('id="sapling-crack"', repair_frame)
+
     def test_time_outside_episode_is_clamped_to_last_story_scene(self):
         self.assertEqual(shot_for_time(-2.0, TIMELINE), "wide_shop")
         self.assertEqual(shot_for_time(999.0, TIMELINE), "goodbye_wide")
