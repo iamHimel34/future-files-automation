@@ -4,6 +4,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+import time
 from typing import Any
 
 
@@ -85,7 +86,7 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
         print("OpenRouter key not configured; creating a clearly labelled local preview. No preview is eligible for publishing.")
         return None
 
-    model = os.getenv("OPENROUTER_MODEL", "google/gemma-4-31b-it:free").strip() or "google/gemma-4-31b-it:free"
+    model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
     system_prompt = (
         "You are the original lead writer for Future Files After Dark, a channel publishing three-part fictional suspense anthologies. "
         "Create grounded, original first-person stories with the restrained pacing of an audio storyteller: intimate, conversational, observant, and quietly unsettling. "
@@ -151,6 +152,24 @@ def try_generate_episode(topic: str) -> dict[str, Any] | None:
                     response_data = json.loads(response.read().decode("utf-8"))
             except urllib.error.HTTPError as exc:
                 body = exc.read().decode("utf-8", errors="replace")[:220]
+                retryable = exc.code in {408, 409, 425, 429, 500, 502, 503, 504}
+                if retryable and attempt < 2:
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    try:
+                        delay = (
+                            max(0.0, min(float(retry_after), 30.0))
+                            if retry_after is not None
+                            else min(5.0 * (2 ** attempt), 30.0)
+                        )
+                    except (TypeError, ValueError):
+                        delay = min(5.0 * (2 ** attempt), 30.0)
+                    print(
+                        f"OpenRouter HTTP {exc.code}; retrying through the free-model router "
+                        f"after {delay:g}s."
+                    )
+                    if delay:
+                        time.sleep(delay)
+                    continue
                 raise ValueError(f"OpenRouter HTTP {exc.code}: {body}") from exc
 
             actual_model = str(response_data.get("model", model)) if isinstance(response_data, dict) else model
