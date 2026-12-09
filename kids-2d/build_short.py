@@ -91,17 +91,16 @@ def render_vertical_frame(time_seconds: float, lines: list[dict]) -> Image.Image
     portrait = portrait.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS).convert("RGBA")
     draw = ImageDraw.Draw(portrait, "RGBA")
 
-    # Dedicated portrait caption region: no legacy landscape subtitle can show through.
-    draw.rounded_rectangle(
-        (24, 1000, WIDTH - 24, HEIGHT - 20),
-        radius=28,
-        fill=(18, 18, 20, 238),
-        outline=(245, 229, 197, 235),
-        width=3,
-    )
-
+    # Only draw the portrait caption region during speech; keep silent frames clean.
     active = active_line_at(time_seconds, lines)
     if active:
+        draw.rounded_rectangle(
+            (24, 1000, WIDTH - 24, HEIGHT - 20),
+            radius=28,
+            fill=(18, 18, 20, 238),
+            outline=(245, 229, 197, 235),
+            width=3,
+        )
         text = str(active.get("text", "")).strip()
         selected_font = _font(30, True)
         selected_lines: list[str] = []
