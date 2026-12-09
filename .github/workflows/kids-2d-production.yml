@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: kids-2d-episode-production
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   render:
