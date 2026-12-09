@@ -48,8 +48,15 @@ def shade_smooth(obj):
     return obj
 
 def parent_keep_world(obj, parent):
+    # Keep each mesh in the character's intended world layout while preserving
+    # a shared animation root. The root stores a horizontal offset; nested
+    # controls inherit it so head/arm pivots remain correctly aligned.
+    world = obj.matrix_world.copy()
+    offset_x = float(parent.get("kids_world_offset_x", 0.0))
+    world.translation.x += offset_x
     obj.parent = parent
-    obj.matrix_parent_inverse = parent.matrix_world.inverted()
+    obj.matrix_world = world
+    obj["kids_world_offset_x"] = offset_x
 
 def empty(name, location=(0, 0, 0), parent=None):
     obj = bpy.data.objects.new(name, None)
@@ -108,7 +115,8 @@ def curve(name, points, mat, bevel_depth=0.025, parent=None):
 
 def make_bunny(mats):
     root = empty("Momo - character root")
-    root.location.x = -1.25
+    root.location.x = 0.0
+    root["kids_world_offset_x"] = -1.25
     root.scale = (0.92, 0.92, 0.92)
     head = empty("Momo - head control", (0, 0, 1.83), root)
     sphere("Momo - soft cream body", (0, 0, 1.02), (0.43, 0.34, 0.59), mats["cream"], root)
@@ -176,7 +184,8 @@ def make_bunny(mats):
 
 def make_bird(mats, bird_color):
     root = empty("Piku - character root")
-    root.location.x = 1.22
+    root.location.x = 0.0
+    root["kids_world_offset_x"] = 1.22
     root.scale = (0.86, 0.86, 0.86)
     sphere("Piku - round bird body", (0, 0, 1.0), (0.43, 0.34, 0.49), bird_color, root)
     head = empty("Piku - head control", (0, 0, 1.62), root)
@@ -419,8 +428,8 @@ def create_scene(manifest, output, smoke):
     for frame in range(1, end_frame + 1, 8):
         t = frame / FPS
         bounce = max(0.0, math.sin(t * math.tau * 1.1)) * 0.12
-        key_location(bunny, frame, (-1.25, 0, bounce))
-        key_location(bird, frame, (1.22, 0, 0.06 + max(0.0, math.sin(t * math.tau * 1.1 + 0.5)) * 0.15))
+        key_location(bunny, frame, (0.0, 0.0, bounce))
+        key_location(bird, frame, (0.0, 0.0, 0.06 + max(0.0, math.sin(t * math.tau * 1.1 + 0.5)) * 0.15))
         bunny_head.rotation_euler[1] = math.sin(t * 2.0) * 0.07
         bunny_head.keyframe_insert(data_path="rotation_euler", frame=frame)
         bird_head.rotation_euler[1] = math.sin(t * 2.3 + 1.0) * 0.06
