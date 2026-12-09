@@ -114,7 +114,7 @@ def make_bunny(mats):
     head = empty("Momo - head control", (0, 0, 1.83), root)
     sphere("Momo - soft cream body", (0, 0, 1.02), (0.43, 0.34, 0.59), mats["cream"], root)
     sphere("Momo - soft pink tummy", (0, -0.305, 1.06), (0.25, 0.055, 0.34), mats["pink"], root, 20)
-    sphere("Momo - round head", (0, 0, 0), (0.43, 0.37, 0.43), mats["cream"], head)
+    sphere("Momo - round head", (0, 0, 1.83), (0.43, 0.37, 0.43), mats["cream"], head)
     sphere("Momo - left cheek", (-0.24, -0.305, 1.70), (0.14, 0.055, 0.09), mats["blush"], head)
     sphere("Momo - right cheek", (0.24, -0.305, 1.70), (0.14, 0.055, 0.09), mats["blush"], head)
     for side in (-1, 1):
@@ -181,7 +181,7 @@ def make_bird(mats, bird_color):
     root.scale = (0.86, 0.86, 0.86)
     sphere("Piku - round bird body", (0, 0, 1.0), (0.43, 0.34, 0.49), bird_color, root)
     head = empty("Piku - head control", (0, 0, 1.62), root)
-    sphere("Piku - round head", (0, 0, 0), (0.39, 0.34, 0.37), bird_color, head)
+    sphere("Piku - round head", (0, 0, 1.62), (0.39, 0.34, 0.37), bird_color, head)
     for side in (-1, 1):
         sphere(
             f"Piku - eye white {side}",
