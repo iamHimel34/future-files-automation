@@ -1,26 +1,32 @@
-# Bengali 2D Cartoon Story Pilot
+# Bengali 2D Cartoon Production
 
-A cloud-rendered, original Bengali cartoon short. No local rendering or paid media API is required.
+A cloud-rendered Bengali children's cartoon pipeline using original scripts, reusable 2D puppet characters, free Edge TTS voices and GitHub Actions.
 
-## Story and animation
+## Episode formats
 
-- Six story-driven camera scenes: shop entrance, boy close-up, shopkeeper close-up, empty-pocket reveal, biscuit handover, and goodbye. Review stills are extracted from the actual dialogue beat timestamps.
-- Two original vector-puppet characters with walk-in motion, blinking, head tilts, gestures, dialogue-timed mouth states and waving.
-- Animated packet handover with the boy's receiving arm and a held-biscuit pose.
-- 8 original Bengali dialogue beats generated as separate Edge TTS clips; exact clip timings drive mouth states and SRT subtitles.
-- Original synthesized background music.
-- 16:9 landscape, 1280×720, 24 fps, H.264/AAC.
+- Long-form episode: approximately 10 minutes, 1280×720 landscape, H.264/AAC at 32 fps.
+- Short: exactly 30 seconds, 720×1280 vertical, H.264/AAC at 32 fps.
+- The Short is cut from the episode's single marked highlight, so both formats share one story and character continuity.
+- Captions are timed from generated Bengali speech clips.
+- Five reusable illustrated environments: village shop, road, garden, pond and school.
+- Character poses react to dialogue and story actions: walking, pointing, looking, waving, surprise, cheering and clapping.
 
-## Cloud workflow
+## Story and audio generation
 
-The \`Kids 2D Cartoon Pilot\` GitHub Actions workflow installs free/open-source rendering dependencies on Ubuntu, generates Bengali audio, renders every SVG frame, mixes audio, burns subtitles, creates six review stills and validates the MP4.
+Run the story generator, then synthesize the Bengali voices and music with a 600-second target. Story generation uses the GitHub Actions secret OPENROUTER_API_KEY and the free route selected by OPENROUTER_MODEL (defaults to openrouter/free). The script checks title, line count, total word count, character IDs, locations, actions and exactly one Short highlight. Bengali dialogue is synthesized using Edge TTS. The audio duration must be close to 600 seconds; the workflow fails rather than filling a short script with silence or music.
 
-The workflow is push/manual only on the \`kids-2d-cartoon-pilot\` branch. It has no schedule and no YouTube upload action. It produces a 14-day GitHub Actions review artifact only. GitHub Actions is free within applicable account limits; compute is not unlimited.
+## Cloud rendering
 
-## Acceptance checks
+The production workflow runs on GitHub Actions at **20:00 Bangladesh time (14:00 UTC) daily**. It renders at 32 fps, builds the 10-minute landscape master, derives a 30-second vertical Short and validates both files with ffprobe.
 
-- Unit tests cover all six scene ranges, speech-active character selection, pocket/wave/handover poses, camera drift, final-scene continuity and subtitle safe area.
-- ffprobe validation requires a 20–40 second MP4, H.264 at 24 fps, 1280×720, AAC audio and a non-trivial file size.
-- The six review stills should be visually inspected for readable captions, character separation, clear gestures and consistent framing.
+Long-form frames are streamed into FFmpeg to avoid creating tens of thousands of intermediate PNG files. The workflow uploads review artifacts to GitHub Actions for 14 days. It does not upload or publish to YouTube.
 
-This is a self-contained short-story pilot. A recurring content schedule and automatic channel publishing remain disabled until the user approves the visual style and upload behaviour.
+GitHub scheduled workflows only run from the repository's default branch. This workflow must be merged into the default branch before the daily schedule becomes active. Push and manual runs can be tested on this feature branch.
+
+## Free-tier constraints
+
+This design uses free/open-source software and free TTS/model routes, but it is not unlimited free compute. GitHub Actions minutes and storage are subject to account limits. Free model routing and Edge TTS availability/rate limits are controlled by their providers. A 10-minute 32-fps animation is much heavier than the original short pilot.
+
+## Publishing
+
+YouTube publishing remains disabled. No YouTube upload step or schedule is included here. Review the MP4s, captions, voices and story quality before enabling any public upload workflow. Never place API keys or OAuth tokens in source files.
