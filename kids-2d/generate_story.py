@@ -113,7 +113,7 @@ def validate_story(story: dict) -> tuple[int, int]:
 
     if not 1000 <= total_words <= 1350:
         raise ValueError(f"Story length must be 1,000–1,350 words; got {total_words}.")
-    if len(set(texts)) / len(texts) < 0.98:
+    if len(set(texts)) != len(texts):
         raise ValueError("Repeated dialogue detected; every turn must advance the story.")
     if len(set(all_words)) / max(1, len(all_words)) < 0.19:
         raise ValueError("Vocabulary diversity is too low; the script appears repetitive.")
