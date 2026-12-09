@@ -84,6 +84,24 @@ class AnimationContractTests(unittest.TestCase):
         self.assertNotEqual(early, late)
         self.assertIn('data-shot="goodbye_wide"', late)
 
+
+    def test_generated_episode_changes_location_and_action_pose(self):
+        timeline = [
+            {"speaker": "boy", "beat": "story_001", "start": 0.5, "end": 5.0,
+             "scene": "road", "action": "walk", "text": "চলো যাই", "bubble": "চলো যাই"},
+            {"speaker": "shopkeeper", "beat": "story_002", "start": 5.5, "end": 10.0,
+             "scene": "garden", "action": "point", "text": "ওই গাছটি দেখো", "bubble": "ওই গাছটি"},
+        ]
+        self.assertEqual(shot_for_time(2.0, timeline), "wide_shop")
+        self.assertEqual(shot_for_time(7.0, timeline), "shopkeeper_closeup")
+        self.assertGreater(character_pose("boy", 2.0, timeline)["walk_amount"], 0.5)
+        self.assertTrue(character_pose("shopkeeper", 7.0, timeline)["speaking"])
+        road = build_svg(2.0, timeline)
+        garden = build_svg(7.0, timeline)
+        self.assertIn('id="scene-road"', road)
+        self.assertIn('id="scene-garden"', garden)
+        self.assertNotEqual(road, garden)
+
     def test_time_outside_episode_is_clamped_to_last_story_scene(self):
         self.assertEqual(shot_for_time(-2.0, TIMELINE), "wide_shop")
         self.assertEqual(shot_for_time(999.0, TIMELINE), "goodbye_wide")
