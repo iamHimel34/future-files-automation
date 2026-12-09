@@ -103,13 +103,29 @@ def timestamp(seconds: float) -> str:
     return f"{hours:02}:{minutes:02}:{whole:02},{milliseconds:03}"
 
 
+def wrap_caption(text: str, max_chars: int = 44) -> str:
+    words = text.split()
+    rows: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if current and len(candidate) > max_chars:
+            rows.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        rows.append(current)
+    return "\n".join(rows)
+
+
 def write_captions(lines: list[dict], target: Path) -> None:
     chunks = []
     for index, line in enumerate(lines, start=1):
         chunks.extend([
             str(index),
             f"{timestamp(line['start'])} --> {timestamp(line['end'])}",
-            line["text"],
+            wrap_caption(str(line["text"])),
             "",
         ])
     target.write_text("\n".join(chunks).rstrip() + "\n", encoding="utf-8")
