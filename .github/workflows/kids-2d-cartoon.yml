@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kids-2d-cartoon-pilot-\${{ github.ref }}
+  group: kids-2d-cartoon-pilot-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -111,7 +111,7 @@ jobs:
       - name: Upload review artifact only — never to YouTube
         uses: actions/upload-artifact@v4
         with:
-          name: kids-2d-cartoon-pilot-\${{ github.run_number }}
+          name: kids-2d-cartoon-pilot-${{ github.run_number }}
           path: |
             kids-2d/artifacts/kids-2d-cartoon-pilot.mp4
             kids-2d/artifacts/thumbnail.jpg
