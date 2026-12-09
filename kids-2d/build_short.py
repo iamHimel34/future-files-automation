@@ -11,7 +11,51 @@ def run(command: list[str]) -> None:
     subprocess.run(command, check=True)
 
 
-def create_short(long_video: Path, timing_json: Path, output: Path) -> None:
+def srt_timestamp(seconds: float) -> str:
+    millis = max(0, round(seconds * 1000))
+    hours, millis = divmod(millis, 3_600_000)
+    minutes, millis = divmod(millis, 60_000)
+    whole, millis = divmod(millis, 1000)
+    return f"{hours:02}:{minutes:02}:{whole:02},{millis:03}"
+
+
+def wrap_text(text: str, max_chars: int = 38) -> str:
+    words = text.split()
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if current and len(candidate) > max_chars:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return "\n".join(lines)
+
+
+def build_short_srt(timing: dict, start: float, duration: float = 30.0) -> str:
+    cues: list[str] = []
+    for line in timing.get("lines", []):
+        line_start = float(line.get("start", 0.0))
+        line_end = float(line.get("end", 0.0))
+        cue_start = max(start, line_start)
+        cue_end = min(start + duration, line_end)
+        if cue_end <= cue_start:
+            continue
+        cues.extend([
+            str(len(cues) // 4 + 1),
+            f"{srt_timestamp(cue_start - start)} --> {srt_timestamp(cue_end - start)}",
+            wrap_text(str(line.get("text", ""))),
+            "",
+        ])
+    if not cues:
+        raise ValueError("The selected 30-second highlight contains no spoken dialogue.")
+    return "\n".join(cues).rstrip() + "\n"
+
+
+def create_short(long_video: Path, timing_json: Path, output: Path) -> Path:
     timing = json.loads(timing_json.read_text(encoding="utf-8"))
     duration = float(timing.get("duration_seconds", 0))
     start = float(timing.get("short_start_seconds", 0))
@@ -19,15 +63,27 @@ def create_short(long_video: Path, timing_json: Path, output: Path) -> None:
         raise ValueError("The selected highlight must fit inside the ten-minute master.")
     if not long_video.is_file() or long_video.stat().st_size < 150_000:
         raise FileNotFoundError(f"Long-form master is missing or too small: {long_video}")
+
     output.parent.mkdir(parents=True, exist_ok=True)
+    captions = output.parent / "short-captions.srt"
+    captions.write_text(build_short_srt(timing, start), encoding="utf-8")
+
+    # A portrait 9:16 center crop follows the active-speaker camera. The opaque
+    # lower panel hides the landscape subtitle before a portrait-sized SRT is burned in.
+    subtitle_filter = (
+        "crop=405:720:(iw-405)/2:0,"
+        "scale=720:1280:flags=lanczos,"
+        "drawbox=x=0:y=1025:w=720:h=255:color=black@0.88:t=fill,"
+        f"subtitles={captions}:fontsdir=/usr/share/fonts/truetype/noto:"
+        "force_style='FontName=Noto Sans Bengali,FontSize=27,"
+        "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+        "BackColour=&H50000000,BorderStyle=3,Outline=8,Shadow=0,"
+        "Alignment=2,MarginL=35,MarginR=35,MarginV=95'"
+    )
     run([
         "ffmpeg", "-y", "-ss", f"{start:.3f}", "-i", str(long_video), "-t", "30",
-        "-filter_complex",
-        "[0:v]split=2[bg][fg];"
-        "[bg]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=24:12[background];"
-        "[fg]scale=720:405:force_original_aspect_ratio=decrease[foreground];"
-        "[background][foreground]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]",
-        "-map", "[v]", "-map", "0:a:0",
+        "-vf", subtitle_filter,
+        "-map", "0:v:0", "-map", "0:a:0",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
         "-r", "32", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k", "-t", "30",
@@ -49,11 +105,14 @@ def create_short(long_video: Path, timing_json: Path, output: Path) -> None:
         raise RuntimeError(f"Unexpected Short dimensions: {video.get('width')}x{video.get('height')}")
     if video.get("codec_name") != "h264" or video.get("avg_frame_rate") != "32/1":
         raise RuntimeError("The Short must be H.264 at 32 fps.")
+    if audio.get("codec_name") != "aac":
+        raise RuntimeError("The Short audio must be AAC.")
     if not 29.8 <= actual <= 30.2:
         raise RuntimeError(f"Short duration must be 30 seconds; got {actual:.3f}s")
     if output.stat().st_size < 100_000:
         raise RuntimeError("Vertical Short is unexpectedly small.")
     print(f"SHORT_VALID duration={actual:.3f}s size=720x1280 fps=32")
+    return captions
 
 
 def main() -> None:
