@@ -37,6 +37,12 @@ def shot_for_time(time_seconds: float, dialogue: list[dict[str, Any]] | None = N
             None,
         )
         if not active:
+            # Keep the last camera setup during the short silence between dialogue turns.
+            active = next(
+                (line for line in reversed(lines) if float(line.get("start", 0.0)) <= t),
+                None,
+            )
+        if not active:
             return "wide_shop"
         action = active.get("action", "talk")
         if action == "surprised":
@@ -86,6 +92,11 @@ def camera_pose(time_seconds: float, dialogue: list[dict[str, Any]] | None = Non
             (line for line in lines if float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))),
             None,
         )
+        if not active:
+            active = next(
+                (line for line in reversed(lines) if float(line.get("start", 0.0)) <= t),
+                None,
+            )
         start = float(active.get("start", t)) if active else t
         end = float(active.get("end", t + 1.0)) if active else t + 1.0
         progress = _clamp((t - start) / max(0.8, end - start), 0.0, 1.0)
@@ -569,7 +580,11 @@ def build_svg(
         (line for line in dialogue if float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))),
         None,
     )
-    scene = str(active_line.get("scene", "shop")) if active_line else "shop"
+    scene_line = next(
+        (line for line in reversed(dialogue) if float(line.get("start", 0.0)) <= t),
+        None,
+    )
+    scene = str(scene_line.get("scene", "shop")) if scene_line else "shop"
     shot = shot_for_time(t, dialogue)
     boy_pose = character_pose("boy", t, dialogue)
     uncle_pose = character_pose("shopkeeper", t, dialogue)
@@ -626,7 +641,7 @@ def build_svg(
         viewBox="0 0 1280 720" role="img" aria-label="Original Bengali 2D village-shop cartoon">
       {_background_for_scene(scene)}
       <g id="animated-shot" data-shot="{shot}" transform="{camera}">
-        {_plant_prop(t, active_line)}
+        {_plant_prop(t, scene_line)}
         {_shopkeeper(t, uncle_pose)}
         {_shop_counter() if scene == "shop" else ""}
         {handover_arm}
