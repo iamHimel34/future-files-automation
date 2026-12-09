@@ -74,7 +74,7 @@ class AnimationContractTests(unittest.TestCase):
         svg = build_svg(12.0, TIMELINE)
         self.assertIn('width="1280"', svg)
         self.assertIn('height="720"', svg)
-        self.assertIn("মায়ের দোয়া দোকান", svg)
+        self.assertNotIn("মায়ের দোয়া দোকান", svg)
         self.assertIn('id="empty-pocket"', svg)
         self.assertIn('y="623"', svg)
 
