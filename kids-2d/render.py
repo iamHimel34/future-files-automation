@@ -17,6 +17,7 @@ from animate import build_svg
 WIDTH, HEIGHT = 1280, 720
 
 
+@lru_cache(maxsize=2)
 def _font_path(style: str) -> str:
     family = f"Noto Sans Bengali:style={style}"
     result = subprocess.run(
@@ -86,8 +87,16 @@ def draw_bengali_overlays(
         None,
     )
 
+    # Determine the active location across the tiny pauses between dialogue clips.
+    current_scene = "shop"
+    for candidate in lines:
+        if float(candidate.get("start", 0.0)) <= time_seconds:
+            current_scene = str(candidate.get("scene", current_scene))
+        else:
+            break
+
     # Shop sign text is rasterized with RAQM, not Cairo's unshaped SVG text.
-    if str(active.get("scene", "shop")) == "shop" if active else False:
+    if current_scene == "shop":
         sign_font = _font(39, True)
         sign_text = "মায়ের দোয়া দোকান"
         while draw.textlength(sign_text, font=sign_font, language="bn") > 420 and sign_font.size > 28:
@@ -102,12 +111,6 @@ def draw_bengali_overlays(
             language="bn",
         )
 
-    camera = {
-        "zoom": float(
-            1.0 if not lines else 1.0
-        ),
-        "pan": 0.0,
-    }
     # Mirror the camera used by build_svg so bubbles remain attached to the active speaker.
     from animate import camera_pose
     camera = camera_pose(time_seconds, lines)
