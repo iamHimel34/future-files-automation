@@ -13,7 +13,7 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
 FPS = 15
-DURATION = 18.0
+DURATION = 12.0
 WIDTH, HEIGHT = 480, 854
 
 def parse_args():
