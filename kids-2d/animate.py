@@ -6,73 +6,117 @@ from typing import Any
 
 WIDTH = 1280
 HEIGHT = 720
-DURATION = 20.0
+DURATION = 40.0
 
 
 def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
 
 
-def shot_for_time(time_seconds: float) -> str:
-    """Return the deterministic camera composition for an episode timestamp."""
-    t = _clamp(float(time_seconds), 0.0, DURATION - 1e-6)
-    if t < 4.0:
+def _beat_line(dialogue: list[dict[str, Any]], beat: str) -> dict[str, Any] | None:
+    return next((line for line in dialogue if line.get("beat") == beat), None)
+
+
+def _beat_start(dialogue: list[dict[str, Any]], beat: str, default: float) -> float:
+    line = _beat_line(dialogue, beat)
+    return float(line["start"]) if line else default
+
+
+def shot_for_time(time_seconds: float, dialogue: list[dict[str, Any]] | None = None) -> str:
+    """Select six story-driven camera scenes using actual voice timings."""
+    t = max(0.0, float(time_seconds))
+    lines = dialogue or []
+    boy_cut = 3.0
+    shopkeeper_cut = max(boy_cut + 0.8, _beat_start(lines, "ask_money", 5.0))
+    pocket_cut = max(shopkeeper_cut + 0.8, _beat_start(lines, "empty_pocket", 9.0))
+    handover_cut = max(pocket_cut + 1.0, _beat_start(lines, "handover", 18.0))
+    goodbye_cut = max(handover_cut + 1.0, _beat_start(lines, "thanks", 23.0))
+    if t < boy_cut:
         return "wide_shop"
-    if t < 8.0:
-        return "two_shot"
-    return "close_up"
+    if t < shopkeeper_cut:
+        return "boy_closeup"
+    if t < pocket_cut:
+        return "shopkeeper_closeup"
+    if t < handover_cut:
+        return "pocket_reveal"
+    if t < goodbye_cut:
+        return "handover_closeup"
+    return "goodbye_wide"
 
 
-def camera_pose(time_seconds: float) -> dict[str, float]:
-    """Smoothly reframe between story beats instead of holding a static crop."""
-    t = _clamp(float(time_seconds), 0.0, DURATION - 1e-6)
-    if t < 4.0:
-        p = t / 4.0
-        eased = p * p * (3.0 - 2.0 * p)
-        return {"zoom": 1.0 + 0.045 * eased, "pan": -12.0 + 24.0 * eased}
-    if t < 8.0:
-        p = (t - 4.0) / 4.0
-        eased = p * p * (3.0 - 2.0 * p)
-        return {"zoom": 1.065 + 0.085 * eased, "pan": 12.0 - 22.0 * eased}
-    p = _clamp((t - 8.0) / 5.8, 0.0, 1.0)
-    eased = p * p * (3.0 - 2.0 * p)
-    return {"zoom": 1.15 + 0.09 * eased, "pan": -10.0 - 12.0 * eased}
+def camera_pose(time_seconds: float, dialogue: list[dict[str, Any]] | None = None) -> dict[str, float]:
+    """Use six distinct camera compositions with gentle drift inside each shot."""
+    t = max(0.0, float(time_seconds))
+    lines = dialogue or []
+    cuts = [
+        0.0, 3.0,
+        max(3.8, _beat_start(lines, "ask_money", 5.0)),
+        max(5.0, _beat_start(lines, "empty_pocket", 9.0)),
+        max(6.0, _beat_start(lines, "handover", 18.0)),
+        max(7.0, _beat_start(lines, "thanks", 23.0)),
+        max(8.0, _beat_start(lines, "goodbye", 27.0) + 3.0),
+    ]
+    names = ["wide_shop", "boy_closeup", "shopkeeper_closeup", "pocket_reveal", "handover_closeup", "goodbye_wide"]
+    presets = {
+        "wide_shop": (1.00, 0.0),
+        "boy_closeup": (1.30, 260.0),
+        "shopkeeper_closeup": (1.30, -250.0),
+        "pocket_reveal": (1.09, 105.0),
+        "handover_closeup": (1.22, -35.0),
+        "goodbye_wide": (1.00, 0.0),
+    }
+    shot = shot_for_time(t, lines)
+    zoom, pan = presets[shot]
+    index = names.index(shot)
+    start, end = cuts[index], cuts[index + 1]
+    progress = _clamp((t - start) / max(0.8, end - start), 0.0, 1.0)
+    eased = progress * progress * (3.0 - 2.0 * progress)
+    drift = 0.025 * eased if zoom > 1.05 else 0.012 * eased
+    return {"zoom": round(zoom + drift, 4), "pan": round(pan + 8.0 * math.sin(progress * math.pi), 2)}
 
 
-def character_pose(
-    name: str,
-    time_seconds: float,
-    dialogue: list[dict[str, Any]],
-) -> dict[str, Any]:
-    """Calculate a reusable puppet pose; mouth motion follows generated voice timing."""
+def character_pose(name: str, time_seconds: float, dialogue: list[dict[str, Any]]) -> dict[str, Any]:
+    """Calculate a reusable puppet pose from the six story-action beats."""
     t = max(0.0, float(time_seconds))
     active = next(
-        (
-            line for line in dialogue
-            if line.get("speaker") == name
-            and float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))
-        ),
+        (line for line in dialogue if line.get("speaker") == name
+         and float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))),
         None,
     )
+    pocket_start = _beat_start(dialogue, "empty_pocket", 9.0)
+    handover_start = _beat_start(dialogue, "handover", 18.0)
+    thanks_start = _beat_start(dialogue, "thanks", 23.0)
+    walk_amount = _clamp(1.0 - t / 2.8, 0.0, 1.0) if name == "boy" else 0.0
     phase = 0.0 if name == "boy" else 1.25
-    walk_amount = _clamp(1.0 - t / 1.8, 0.0, 1.0) if name == "boy" else 0.0
     wave = math.sin(t * 8.6 + phase)
     arm_angle = (-20.0 if name == "boy" else -10.0) + 19.0 * wave
-    if active:
+    show_pocket = name == "boy" and pocket_start <= t < handover_start
+    receiving = name == "boy" and handover_start <= t < thanks_start
+    goodbye_wave = t >= thanks_start
+    if show_pocket:
+        arm_angle = -83.0 + 7.0 * math.sin(t * 5.0)
+    elif receiving:
+        arm_angle = -54.0 + 6.0 * math.sin(t * 4.0)
+    elif goodbye_wave:
+        arm_angle = -135.0 + 15.0 * math.sin(t * 7.0 + phase)
+    elif active:
         arm_angle += -20.0 if name == "boy" else 10.0
-    if name == "shopkeeper" and t >= 8.0:
-        arm_angle = -42.0 + 8.0 * math.sin(t * 4.8)
+    if name == "shopkeeper" and goodbye_wave:
+        arm_angle = -132.0 + 13.0 * math.sin(t * 6.2)
     blink_phase = (t + (0.7 if name == "shopkeeper" else 0.0)) % 3.8
-    leg_swing = 17.0 * walk_amount * math.sin(t * 12.5)
+    leg_swing = 18.0 * walk_amount * math.sin(t * 12.5)
     if walk_amount < 0.01:
-        leg_swing = 3.0 * math.sin(t * 3.4 + phase)
+        leg_swing = 3.5 * math.sin(t * 3.4 + phase)
     return {
         "mouth": "open" if active else "closed",
         "arm_angle": round(arm_angle, 2),
-        "head_tilt": round(3.6 * math.sin(t * 2.1 + phase), 2),
-        "body_bob": round(4.0 * walk_amount * math.sin(t * 12.5 + 0.4) + 3.0 * math.sin(t * 4.6 + phase), 2),
+        "head_tilt": round(4.2 * math.sin(t * 2.1 + phase), 2),
+        "body_bob": round(5.0 * walk_amount * math.sin(t * 12.5 + 0.4) + 3.4 * math.sin(t * 4.6 + phase), 2),
         "leg_swing": round(leg_swing, 2),
         "walk_amount": round(walk_amount, 3),
+        "show_pocket": show_pocket,
+        "receiving": receiving,
+        "wave": goodbye_wave,
         "blink": blink_phase < 0.14,
         "speaking": active is not None,
     }
@@ -100,7 +144,7 @@ def _boy(t: float, pose: dict[str, Any]) -> str:
     arm = pose["arm_angle"]
     tilt = pose["head_tilt"]
     leg = pose["leg_swing"]
-    boy_x = 270.0 + 135.0 * _clamp(t / 1.8, 0.0, 1.0)
+    boy_x = 230.0 + 175.0 * _clamp(t / 2.8, 0.0, 1.0)
     mouth = (
         '<g id="boy-mouth" data-state="open"><ellipse cx="0" cy="-169" rx="9" ry="11" '
         'fill="#4b2020" stroke="#342724" stroke-width="2"/><path d="M-5 -164 Q0 -159 5 -164" '
@@ -124,8 +168,15 @@ def _boy(t: float, pose: dict[str, Any]) -> str:
         '<ellipse cx="62" cy="-57" rx="10" ry="12" fill="#efaa74" stroke="#3b2c29" stroke-width="3"/>'
         '</g>'
     )
+    pocket = (
+        '<g id="empty-pocket"><path d="M10 -92 Q22 -102 34 -92 L30 -69 Q22 -62 14 -70Z" '
+        'fill="#d8c1a0" stroke="#342a29" stroke-width="3"/>'
+        '<path d="M14 -87 Q22 -93 30 -87" fill="none" stroke="#8a6149" stroke-width="3"/>'
+        '<path d="M12 -70 Q22 -62 32 -70" fill="none" stroke="#f2dfbf" stroke-width="3"/></g>'
+        if pose.get("show_pocket") else ""
+    )
     return f"""
-    <g id="boy-rig" transform="translate({boy_x:.2f} {610+bob:.2f}) scale(1.10)">
+    <g id="boy-rig" transform="translate({boy_x:.2f} {565+bob:.2f}) scale(1.10)">
       <ellipse cx="0" cy="1" rx="49" ry="9" fill="#59483b" opacity=".22"/>
       <g transform="rotate({leg:.2f} -20 -55)">
         <path d="M-20 -55 L-23 -12" stroke="#342a29" stroke-width="17" stroke-linecap="round"/>
@@ -141,6 +192,7 @@ def _boy(t: float, pose: dict[str, Any]) -> str:
       <path d="M-35 -104 Q0 -92 35 -104" fill="none" stroke="#287e70" stroke-width="3" opacity=".7"/>
       {arm_left}
       {arm_right}
+      {pocket}
       <g transform="rotate({tilt} 0 -197)">
         <path d="M-42 -210 Q-57 -211 -53 -190 Q-49 -173 -38 -181Z"
               fill="#e9a16e" stroke="#342a29" stroke-width="3"/>
@@ -177,9 +229,9 @@ def _shopkeeper(t: float, pose: dict[str, Any]) -> str:
         else '<path id="shopkeeper-mouth" data-state="closed" d="M-12 -170 Q0 -164 12 -170" '
              'fill="none" stroke="#512d29" stroke-width="3.5" stroke-linecap="round"/>'
     )
-    handover = t >= 8.0
+    handover = False
     return f"""
-    <g id="shopkeeper-rig" transform="translate(850 {610+bob:.2f}) scale(1.13)">
+    <g id="shopkeeper-rig" transform="translate(850 {565+bob:.2f}) scale(1.13)">
       <ellipse cx="0" cy="1" rx="58" ry="9" fill="#59483b" opacity=".22"/>
       <path d="M-21 -55 L-25 -7 M21 -55 L24 -7" stroke="#342a29" stroke-width="18"
             stroke-linecap="round" fill="none"/>
@@ -321,38 +373,38 @@ def build_svg(
     width: int = WIDTH,
     height: int = HEIGHT,
 ) -> str:
-    """Build one complete landscape SVG frame with two reusable animated character rigs."""
+    """Build a complete landscape frame for the six-shot Bengali cartoon story."""
     t = _clamp(float(time_seconds), 0.0, DURATION)
-    shot = shot_for_time(t)
+    shot = shot_for_time(t, dialogue)
     boy_pose = character_pose("boy", t, dialogue)
     uncle_pose = character_pose("shopkeeper", t, dialogue)
     active_line = next(
-        (
-            line for line in dialogue
-            if float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))
-        ),
+        (line for line in dialogue if float(line.get("start", 0.0)) <= t < float(line.get("end", 0.0))),
         None,
     )
-    camera_state = camera_pose(t)
-    camera_scale = camera_state["zoom"]
-    camera_pan = camera_state["pan"]
+    camera_state = camera_pose(t, dialogue)
+    camera_scale, camera_pan = camera_state["zoom"], camera_state["pan"]
+    handover_line = _beat_line(dialogue, "handover")
     packet = ""
     handover_arm = ""
     boy_reach = ""
-    if t >= 9.05:
-        progress = _clamp((t - 9.05) / 3.75, 0.0, 1.0)
+    held_packet = ""
+    if handover_line and t >= float(handover_line["start"]):
+        start, end = float(handover_line["start"]), float(handover_line["end"])
+        progress = _clamp((t - start) / max(1.0, (end - start) * 0.85), 0.0, 1.0)
         eased = progress * progress * (3.0 - 2.0 * progress)
-        packet_x = 840.0 - 280.0 * eased
-        packet_y = 463.0 - 5.0 * math.sin(eased * math.pi)
-        handover_arm = f'''
-        <g id="uncle-handover-arm">
-          <path d="M895 455 Q{(895+packet_x+25)/2:.1f} 431 {packet_x+25:.1f} {packet_y:.1f}"
-                fill="none" stroke="#342a29" stroke-width="21" stroke-linecap="round"/>
-          <path d="M895 455 Q{(895+packet_x+25)/2:.1f} 431 {packet_x+25:.1f} {packet_y:.1f}"
-                fill="none" stroke="#e4b18b" stroke-width="14" stroke-linecap="round"/>
-          <ellipse cx="{packet_x+25:.1f}" cy="{packet_y:.1f}" rx="11" ry="10"
-                   fill="#e4b18b" stroke="#342a29" stroke-width="3"/>
-        </g>'''
+        packet_x = 835.0 - 350.0 * eased
+        packet_y = 461.0 - 5.0 * math.sin(eased * math.pi)
+        if progress < 0.96:
+            handover_arm = f'''
+            <g id="uncle-handover-arm">
+              <path d="M895 430 Q{(895+packet_x+24)/2:.1f} 420 {packet_x+24:.1f} {packet_y:.1f}"
+                    fill="none" stroke="#342a29" stroke-width="21" stroke-linecap="round"/>
+              <path d="M895 430 Q{(895+packet_x+24)/2:.1f} 420 {packet_x+24:.1f} {packet_y:.1f}"
+                    fill="none" stroke="#e4b18b" stroke-width="14" stroke-linecap="round"/>
+              <ellipse cx="{packet_x+24:.1f}" cy="{packet_y:.1f}" rx="11" ry="10"
+                       fill="#e4b18b" stroke="#342a29" stroke-width="3"/>
+            </g>'''
         packet = f'''
         <g id="biscuit-packet" transform="translate({packet_x:.1f} {packet_y:.1f})">
           <path d="M-29 -18 Q0 -28 29 -18 L25 20 Q0 28 -25 20Z"
@@ -360,21 +412,25 @@ def build_svg(
           <path d="M-18 -6 H18 M-15 5 H15" stroke="#a36e40" stroke-width="4"/>
           <circle cx="0" cy="-15" r="5" fill="#fff1bf"/>
         </g>'''
-        if progress > 0.58:
-            hand_x = packet_x - 24.0
+        if progress > 0.48:
+            hand_x = packet_x - 25.0
             boy_reach = f'''
             <g id="boy-receiving-arm">
-              <path d="M444 466 Q{(444+hand_x)/2:.1f} 430 {hand_x:.1f} {packet_y:.1f}"
+              <path d="M444 425 Q{(444+hand_x)/2:.1f} 415 {hand_x:.1f} {packet_y:.1f}"
                     fill="none" stroke="#342a29" stroke-width="19" stroke-linecap="round"/>
-              <path d="M444 466 Q{(444+hand_x)/2:.1f} 430 {hand_x:.1f} {packet_y:.1f}"
+              <path d="M444 425 Q{(444+hand_x)/2:.1f} 415 {hand_x:.1f} {packet_y:.1f}"
                     fill="none" stroke="#efaa74" stroke-width="12" stroke-linecap="round"/>
               <ellipse cx="{hand_x:.1f}" cy="{packet_y:.1f}" rx="10" ry="10"
                        fill="#efaa74" stroke="#342a29" stroke-width="3"/>
             </g>'''
-    camera = (
-        f'translate({640+camera_pan:.1f} 360) scale({camera_scale:.3f}) '
-        f'translate(-640 -360)'
-    )
+        if progress >= 0.96:
+            held_packet = f'''
+            <g id="boy-held-biscuit" transform="translate(477 457)">
+              <path d="M-25 -16 Q0 -24 25 -16 L22 17 Q0 23 -22 17Z"
+                    fill="#edc66b" stroke="#49342c" stroke-width="4"/>
+              <path d="M-15 -5 H15 M-13 5 H13" stroke="#a36e40" stroke-width="3"/>
+            </g>'''
+    camera = f'translate({640+camera_pan:.1f} 360) scale({camera_scale:.3f}) translate(-640 -360)'
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{int(width)}" height="{int(height)}"
         viewBox="0 0 1280 720" role="img" aria-label="Original Bengali 2D village-shop cartoon">
       {_background()}
@@ -392,7 +448,10 @@ def build_svg(
         {packet}
         {_boy(t, boy_pose)}
         {boy_reach}
+        {held_packet}
         {_speech_bubble(active_line)}
       </g>
+      <rect x="0" y="623" width="1280" height="97" fill="#30231f" opacity=".25"/>
+      <path d="M0 623 H1280" stroke="#f1dbb2" stroke-width="2" opacity=".45"/>
       <rect x="0" y="0" width="1280" height="720" fill="none" stroke="#49372e" stroke-width="10"/>
     </svg>"""

@@ -13,31 +13,24 @@ from pathlib import Path
 import edge_tts
 
 LINES = [
-    {
-        "speaker": "boy",
-        "voice": "bn-BD-NabanitaNeural",
-        "text": "চাচা, একটা বিস্কুট দেবেন?",
-        "bubble": "বিস্কুট দেবেন?",
-    },
-    {
-        "speaker": "shopkeeper",
-        "voice": "bn-BD-PradeepNeural",
-        "text": "কী রে বাবু, পয়সা এনেছিস?",
-        "bubble": "পয়সা এনেছ?",
-    },
-    {
-        "speaker": "boy",
-        "voice": "bn-BD-NabanitaNeural",
-        "text": "আজ নেই, কাল দিয়ে দেব।",
-        "bubble": "কাল দিয়ে দেব!",
-    },
-    {
-        "speaker": "shopkeeper",
-        "voice": "bn-BD-PradeepNeural",
-        "text": "আচ্ছা, নাও। কাল মনে করে দিও।",
-        "bubble": "আচ্ছা, নাও!",
-    },
+    {"speaker": "boy", "beat": "request", "voice": "bn-BD-NabanitaNeural",
+     "text": "চাচা, একটা বিস্কুট দেবেন? আজকে খুব ক্ষুধা লেগেছে।", "bubble": "বিস্কুট দেবেন?"},
+    {"speaker": "shopkeeper", "beat": "ask_money", "voice": "bn-BD-PradeepNeural",
+     "text": "দেব তো বাবু। কিন্তু তোমার কাছে কি পয়সা আছে?", "bubble": "পয়সা আছে তো?"},
+    {"speaker": "boy", "beat": "empty_pocket", "voice": "bn-BD-NabanitaNeural",
+     "text": "আজ পয়সা আনতে ভুলে গেছি।", "bubble": "আজ ভুলে গেছি!"},
+    {"speaker": "boy", "beat": "show_pocket", "voice": "bn-BD-NabanitaNeural",
+     "text": "দেখুন, আমার পকেট একদম খালি!", "bubble": "পকেট একদম খালি!"},
+    {"speaker": "shopkeeper", "beat": "reassure", "voice": "bn-BD-PradeepNeural",
+     "text": "হা হা, ঠিক আছে। ভুল তো হতেই পারে।", "bubble": "ভুল তো হতেই পারে।"},
+    {"speaker": "shopkeeper", "beat": "handover", "voice": "bn-BD-PradeepNeural",
+     "text": "এই নাও, একটা বিস্কুট। কাল দেখা হলে মনে করে দিও।", "bubble": "এই নাও, বিস্কুট!"},
+    {"speaker": "boy", "beat": "thanks", "voice": "bn-BD-NabanitaNeural",
+     "text": "ধন্যবাদ চাচা! কালই পয়সা দিয়ে যাব।", "bubble": "ধন্যবাদ চাচা!"},
+    {"speaker": "shopkeeper", "beat": "goodbye", "voice": "bn-BD-PradeepNeural",
+     "text": "ভালো থেকো বাবু, সাবধানে বাড়ি যেও!", "bubble": "ভালো থেকো বাবু!"},
 ]
+
 SAMPLE_RATE = 22050
 
 
@@ -132,6 +125,7 @@ async def build(outdir: Path) -> None:
         duration = probe_duration(clip)
         item = {
             "speaker": line["speaker"],
+            "beat": line["beat"],
             "voice": line["voice"],
             "text": line["text"],
             "bubble": line["bubble"],
@@ -144,7 +138,7 @@ async def build(outdir: Path) -> None:
 
     total_duration = round(max(12.0, cursor + 0.55), 3)
     timing = {
-        "title": "দোকানের ছোট্ট কথা",
+        "title": "দোকানের ছোট্ট উপহার",
         "duration_seconds": total_duration,
         "fps": 24,
         "width": 1280,

@@ -1,36 +1,33 @@
-# 2D Cartoon Pilot — Design
+# Bengali 2D Cartoon Story Pilot — Design
 
 ## Intent
-Replace the failed 3D-object visual direction with a small, original 2D cut-out cartoon pilot inspired by the broad visual language of Bangla story-cartoon channels: outlined characters, expressive faces, layered illustrated backgrounds, dialogue shots, camera reframing and subtitles.
+Create an original, reusable 2D cartoon story pipeline inspired by the broad visual language of Bengali children’s story-animation channels. It must render on a cloud runner and cost nothing beyond available free GitHub Actions minutes and the free TTS endpoint.
 
-## Goals
-- Produce one 12–14 second, 16:9 landscape MP4 entirely on a GitHub-hosted runner.
-- Show two original reusable 2D characters in a village shop: a school-age boy and a shopkeeper.
-- Include at least three distinct camera compositions, visible head/arm/body movement, blinking and dialogue-timed mouth shapes.
-- Generate Bengali dialogue using free Edge TTS voices, align mouth states to actual clip timings, and burn Bengali subtitles.
-- Keep all story, artwork and characters original; use no channel footage, artwork, names or scripts.
-- Upload only a short-lived GitHub Actions review artifact. Do not publish to YouTube or change the existing upload workflows.
+## Story
+A child visits a village shop, asks for a biscuit, realizes the money was forgotten, shows an empty pocket, receives a biscuit from the kind shopkeeper, and promises to pay the next day.
 
-## Non-goals
-- No Blender/3D render for this pilot.
-- No paid video/image/voice API, account credit or subscription.
-- No full-length episode automation until the visual pilot is reviewed.
-- No local rendering or setup required from the user.
+## Visual plan
+Six camera scenes:
+1. Wide shop entrance with a moving character walk-in.
+2. Boy close-up for the request.
+3. Shopkeeper close-up for the question.
+4. Pocket reveal with a visible empty-pocket gesture.
+5. Biscuit handover with independent arm and prop movement.
+6. Wide goodbye with both characters waving.
 
-## Approaches considered
-1. Browser animation website: fastest to start, but free exports are capped and rendering happens in the local browser; this conflicts with cloud-only $0 requirements.
-2. Synfig/Rigby2D GUI project: capable reusable rigging, but headless automation and project setup add risk for a first pilot.
-3. Scripted 2D SVG puppet animation rendered on GitHub Actions: deterministic, free, inspectable, cloud-renderable, and suited to building reusable rigs. Chosen for this first pilot; artistic quality must be judged from the resulting video, not from passing code tests.
+The scene uses two original SVG puppet rigs, layered illustrated shop props, speech bubbles, expression/gesture changes and camera reframing. Subtitle-safe lower band must not cover character faces or feet.
+
+## Audio
+Eight original Bengali dialogue lines are synthesized independently with two Edge TTS voices. The actual audio clip durations populate dialogue timing JSON; the renderer uses the active speaker interval to select mouth states. An original synthesized instrumental motif sits below the dialogue. Bengali captions are timed to the generated clips.
 
 ## Architecture
-Python builds an animated SVG frame sequence from reusable character and environment components. CairoSVG rasterizes frames; FFmpeg creates an H.264/AAC video and burns SRT captions. Edge TTS produces two Bengali character voices; the audio generator writes real speech timings consumed by the renderer for mouth animation.
+Python generates time-indexed SVG frames. CairoSVG rasterizes frames; FFmpeg encodes 1280×720 H.264/AAC video and burns Bengali SRT captions. GitHub Actions runs tests and the complete render on Ubuntu.
 
 ## Constraints
-- Output: 1280×720, 16:9, H.264 video, AAC audio, 24 fps, approximately 12–14 seconds.
-- Cloud runner: ubuntu-24.04; no GPU required.
-- Free dependencies only: Python, CairoSVG, Edge TTS, FFmpeg, Noto Bengali fonts, GitHub Actions within account usage limits.
-- Workflow triggers only on pushes to this feature branch and manual dispatch; no schedule, no YouTube upload.
-- A failed TTS or render step fails the build; no silent/placeholder MP4 is accepted.
+- 20–40 seconds, 24 fps, 16:9 landscape.
+- Free/open-source libraries and free TTS only; no paid API or local user render.
+- Branch and workflow are isolated; no scheduled runs and no YouTube upload action.
+- TTS/render failures fail the build; silent placeholder output is not accepted.
 
 ## Acceptance
-A fresh Actions run must pass tests, create a non-empty MP4 with both audio and video, validate duration/dimensions/codecs, and upload a preview artifact. The artifact must then be inspected at representative timestamps for character visibility, distinct poses, readable Bengali captions, coherent framing and actual motion. Passing CI alone does not mean the art is good.
+All tests pass; all six review stills are uploaded; ffprobe verifies duration, codecs, dimensions and frame rate. Visual review must confirm readable subtitles in the dedicated lower band, six distinct compositions, visible character movement, and the biscuit moving from shopkeeper to boy.

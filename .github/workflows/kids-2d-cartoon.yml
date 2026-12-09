@@ -63,21 +63,27 @@ jobs:
             -framerate 24 -start_number 0 -i kids-2d/frames/%05d.png \
             -i kids-2d/artifacts/dialogue_mix.mp3 \
             -map 0:v:0 -map 1:a:0 \
-            -vf "subtitles=kids-2d/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=30,PrimaryColour=&H00FFFFFF,OutlineColour=&H00221A18,BorderStyle=1,Outline=4,Shadow=1,Alignment=2,MarginV=30'" \
+            -vf "subtitles=kids-2d/artifacts/captions.srt:fontsdir=/usr/share/fonts/truetype/noto:force_style='FontName=Noto Sans Bengali,FontSize=27,PrimaryColour=&H00FFFFFF,OutlineColour=&H00221A18,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=18'" \
             -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 24 \
             -c:a aac -b:a 160k -t "$DURATION" -movflags +faststart \
             kids-2d/artifacts/kids-2d-cartoon-pilot.mp4
 
-      - name: Create thumbnail and review stills
+      - name: Create thumbnail and six scene review stills
         run: |
-          ffmpeg -y -ss 5.5 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
+          ffmpeg -y -ss 12.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
             -frames:v 1 -q:v 2 kids-2d/artifacts/thumbnail.jpg
-          ffmpeg -y -ss 1.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-wide.jpg
-          ffmpeg -y -ss 6.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-dialogue.jpg
-          ffmpeg -y -ss 10.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
-            -frames:v 1 -q:v 2 kids-2d/artifacts/review-closeup.jpg
+          ffmpeg -y -ss 1.5 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
+            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-01-wide.jpg
+          ffmpeg -y -ss 4.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
+            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-02-boy.jpg
+          ffmpeg -y -ss 6.5 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
+            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-03-shopkeeper.jpg
+          ffmpeg -y -ss 11.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
+            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-04-pocket.jpg
+          ffmpeg -y -ss 18.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
+            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-05-handover.jpg
+          ffmpeg -y -ss 25.0 -i kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
+            -frames:v 1 -q:v 2 kids-2d/artifacts/review-scene-06-goodbye.jpg
 
       - name: Validate final MP4 streams and dimensions
         run: |
@@ -104,8 +110,8 @@ jobs:
           assert Fraction(v.get("avg_frame_rate", "0/1")) == Fraction(24, 1), "Expected 24 fps"
           assert audio[0].get("codec_name") == "aac", "Expected AAC audio"
           duration = float(data["format"]["duration"])
-          assert 10.0 <= duration <= 16.0, f"Unexpected pilot duration: {duration:.2f}s"
-          print(f"VALID: {duration:.2f}s, 1280x720 H.264 15fps, AAC audio, {path.stat().st_size} bytes")
+          assert 20.0 <= duration <= 40.0, f"Unexpected pilot duration: {duration:.2f}s"
+          print(f"VALID: {duration:.2f}s, 1280x720 H.264 24fps, AAC audio, {path.stat().st_size} bytes")
           PY
 
       - name: Upload review artifact only — never to YouTube
@@ -115,9 +121,12 @@ jobs:
           path: |
             kids-2d/artifacts/kids-2d-cartoon-pilot.mp4
             kids-2d/artifacts/thumbnail.jpg
-            kids-2d/artifacts/review-wide.jpg
-            kids-2d/artifacts/review-dialogue.jpg
-            kids-2d/artifacts/review-closeup.jpg
+            kids-2d/artifacts/review-scene-01-wide.jpg
+            kids-2d/artifacts/review-scene-02-boy.jpg
+            kids-2d/artifacts/review-scene-03-shopkeeper.jpg
+            kids-2d/artifacts/review-scene-04-pocket.jpg
+            kids-2d/artifacts/review-scene-05-handover.jpg
+            kids-2d/artifacts/review-scene-06-goodbye.jpg
             kids-2d/artifacts/dialogue_timing.json
             kids-2d/artifacts/captions.srt
             kids-2d/artifacts/validation.json

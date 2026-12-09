@@ -19,8 +19,8 @@ def render_frames(dialogue_path: Path, outdir: Path, fps: int = 24) -> int:
     duration = float(timing.get("duration_seconds", 0))
     if not isinstance(lines, list) or not lines:
         raise ValueError("Dialogue timing JSON has no lines.")
-    if duration < 8 or duration > 20:
-        raise ValueError(f"Episode duration is outside the pilot bounds: {duration}")
+    if duration < 20 or duration > 40:
+        raise ValueError(f"Episode duration is outside the story bounds: {duration}")
     for line in lines:
         if line.get("speaker") not in {"boy", "shopkeeper"}:
             raise ValueError(f"Unknown dialogue speaker: {line.get('speaker')!r}")

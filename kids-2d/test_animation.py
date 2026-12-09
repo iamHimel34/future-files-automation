@@ -10,51 +10,74 @@ sys.path.insert(0, str(ROOT))
 from animate import build_svg, camera_pose, character_pose, shot_for_time
 
 
+TIMELINE = [
+    {"speaker": "boy", "beat": "request", "start": 0.5, "end": 4.2},
+    {"speaker": "shopkeeper", "beat": "ask_money", "start": 4.8, "end": 8.1},
+    {"speaker": "boy", "beat": "empty_pocket", "start": 8.5, "end": 10.8},
+    {"speaker": "boy", "beat": "show_pocket", "start": 11.1, "end": 13.4},
+    {"speaker": "shopkeeper", "beat": "reassure", "start": 13.8, "end": 16.0},
+    {"speaker": "shopkeeper", "beat": "handover", "start": 16.4, "end": 20.6},
+    {"speaker": "boy", "beat": "thanks", "start": 21.0, "end": 24.1},
+    {"speaker": "shopkeeper", "beat": "goodbye", "start": 24.5, "end": 27.4},
+]
+
+
 class AnimationContractTests(unittest.TestCase):
-    def test_shot_timeline_has_three_distinct_compositions(self):
-        self.assertEqual(shot_for_time(0.5), "wide_shop")
-        self.assertEqual(shot_for_time(5.0), "two_shot")
-        self.assertEqual(shot_for_time(10.0), "close_up")
+    def test_six_camera_scenes_follow_story_beats(self):
+        self.assertEqual(shot_for_time(1.0, TIMELINE), "wide_shop")
+        self.assertEqual(shot_for_time(4.0, TIMELINE), "boy_closeup")
+        self.assertEqual(shot_for_time(5.0, TIMELINE), "shopkeeper_closeup")
+        self.assertEqual(shot_for_time(9.0, TIMELINE), "pocket_reveal")
+        self.assertEqual(shot_for_time(18.0, TIMELINE), "handover_closeup")
+        self.assertEqual(shot_for_time(22.0, TIMELINE), "goodbye_wide")
 
     def test_dialogue_opens_only_the_active_speakers_mouth(self):
-        timeline = [
-            {"speaker": "boy", "start": 1.0, "end": 2.4},
-            {"speaker": "shopkeeper", "start": 3.0, "end": 4.2},
-        ]
-        self.assertEqual(character_pose("boy", 1.6, timeline)["mouth"], "open")
-        self.assertEqual(character_pose("shopkeeper", 1.6, timeline)["mouth"], "closed")
-        self.assertEqual(character_pose("shopkeeper", 3.5, timeline)["mouth"], "open")
-        self.assertEqual(character_pose("boy", 5.0, timeline)["mouth"], "closed")
+        self.assertEqual(character_pose("boy", 2.0, TIMELINE)["mouth"], "open")
+        self.assertEqual(character_pose("shopkeeper", 2.0, TIMELINE)["mouth"], "closed")
+        self.assertEqual(character_pose("shopkeeper", 6.0, TIMELINE)["mouth"], "open")
+        self.assertEqual(character_pose("boy", 26.0, TIMELINE)["mouth"], "closed")
 
-    def test_rig_pose_changes_over_time(self):
-        timeline = [{"speaker": "boy", "start": 0.5, "end": 2.5}]
-        early = character_pose("boy", 0.8, timeline)
-        later = character_pose("boy", 2.0, timeline)
-        self.assertIn("arm_angle", early)
-        self.assertNotEqual(early["arm_angle"], later["arm_angle"])
+    def test_story_actions_have_distinct_character_poses(self):
+        boy_pocket = character_pose("boy", 12.0, TIMELINE)
+        boy_walk = character_pose("boy", 0.9, TIMELINE)
+        boy_wave = character_pose("boy", 22.0, TIMELINE)
+        shopkeeper_wave = character_pose("shopkeeper", 26.0, TIMELINE)
+        self.assertTrue(boy_pocket["show_pocket"])
+        self.assertTrue(boy_walk["walk_amount"] > 0.2)
+        self.assertTrue(boy_wave["wave"])
+        self.assertTrue(shopkeeper_wave["wave"])
+        self.assertNotEqual(boy_pocket["arm_angle"], boy_walk["arm_angle"])
 
-    def test_svg_has_landscape_dimensions_and_real_vector_scene(self):
-        svg = build_svg(2.0, [{"speaker": "boy", "start": 1.0, "end": 3.0}])
+    def test_camera_moves_within_scenes(self):
+        self.assertNotEqual(camera_pose(0.5, TIMELINE)["zoom"], camera_pose(2.5, TIMELINE)["zoom"])
+        self.assertNotEqual(camera_pose(17.0, TIMELINE)["zoom"], camera_pose(20.0, TIMELINE)["zoom"])
+
+    def test_handover_packet_and_receiving_arm_are_animated(self):
+        before = build_svg(16.0, TIMELINE)
+        during = build_svg(18.0, TIMELINE)
+        after = build_svg(21.0, TIMELINE)
+        self.assertNotIn('id="biscuit-packet"', before)
+        self.assertIn('id="uncle-handover-arm"', during)
+        self.assertIn('id="boy-receiving-arm"', after)
+        self.assertIn('id="boy-held-biscuit"', after)
+
+    def test_svg_has_landscape_dimensions_and_safe_subtitle_band(self):
+        svg = build_svg(12.0, TIMELINE)
         self.assertIn('width="1280"', svg)
         self.assertIn('height="720"', svg)
-        self.assertIn("<svg", svg)
-        self.assertIn("দোকান", svg)
-        self.assertIn("boy-mouth", svg)
+        self.assertIn("মায়ের দোয়া দোকান", svg)
+        self.assertIn('id="empty-pocket"', svg)
+        self.assertIn('y="623"', svg)
 
-    def test_camera_moves_within_each_shot(self):
-        self.assertNotEqual(camera_pose(0.5)["zoom"], camera_pose(3.5)["zoom"])
-        self.assertNotEqual(camera_pose(9.0)["zoom"], camera_pose(13.0)["zoom"])
+    def test_episode_continues_to_final_dialogue(self):
+        early = build_svg(25.0, TIMELINE)
+        late = build_svg(27.0, TIMELINE)
+        self.assertNotEqual(early, late)
+        self.assertIn('data-shot="goodbye_wide"', late)
 
-    def test_closeup_keeps_animating_after_twelve_seconds(self):
-        timeline = [{"speaker": "shopkeeper", "start": 9.0, "end": 13.0}]
-        first = build_svg(12.2, timeline)
-        later = build_svg(13.2, timeline)
-        self.assertNotEqual(first, later)
-        self.assertIn('data-shot="close_up"', later)
-
-    def test_time_outside_episode_is_clamped_to_valid_scene(self):
-        self.assertEqual(shot_for_time(-2.0), "wide_shop")
-        self.assertEqual(shot_for_time(999.0), "close_up")
+    def test_time_outside_episode_is_clamped_to_last_story_scene(self):
+        self.assertEqual(shot_for_time(-2.0, TIMELINE), "wide_shop")
+        self.assertEqual(shot_for_time(999.0, TIMELINE), "goodbye_wide")
 
 
 if __name__ == "__main__":

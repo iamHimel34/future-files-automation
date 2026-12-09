@@ -1,28 +1,26 @@
-# 2D Cartoon Pilot
+# Bengali 2D Cartoon Story Pilot
 
-An isolated, original 2D Bengali story-cartoon pilot. It is designed to run entirely on GitHub Actions; no local setup or rendering is required.
+A cloud-rendered, original Bengali cartoon short. No local rendering or paid media API is required.
 
-## Pilot format
+## Story and animation
 
-- 16:9 landscape, 1280×720, 24 fps, with animated entrance, continuous camera drift and a staged biscuit handover.
-- Two original SVG puppet characters: a boy and a village shopkeeper.
-- A detailed village-shop background with a signboard, shelves, jars, packets and counter.
-- Three camera compositions: wide shop, two-shot conversation and closer handover shot.
-- Reusable face/body parts with blinking, head movement, arm gestures and mouth shapes selected from generated dialogue timings.
-- Four original Bengali dialogue lines, two Edge TTS voices, timed captions and a quiet original synthesized musical bed.
+- Six story-driven camera scenes: shop entrance, boy close-up, shopkeeper close-up, empty-pocket reveal, biscuit handover, and goodbye.
+- Two original vector-puppet characters with walk-in motion, blinking, head tilts, gestures, dialogue-timed mouth states and waving.
+- Animated packet handover with the boy's receiving arm and a held-biscuit pose.
+- 8 original Bengali dialogue beats generated as separate Edge TTS clips; exact clip timings drive mouth states and SRT subtitles.
+- Original synthesized background music.
+- 16:9 landscape, 1280×720, 24 fps, H.264/AAC.
 
-## Cloud build
+## Cloud workflow
 
-The `Kids 2D Cartoon Pilot` workflow runs on a standard GitHub-hosted Ubuntu runner. It installs CairoSVG, Edge TTS, FFmpeg and Noto Bengali fonts, generates dialogue/timing, renders each SVG frame, encodes H.264/AAC MP4, validates the result and uploads a review artifact.
+The \`Kids 2D Cartoon Pilot\` GitHub Actions workflow installs free/open-source rendering dependencies on Ubuntu, generates Bengali audio, renders every SVG frame, mixes audio, burns subtitles, creates six review stills and validates the MP4.
 
-The workflow has no schedule and no YouTube upload step. Artifact names are generated from the GitHub run number so the review package is uniquely named. It runs on pushes to the pilot branch or by manual workflow dispatch. GitHub Actions is free within applicable account usage limits; it is not unlimited compute.
+The workflow is push/manual only on the \`kids-2d-cartoon-pilot\` branch. It has no schedule and no YouTube upload action. It produces a 14-day GitHub Actions review artifact only. GitHub Actions is free within applicable account limits; compute is not unlimited.
 
-## Outputs
+## Acceptance checks
 
-- `kids-2d/artifacts/kids-2d-cartoon-pilot.mp4`
-- `kids-2d/artifacts/thumbnail.jpg`
-- `kids-2d/artifacts/dialogue_timing.json`
-- `kids-2d/artifacts/captions.srt`
-- `kids-2d/artifacts/validation.json`
+- Unit tests cover all six scene ranges, speech-active character selection, pocket/wave/handover poses, camera drift, final-scene continuity and subtitle safe area.
+- ffprobe validation requires a 20–40 second MP4, H.264 at 24 fps, 1280×720, AAC audio and a non-trivial file size.
+- The six review stills should be visually inspected for readable captions, character separation, clear gestures and consistent framing.
 
-TTS or render errors fail the build. A silent placeholder is never accepted. The first result is a quality pilot; longer episodes and automatic publishing remain disabled until visual and audio review passes.
+This is a self-contained short-story pilot. A recurring content schedule and automatic channel publishing remain disabled until the user approves the visual style and upload behaviour.
