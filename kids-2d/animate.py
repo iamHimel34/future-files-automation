@@ -147,6 +147,7 @@ def character_pose(name: str, time_seconds: float, dialogue: list[dict[str, Any]
             "body_bob": round(jump + 3.4 * math.sin(t * 4.6 + phase), 2),
             "leg_swing": round(leg_swing, 2),
             "walk_amount": round(walk_amount, 3),
+            "position_offset": round(42.0 * math.sin(t * 1.1 + phase), 2) if action == "walk" and name == "boy" else 0.0,
             "show_pocket": False,
             "receiving": False,
             "wave": wave,
@@ -215,7 +216,7 @@ def _boy(t: float, pose: dict[str, Any]) -> str:
     arm = pose["arm_angle"]
     tilt = pose["head_tilt"]
     leg = pose["leg_swing"]
-    boy_x = 230.0 + 175.0 * _clamp(t / 2.8, 0.0, 1.0)
+    boy_x = 230.0 + 175.0 * _clamp(t / 2.8, 0.0, 1.0) + float(pose.get("position_offset", 0.0))
     mouth = (
         '<g id="boy-mouth" data-state="open"><ellipse cx="0" cy="-169" rx="9" ry="11" '
         'fill="#4b2020" stroke="#342724" stroke-width="2"/><path d="M-5 -164 Q0 -159 5 -164" '
@@ -491,7 +492,7 @@ def _background_for_scene(scene: str) -> str:
           <path d="M0 520 H1280" stroke="#f3e7b6" stroke-width="7" stroke-dasharray="20 16"/>
           <g fill="#e6bc69" stroke="#76513b" stroke-width="6"><rect x="90" y="475" width="130" height="44"/><rect x="1060" y="475" width="130" height="44"/></g>
         """
-    return base + details + '<path d="M0 700 H1280" stroke="#4a7549" stroke-width="12"/>'
+    return base + f'<g id="scene-{scene}">' + details + '</g><path d="M0 700 H1280" stroke="#4a7549" stroke-width="12"/>'
 
 
 def _speech_bubble(line: dict[str, Any] | None) -> str:
