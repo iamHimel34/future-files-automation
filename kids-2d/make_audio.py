@@ -31,6 +31,10 @@ LINES = [
      "text": "ভালো থেকো বাবু, সাবধানে বাড়ি যেও!", "bubble": "ভালো থেকো বাবু!"},
 ]
 
+VOICES = {
+    "boy": "bn-BD-NabanitaNeural",
+    "shopkeeper": "bn-BD-PradeepNeural",
+}
 SAMPLE_RATE = 22050
 
 
@@ -50,11 +54,11 @@ def probe_duration(path: Path) -> float:
     return duration
 
 
-async def synthesize_line(text: str, voice: str, target: Path) -> None:
+async def synthesize_line(text: str, voice: str, target: Path, rate: str = "+0%") -> None:
     await edge_tts.Communicate(
         text=text,
         voice=voice,
-        rate="+0%",
+        rate=rate,
         pitch="+0Hz",
         volume="+0%",
     ).save(str(target))
@@ -111,58 +115,95 @@ def write_captions(lines: list[dict], target: Path) -> None:
     target.write_text("\n".join(chunks).rstrip() + "\n", encoding="utf-8")
 
 
-async def build(outdir: Path) -> None:
+async def build(outdir: Path, story_path: Path | None = None, target_duration: float | None = None) -> None:
     outdir.mkdir(parents=True, exist_ok=True)
     clips_dir = outdir / "voice-clips"
     clips_dir.mkdir(parents=True, exist_ok=True)
+
+    story = {}
+    source_lines = LINES
+    if story_path:
+        story = json.loads(story_path.read_text(encoding="utf-8"))
+        source_lines = story.get("lines", [])
+        if not isinstance(source_lines, list) or len(source_lines) < 48:
+            raise ValueError("A long-form story must contain at least 48 validated dialogue turns.")
+
     timeline = []
     cursor = 0.35
     clip_paths = []
-
-    for index, line in enumerate(LINES, start=1):
-        clip = clips_dir / f"line-{index:02}.mp3"
-        await synthesize_line(line["text"], line["voice"], clip)
+    highlight_start = 0.0
+    for index, source in enumerate(source_lines, start=1):
+        speaker = source.get("speaker")
+        if speaker not in VOICES:
+            raise ValueError(f"Unsupported speaker in line {index}: {speaker!r}")
+        text = str(source.get("text", "")).strip()
+        if len(text.split()) < 3:
+            raise ValueError(f"Dialogue line {index} is empty or too short.")
+        clip = clips_dir / f"line-{index:03}.mp3"
+        rate = "-6%" if target_duration else "+0%"
+        await synthesize_line(text, VOICES[speaker], clip, rate=rate)
         duration = probe_duration(clip)
         item = {
-            "speaker": line["speaker"],
-            "beat": line["beat"],
-            "voice": line["voice"],
-            "text": line["text"],
-            "bubble": line["bubble"],
+            "speaker": speaker,
+            "beat": str(source.get("beat") or f"story_{index:03}"),
+            "voice": VOICES[speaker],
+            "scene": str(source.get("scene") or "shop"),
+            "action": str(source.get("action") or "talk"),
+            "text": text,
+            "bubble": str(source.get("bubble") or ""),
+            "short_highlight": bool(source.get("short_highlight", False)),
             "start": round(cursor, 3),
             "end": round(cursor + duration, 3),
         }
         timeline.append(item)
+        if item["short_highlight"]:
+            highlight_start = max(0.0, item["start"] - 7.0)
         clip_paths.append(clip)
-        cursor = item["end"] + 0.38
+        cursor = item["end"] + (0.28 if target_duration else 0.38)
 
-    total_duration = round(max(12.0, cursor + 0.55), 3)
+    spoken_duration = round(cursor + 0.55, 3)
+    if target_duration is not None:
+        if spoken_duration < target_duration - 50 or spoken_duration > target_duration + 8:
+            raise RuntimeError(
+                f"Spoken story duration is {spoken_duration:.1f}s; expected about {target_duration:.0f}s. "
+                "Regenerate the story rather than padding a short script."
+            )
+        total_duration = float(target_duration)
+    else:
+        total_duration = spoken_duration
+
     timing = {
-        "title": "দোকানের ছোট্ট উপহার",
-        "duration_seconds": total_duration,
-        "fps": 24,
+        "title": story.get("title", "দোকানের ছোট্ট উপহার"),
+        "duration_seconds": round(total_duration, 3),
+        "spoken_duration_seconds": spoken_duration,
+        "fps": 32,
         "width": 1280,
         "height": 720,
+        "short_start_seconds": round(min(highlight_start, max(0.0, total_duration - 30.0)), 3),
         "lines": timeline,
-        "audio_note": "Original Bengali dialogue generated with Edge TTS over an original low-volume synthesized music motif.",
+        "audio_note": "Original Bengali dialogue generated with Edge TTS over original synthesized instrumental music.",
     }
-    timing_path = outdir / "dialogue_timing.json"
-    timing_path.write_text(json.dumps(timing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (outdir / "dialogue_timing.json").write_text(
+        json.dumps(timing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     write_captions(timeline, outdir / "captions.srt")
 
     music = outdir / "original-music.wav"
     make_background_music(music, total_duration)
     inputs = []
     filters = []
-    for index, (line, clip) in enumerate(zip(timeline, clip_paths)):
-        inputs.extend(["-i", str(clip)])
+    for index, line in enumerate(timeline):
+        inputs.extend(["-i", str(clip_paths[index])])
         delay_ms = int(round(line["start"] * 1000))
         filters.append(f"[{index}:a]adelay={delay_ms}|{delay_ms},volume=1.0[v{index}]")
     music_index = len(clip_paths)
     inputs.extend(["-i", str(music)])
     filters.append(f"[{music_index}:a]volume=0.10[bg]")
     mix_inputs = "".join(f"[v{i}]" for i in range(len(clip_paths))) + "[bg]"
-    filters.append(f"{mix_inputs}amix=inputs={len(clip_paths)+1}:duration=longest:dropout_transition=0,alimiter=limit=0.96[a]")
+    filters.append(
+        f"{mix_inputs}amix=inputs={len(clip_paths)+1}:duration=longest:dropout_transition=0,"
+        "alimiter=limit=0.96[a]"
+    )
     mixed = outdir / "dialogue_mix.mp3"
     run([
         "ffmpeg", "-y", *inputs,
@@ -172,17 +213,22 @@ async def build(outdir: Path) -> None:
     ])
     if not mixed.exists() or mixed.stat().st_size < 20_000:
         raise RuntimeError("Final dialogue mix was not created or is unexpectedly small.")
-    print(f"AUDIO_READY duration={total_duration:.2f}s lines={len(timeline)} voice_clips={len(clip_paths)}")
+    print(
+        f"AUDIO_READY duration={total_duration:.2f}s spoken={spoken_duration:.2f}s "
+        f"fps=32 lines={len(timeline)} voice_clips={len(clip_paths)}"
+    )
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create original Bengali dialogue and lip-sync timing.")
+    parser = argparse.ArgumentParser(description="Create Bengali dialogue, timing, captions and original audio.")
     parser.add_argument("--outdir", type=Path, default=Path("kids-2d/artifacts"))
+    parser.add_argument("--story", type=Path)
+    parser.add_argument("--target-duration", type=float)
     args = parser.parse_args()
     for command in ("ffmpeg", "ffprobe"):
         if not shutil.which(command):
             raise SystemExit(f"{command} is required.")
-    asyncio.run(build(args.outdir))
+    asyncio.run(build(args.outdir, args.story, args.target_duration))
 
 
 if __name__ == "__main__":
