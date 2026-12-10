@@ -99,7 +99,7 @@ def render_vertical_frame(time_seconds: float, lines: list[dict]) -> Image.Image
 
     inset_width, inset_height = WIDTH - 36, round((WIDTH - 36) * 9 / 16)
     inset_left = 18
-    inset_top = 405
+    inset_top = 300
     draw.rounded_rectangle(
         (inset_left - 6, inset_top - 6, inset_left + inset_width + 6, inset_top + inset_height + 6),
         radius=22,
@@ -116,10 +116,28 @@ def render_vertical_frame(time_seconds: float, lines: list[dict]) -> Image.Image
     )
     portrait.paste(inset, (inset_left, inset_top), mask)
 
+    # A compact hook label fills the upper safe area without crowding the story.
+    header_box = (54, 150, WIDTH - 54, 238)
+    draw.rounded_rectangle(
+        header_box,
+        radius=24,
+        fill=(18, 18, 20, 226),
+        outline=(245, 229, 197, 225),
+        width=2,
+    )
+    draw.text(
+        (WIDTH // 2, 194),
+        "গল্পের মজার মুহূর্ত",
+        font=_font(34, True),
+        fill=(255, 255, 255, 255),
+        anchor="mm",
+        language="bn",
+    )
+
     active = active_line_at(time_seconds, lines)
     if active:
         draw.rounded_rectangle(
-            (24, 860, WIDTH - 24, HEIGHT - 20),
+            (24, 760, WIDTH - 24, HEIGHT - 20),
             radius=28,
             fill=(18, 18, 20, 238),
             outline=(245, 229, 197, 235),
@@ -147,7 +165,7 @@ def render_vertical_frame(time_seconds: float, lines: list[dict]) -> Image.Image
             selected_font = _font(22, True)
             selected_lines = wrap_bengali_text(text, selected_font, max_width)
         draw.multiline_text(
-            (WIDTH // 2, 1055),
+            (WIDTH // 2, 1010),
             "\n".join(selected_lines),
             font=selected_font,
             fill=(255, 255, 255, 255),
