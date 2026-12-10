@@ -7,21 +7,26 @@ on:
       - "kids-2d/**"
       - ".github/workflows/kids-2d-production.yml"
   schedule:
-    # Daily at 20:00 Bangladesh time (14:00 UTC).
-    - cron: "0 14 * * *"
+    # Tuesday and Saturday at 08:00 Bangladesh time (02:00 UTC).
+    - cron: "0 2 * * 2,6"
   workflow_dispatch:
     inputs:
       story_seed:
         description: "Optional Bengali story idea or theme"
         required: false
         type: string
+      publish:
+        description: "Publish the Short now and schedule the long episode for tomorrow (requires YouTube OAuth)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
   group: kids-2d-episode-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   render:
@@ -50,6 +55,18 @@ jobs:
 
       - name: Install free story, voice and SVG dependencies
         run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow Pillow
+
+      - name: Install YouTube upload client for scheduled publishing
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
+
+      - name: Verify YouTube OAuth and upload scope before rendering
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python kids-2d/youtube_publish.py --preflight
 
       - name: Compile and test the pipeline
         run: |
@@ -161,7 +178,16 @@ jobs:
           print(f"EPISODE: {story['title']} | {story['word_count']} words | {len(timing['lines'])} dialogue beats")
           PY
 
-      - name: Upload review artifacts only — publishing remains disabled
+      - name: Publish Short now and schedule the long episode for tomorrow
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python kids-2d/youtube_publish.py --publish --outdir kids-2d/artifacts
+
+      - name: Upload review and publication artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: kids-2d-episode-${{ github.run_number }}
@@ -175,11 +201,12 @@ jobs:
             kids-2d/artifacts/short-captions.srt
             kids-2d/artifacts/long-validation.json
             kids-2d/artifacts/short-validation.json
-          if-no-files-found: error
+            kids-2d/artifacts/youtube-publish.json
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Write failure summary
         if: failure()
         run: |
           echo "## Kids 2D episode build failed" >> "$GITHUB_STEP_SUMMARY"
-          echo "No YouTube upload or public publishing was attempted." >> "$GITHUB_STEP_SUMMARY"
+          echo "Inspect the upload step and youtube-publish.json artifact if publishing began; the Short and scheduled long video are separate YouTube API uploads." >> "$GITHUB_STEP_SUMMARY"
