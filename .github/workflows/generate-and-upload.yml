@@ -17,9 +17,7 @@ on:
         required: false
         type: boolean
         default: false
-  schedule:
-    # Tuesday and Saturday at 08:00 Asia/Dhaka. Each run publishes one Short and one long video.
-    - cron: '0 2 * * 2,6'
+  # Legacy Future Files pipeline is manual-only; the Kids 2D workflow owns the schedule.
 
 permissions:
   contents: read
