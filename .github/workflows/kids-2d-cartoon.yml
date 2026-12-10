@@ -1,13 +1,6 @@
 name: Kids 2D Cartoon Pilot
 
 on:
-  push:
-    branches: [kids-2d-cartoon-pilot]
-    paths:
-      - "kids-2d/**"
-      - ".github/workflows/kids-2d-cartoon.yml"
-      - "docs/superpowers/specs/2026-12-09-2d-cartoon-pilot-design.md"
-      - "docs/superpowers/plans/2026-12-09-2d-cartoon-pilot.md"
   workflow_dispatch:
 
 permissions:
