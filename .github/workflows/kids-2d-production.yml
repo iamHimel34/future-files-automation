@@ -1,0 +1,212 @@
+name: Kids 2D Episode Production
+
+on:
+  push:
+    branches: [kids-2d-cartoon-pilot]
+    paths:
+      - "kids-2d/**"
+      - ".github/workflows/kids-2d-production.yml"
+  schedule:
+    # Tuesday and Saturday at 08:00 Bangladesh time (02:00 UTC).
+    - cron: "0 2 * * 2,6"
+  workflow_dispatch:
+    inputs:
+      story_seed:
+        description: "Optional Bengali story idea or theme"
+        required: false
+        type: string
+      publish:
+        description: "Publish the Short now and schedule the long episode for tomorrow (requires YouTube OAuth)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kids-2d-episode-production-${{ github.event_name == 'schedule' && 'scheduled' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  render:
+    name: Generate, render and validate one 10-minute episode
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+      STORY_SEED: ${{ github.event.inputs.story_seed || '' }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg and Bengali fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core libcairo2
+          fc-match "Noto Sans Bengali"
+          ffmpeg -version | head -n 2
+
+      - name: Install free story, voice and SVG dependencies
+        run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow Pillow
+
+      - name: Install YouTube upload client for scheduled publishing
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
+
+      - name: Verify YouTube OAuth and upload scope before rendering
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python kids-2d/youtube_publish.py --preflight
+
+      - name: Compile and test the pipeline
+        run: |
+          python -m compileall -q kids-2d
+          python -m unittest discover -s kids-2d -v
+
+      - name: Generate an original Bengali children's story
+        run: python kids-2d/generate_story.py --outdir kids-2d/artifacts
+
+      - name: Generate Bengali dialogue, timing, music and captions
+        run: |
+          python kids-2d/make_audio.py \
+            --story kids-2d/artifacts/story.json \
+            --outdir kids-2d/artifacts \
+            --target-duration 600
+
+      - name: Verify story actions and highlight survived audio timing
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("kids-2d/artifacts")
+          story = json.loads((root / "story.json").read_text(encoding="utf-8"))
+          timing = json.loads((root / "dialogue_timing.json").read_text(encoding="utf-8"))
+          source_lines = story["lines"]
+          timing_lines = timing["lines"]
+          if len(source_lines) != len(timing_lines):
+              raise SystemExit("Dialogue timing lost story lines")
+          for index, (source, rendered) in enumerate(zip(source_lines, timing_lines), start=1):
+              for field in ("speaker", "act", "scene", "action", "text", "bubble", "short_highlight"):
+                  if source.get(field) != rendered.get(field):
+                      raise SystemExit(f"Story metadata mismatch in line {index}: {field}")
+          if sum(bool(line.get("short_highlight")) for line in timing_lines) != 1:
+              raise SystemExit("Exactly one Short highlight must survive audio timing")
+          print(f"TIMING_METADATA_VALID lines={len(timing_lines)} acts/scenes/actions/highlight preserved")
+          PY
+
+      - name: Stream-render the 10-minute 2D animation at 32 fps
+        run: |
+          python kids-2d/render.py \
+            --dialogue kids-2d/artifacts/dialogue_timing.json \
+            --video kids-2d/artifacts/episode-raw.mp4 \
+            --fps 32
+
+      - name: Encode landscape master with Bengali captions and audio
+        run: |
+          ffmpeg -y \
+            -i kids-2d/artifacts/episode-raw.mp4 \
+            -i kids-2d/artifacts/dialogue_mix.mp3 \
+            -map 0:v:0 -map 1:a:0 \
+            -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 32 \
+            -c:a aac -b:a 160k -t 600 -movflags +faststart \
+            kids-2d/artifacts/kids-2d-cartoon-long.mp4
+
+      - name: Create a separate 30-second vertical Short from the marked story highlight
+        run: |
+          python kids-2d/build_short.py \
+            --timing kids-2d/artifacts/dialogue_timing.json \
+            --audio kids-2d/artifacts/dialogue_mix.mp3 \
+            --output kids-2d/artifacts/kids-2d-cartoon-short.mp4
+
+      - name: Create thumbnail and validate both deliverables
+        run: |
+          ffmpeg -y -ss 150 -i kids-2d/artifacts/kids-2d-cartoon-long.mp4 \
+            -frames:v 1 -q:v 2 kids-2d/artifacts/thumbnail.jpg
+          ffprobe -v error \
+            -show_entries format=duration,size \
+            -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate \
+            -of json kids-2d/artifacts/kids-2d-cartoon-long.mp4 \
+            > kids-2d/artifacts/long-validation.json
+          ffprobe -v error \
+            -show_entries format=duration,size \
+            -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate \
+            -of json kids-2d/artifacts/kids-2d-cartoon-short.mp4 \
+            > kids-2d/artifacts/short-validation.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+
+          checks = [
+              ("kids-2d-cartoon-long.mp4", "long-validation.json", (1280, 720), 590.0, 610.0),
+              ("kids-2d-cartoon-short.mp4", "short-validation.json", (720, 1280), 29.8, 30.2),
+          ]
+          root = Path("kids-2d/artifacts")
+          for filename, report, expected_size, min_duration, max_duration in checks:
+              video_path = root / filename
+              data = json.loads((root / report).read_text(encoding="utf-8"))
+              streams = data.get("streams", [])
+              video = next((s for s in streams if s.get("codec_type") == "video"), None)
+              audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+              if not video or not audio:
+                  raise SystemExit(f"{filename}: both video and audio streams are required")
+              if (video.get("width"), video.get("height")) != expected_size:
+                  raise SystemExit(f"{filename}: unexpected dimensions {video.get('width')}x{video.get('height')}")
+              if video.get("codec_name") != "h264" or Fraction(video.get("avg_frame_rate", "0/1")) != Fraction(32, 1):
+                  raise SystemExit(f"{filename}: expected H.264 at 32 fps")
+              if audio.get("codec_name") != "aac":
+                  raise SystemExit(f"{filename}: expected AAC audio")
+              duration = float(data["format"]["duration"])
+              if not min_duration <= duration <= max_duration:
+                  raise SystemExit(f"{filename}: duration {duration:.3f}s is outside the allowed range")
+              if not video_path.is_file() or video_path.stat().st_size < 100_000:
+                  raise SystemExit(f"{filename}: output is missing or unexpectedly small")
+              print(f"VALID {filename}: {duration:.3f}s, {expected_size[0]}x{expected_size[1]}, 32fps H.264/AAC")
+          story = json.loads((root / "story.json").read_text(encoding="utf-8"))
+          timing = json.loads((root / "dialogue_timing.json").read_text(encoding="utf-8"))
+          print(f"EPISODE: {story['title']} | {story['word_count']} words | {len(timing['lines'])} dialogue beats")
+          PY
+
+      - name: Publish Short now and schedule the long episode for tomorrow
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python kids-2d/youtube_publish.py --publish --outdir kids-2d/artifacts
+
+      - name: Upload review and publication artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kids-2d-episode-${{ github.run_number }}
+          path: |
+            kids-2d/artifacts/kids-2d-cartoon-long.mp4
+            kids-2d/artifacts/kids-2d-cartoon-short.mp4
+            kids-2d/artifacts/thumbnail.jpg
+            kids-2d/artifacts/story.json
+            kids-2d/artifacts/dialogue_timing.json
+            kids-2d/artifacts/captions.srt
+            kids-2d/artifacts/short-captions.srt
+            kids-2d/artifacts/long-validation.json
+            kids-2d/artifacts/short-validation.json
+            kids-2d/artifacts/youtube-publish.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Write failure summary
+        if: failure()
+        run: |
+          echo "## Kids 2D episode build failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Inspect the upload step and youtube-publish.json artifact if publishing began; the Short and scheduled long video are separate YouTube API uploads." >> "$GITHUB_STEP_SUMMARY"
