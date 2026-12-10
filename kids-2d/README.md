@@ -25,11 +25,11 @@ A curated original Bengali fallback story, **গাছটার পানি ক
 
 ## Cloud rendering and schedule
 
-The production workflow is configured for **20:00 Bangladesh time (14:00 UTC) daily**. It generates Bengali dialogue and timing, renders the landscape master at 32 fps, builds the 30-second portrait Short and validates both MP4s using ffprobe.
+The production workflow runs **Tuesday and Saturday at 08:00 Bangladesh time (02:00 UTC)**. Each run creates one 10-minute landscape episode and one 30-second vertical Short from the same story. The Short is published publicly after media validation; the landscape episode is uploaded privately and scheduled for **08:00 the following day**.
 
-Long-form frames stream directly to FFmpeg; they are not stored as tens of thousands of PNGs. Review artifacts are kept by GitHub Actions for 14 days.
+Long-form frames stream directly to FFmpeg; they are not stored as tens of thousands of PNGs. Review and publication records are kept in GitHub Actions artifacts for 14 days.
 
-GitHub scheduled workflows only run from the repository's default branch. This production schedule becomes active only after the workflow is merged into the default branch. Feature-branch push/manual checks are for testing.
+GitHub scheduled workflows only run from the repository's default branch. This production schedule becomes active only after the workflow is merged into the default branch. Feature-branch pushes and manual runs default to build-only; manual publishing requires selecting the `publish` input.
 
 ## Free-tier constraints
 
@@ -37,4 +37,6 @@ The pipeline uses free/open-source software and free model/TTS routes, but compu
 
 ## Publishing
 
-YouTube upload/publication remains disabled. The workflow creates review artifacts only. Review the full episode, Short, Bengali text, timing, voice quality and story before enabling any public publishing step. Never place API keys or OAuth tokens in source files.
+Scheduled publishing uses the repository's existing `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN` Actions secrets with the `youtube.upload` OAuth scope. The workflow marks both uploads as made for kids and identifies the generated animation as synthetic media. OAuth is checked before rendering; both MP4s must pass validation before any upload begins. Pushes and manual runs remain build-only unless the manual `publish` input is explicitly enabled. Never place API keys or OAuth tokens in source files.
+
+The older `generate-and-upload.yml` schedule is disabled to prevent duplicate uploads from the legacy pipeline.
