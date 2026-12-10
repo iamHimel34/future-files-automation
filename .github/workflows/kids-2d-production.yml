@@ -25,8 +25,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: kids-2d-episode-production
-  cancel-in-progress: false
+  group: kids-2d-episode-production-${{ github.event_name == 'schedule' && 'scheduled' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   render:
