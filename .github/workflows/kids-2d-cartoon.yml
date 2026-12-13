@@ -1,0 +1,146 @@
+name: Kids 2D Cartoon Pilot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kids-2d-cartoon-pilot-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Build and validate original 2D cartoon
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free rendering and Bengali font dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core libcairo2
+          ffmpeg -version | head -n 2
+          fc-match "Noto Sans Bengali"
+
+      - name: Install free Python tools
+        run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow Pillow
+
+      - name: Compile and test the animation code
+        run: |
+          python -m compileall -q kids-2d
+          python -m unittest discover -s kids-2d -v
+
+      - name: Generate Bengali dialogue, timing and captions
+        run: python kids-2d/make_audio.py --outdir kids-2d/artifacts
+
+      - name: Render 2D puppet animation frames
+        run: |
+          python kids-2d/render.py \
+            --dialogue kids-2d/artifacts/dialogue_timing.json \
+            --outdir kids-2d/frames \
+            --fps 32
+
+      - name: Encode video, mix audio and burn Bengali subtitles
+        run: |
+          DURATION="$(python -c 'import json; print(json.load(open("kids-2d/artifacts/dialogue_timing.json", encoding="utf-8"))["duration_seconds"])')"
+          ffmpeg -y \
+            -framerate 32 -start_number 0 -i kids-2d/frames/%05d.png \
+            -i kids-2d/artifacts/dialogue_mix.mp3 \
+            -map 0:v:0 -map 1:a:0 \
+              -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -r 32 \
+            -c:a aac -b:a 160k -t "$DURATION" -movflags +faststart \
+            kids-2d/artifacts/kids-2d-cartoon-pilot.mp4
+
+      - name: Create thumbnail and six story-beat review stills
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          output = Path("kids-2d/artifacts")
+          video = output / "kids-2d-cartoon-pilot.mp4"
+          timing = json.loads((output / "dialogue_timing.json").read_text(encoding="utf-8"))
+          duration = float(timing["duration_seconds"])
+          beats = {line["beat"]: line for line in timing["lines"]}
+          captures = {
+              "review-scene-01-wide.jpg": 1.6,
+              "review-scene-02-boy.jpg": max(3.2, float(beats["request"]["end"]) - 0.7),
+              "review-scene-03-shopkeeper.jpg": float(beats["ask_money"]["start"]) + 0.7,
+              "review-scene-04-pocket.jpg": float(beats["show_pocket"]["start"]) + 0.6,
+              "review-scene-05-handover.jpg": float(beats["handover"]["start"]) + 2.8,
+              "review-scene-06-goodbye.jpg": float(beats["goodbye"]["start"]) + 0.7,
+              "thumbnail.jpg": float(beats["handover"]["start"]) + 2.8,
+          }
+          for filename, timestamp in captures.items():
+              if not 0 <= timestamp < duration - 0.2:
+                  raise ValueError(f"Review timestamp outside episode: {filename} at {timestamp:.2f}s")
+              subprocess.run([
+                  "ffmpeg", "-y", "-ss", f"{timestamp:.3f}", "-i", str(video),
+                  "-frames:v", "1", "-q:v", "2", str(output / filename),
+              ], check=True)
+              print(f"REVIEW_STILL {filename} @ {timestamp:.2f}s")
+          PY
+
+      - name: Validate final MP4 streams and dimensions
+        run: |
+          ffprobe -v error \
+            -show_entries format=duration,size \
+            -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate \
+            -of json kids-2d/artifacts/kids-2d-cartoon-pilot.mp4 \
+            > kids-2d/artifacts/validation.json
+          python - <<'PY'
+          import json
+          from fractions import Fraction
+          from pathlib import Path
+
+          path = Path("kids-2d/artifacts/kids-2d-cartoon-pilot.mp4")
+          data = json.loads(Path("kids-2d/artifacts/validation.json").read_text())
+          streams = data.get("streams", [])
+          video = [s for s in streams if s.get("codec_type") == "video"]
+          audio = [s for s in streams if s.get("codec_type") == "audio"]
+          assert path.exists() and path.stat().st_size > 150_000, "MP4 missing or unexpectedly small"
+          assert video and audio, "Both video and audio streams are required"
+          v = video[0]
+          assert (v.get("width"), v.get("height")) == (1280, 720), "Expected 1280x720 landscape"
+          assert v.get("codec_name") == "h264", "Expected H.264 video"
+          assert Fraction(v.get("avg_frame_rate", "0/1")) == Fraction(32, 1), "Expected 32 fps"
+          assert audio[0].get("codec_name") == "aac", "Expected AAC audio"
+          duration = float(data["format"]["duration"])
+          assert 20.0 <= duration <= 40.0, f"Unexpected pilot duration: {duration:.2f}s"
+          print(f"VALID: {duration:.2f}s, 1280x720 H.264 32fps, AAC audio, {path.stat().st_size} bytes")
+          PY
+
+      - name: Upload review artifact only — never to YouTube
+        uses: actions/upload-artifact@v4
+        with:
+          name: kids-2d-cartoon-pilot-${{ github.run_number }}
+          path: |
+            kids-2d/artifacts/kids-2d-cartoon-pilot.mp4
+            kids-2d/artifacts/thumbnail.jpg
+            kids-2d/artifacts/review-scene-01-wide.jpg
+            kids-2d/artifacts/review-scene-02-boy.jpg
+            kids-2d/artifacts/review-scene-03-shopkeeper.jpg
+            kids-2d/artifacts/review-scene-04-pocket.jpg
+            kids-2d/artifacts/review-scene-05-handover.jpg
+            kids-2d/artifacts/review-scene-06-goodbye.jpg
+            kids-2d/artifacts/dialogue_timing.json
+            kids-2d/artifacts/captions.srt
+            kids-2d/artifacts/validation.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Write failure summary
+        if: failure()
+        run: |
+          echo "## 2D cartoon pilot failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "No YouTube upload was attempted. Inspect the failing step logs." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,543 @@
+{
+  "title": "গাছটার পানি কোথায় যায়?",
+  "summary": "স্কুলের বাগানের একটি চারা গাছ বারবার শুকিয়ে যায়। রাফি ও দোকানদার কাকা পর্যবেক্ষণ ও ছোট পরীক্ষা করে টবের ফাটল খুঁজে পায়, গাছের যত্ন নেওয়ার সঠিক পদ্ধতি শেখে।",
+  "language": "bn",
+  "source": "curated_editorial_fallback",
+  "fps": 32,
+  "target_duration_seconds": 600,
+  "line_count": 59,
+  "word_count": 1104,
+  "lines": [
+    {
+      "speaker": "boy",
+      "act": "hook",
+      "scene": "shop",
+      "action": "talk",
+      "text": "কাকা, আমাদের স্কুলের বাগানের ছোট্ট গাছটা প্রতিদিন পানি দেওয়ার পরও শুকিয়ে যাচ্ছে। আজ পাতাগুলো আরও নুয়ে পড়েছে, তাই খুব চিন্তা হচ্ছে।",
+      "bubble": "গাছটা শুকাচ্ছে!",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "hook",
+      "scene": "shop",
+      "action": "look",
+      "text": "শুধু বেশি পানি দিলেই গাছ ভালো থাকে না, রাফি। আগে বুঝতে হবে পানি কোথায় যাচ্ছে, আর মাটির অবস্থা কেমন।",
+      "bubble": "আগে কারণ খুঁজি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "hook",
+      "scene": "shop",
+      "action": "point",
+      "text": "আমি সকালেই ছোট মগে পানি দিয়েছি। মাটির ওপরটা ভিজেছিল, কিন্তু দুপুরে ফিরে দেখি আবার ধুলোয় ভরে গেছে।",
+      "bubble": "মাটি শুকনো",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "hook",
+      "scene": "shop",
+      "action": "talk",
+      "text": "তাহলে আমরা অনুমান না করে পরীক্ষা করব। গাছ, টব আর চারপাশ ভালো করে দেখব, তারপর সিদ্ধান্ত নেব।",
+      "bubble": "পরীক্ষা করি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "hook",
+      "scene": "shop",
+      "action": "surprised",
+      "text": "তাহলে কি গাছটা অসুস্থ নয়? আমি ভেবেছিলাম আমার যত্নে কোনো বড় ভুল হয়েছে, তাই কাউকে বলতে লজ্জা লাগছিল।",
+      "bubble": "আমি ভুল করেছি?",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "hook",
+      "scene": "shop",
+      "action": "cheer",
+      "text": "ভুল বুঝতে পারা শেখার প্রথম ধাপ। গাছকে দোষ না দিয়ে নিজের পর্যবেক্ষণ ঠিক করি, তাহলেই সমাধানের পথ খুলবে।",
+      "bubble": "ভয় পেও না",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "hook",
+      "scene": "road",
+      "action": "walk",
+      "text": "চলুন কাকা, স্কুলের বাগানে যাই। যাওয়ার পথে আমি আপনাকে সব বলব, আর আপনি আমাকে প্রশ্ন করে সাহায্য করবেন।",
+      "bubble": "চলুন যাই",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "problem",
+      "scene": "road",
+      "action": "talk",
+      "text": "গাছটি কত দিনের, কোন সময় রোদ পায়, আর তুমি কতবার পানি দাও—এই তিনটি তথ্য আগে দরকার।",
+      "bubble": "তিনটি তথ্য",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "problem",
+      "scene": "road",
+      "action": "look",
+      "text": "গাছটি প্রায় তিন সপ্তাহ আগে লাগিয়েছি। সকালে রোদ পায়, বিকেলে বড় আমগাছের ছায়া পড়ে, তাই আলোও মোটামুটি থাকে।",
+      "bubble": "তিন সপ্তাহ হলো",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "problem",
+      "scene": "road",
+      "action": "point",
+      "text": "তুমি কি প্রতিদিন একই পরিমাণ পানি দাও, নাকি মাটি দেখে দাও? আবহাওয়া বদলালে পানির প্রয়োজনও বদলায়।",
+      "bubble": "পানি কত দাও?",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "problem",
+      "scene": "road",
+      "action": "talk",
+      "text": "আগে প্রতিদিন এক মগ দিতাম। গাছ ঝিমিয়ে পড়ার পর থেকে দুই মগ দিচ্ছি, তবুও পাতাগুলো আগের মতো টানটান হচ্ছে না।",
+      "bubble": "দুই মগ দিই",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "problem",
+      "scene": "road",
+      "action": "look",
+      "text": "পাতা নুয়ে পড়লেই বেশি পানি দরকার, এমন নয়। শিকড়ে পানি পৌঁছাচ্ছে কি না, সেটাও দেখতে হবে।",
+      "bubble": "শিকড়ে পানি?",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "problem",
+      "scene": "road",
+      "action": "surprised",
+      "text": "আমি তো শুধু ওপরের মাটি দেখি। নিচে কী হচ্ছে, কখনো খেয়াল করিনি। টবের নিচে ছিদ্রও আছে কি না জানি না।",
+      "bubble": "নিচেও দেখতে হবে",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "problem",
+      "scene": "road",
+      "action": "talk",
+      "text": "ঠিক বলেছ। টবের নিচের পানি বেরোনোর ছিদ্র দরকার, কিন্তু ফাটল থাকলে পানি অকারণে বেরিয়ে যেতে পারে।",
+      "bubble": "ফাটলও হতে পারে",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "problem",
+      "scene": "road",
+      "action": "look",
+      "text": "গত সপ্তাহে টবটা সরাতে গিয়ে একটা ছোট শব্দ শুনেছিলাম। তখন ভেবেছিলাম মাটির দলা পড়েছে, কিন্তু টবটা ভালো করে দেখিনি।",
+      "bubble": "কেমন শব্দ?",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "problem",
+      "scene": "road",
+      "action": "talk",
+      "text": "শব্দটা ফাটল থেকেও হতে পারে, আবার টবের নিচে পাথর থাকলেও হতে পারে। আমরা আগে চোখে দেখা প্রমাণ খুঁজব।",
+      "bubble": "প্রমাণ খুঁজি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "look",
+      "text": "এই যে আমাদের গাছ। পাতার কিনারা শুকনো, কিন্তু কাণ্ড এখনও সবুজ। মাটি ছুঁয়ে দেখি, ওপরটা শক্ত আর শুকনো।",
+      "bubble": "পাতা নুয়ে আছে",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "point",
+      "text": "কাণ্ড সবুজ থাকা ভালো লক্ষণ। এখন আঙুল দিয়ে মাটির ওপরের একটু নিচে পরীক্ষা করো, খুব জোরে চাপ দেবে না।",
+      "bubble": "মাটি পরীক্ষা",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "look",
+      "text": "ওপরের এক আঙুল গভীর পর্যন্ত শুকনো মনে হচ্ছে। কিন্তু টবের পাশে একটু কালচে দাগ আছে, যেন আগে পানি গড়িয়েছে।",
+      "bubble": "কালচে দাগ",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "point",
+      "text": "দাগটা গুরুত্বপূর্ণ হতে পারে। পানি দেওয়ার পর ঠিক কোন দিকে ভেজা হয়, সেটা দেখে আমরা পানির চলার পথ বুঝতে পারব।",
+      "bubble": "পানির পথ দেখি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "talk",
+      "text": "গতকাল পানি দেওয়ার পর টবের পেছনে ছোট্ট ভেজা দাগ দেখেছিলাম। ভেবেছিলাম মগ থেকে ছিটকে পড়েছে, তাই মুছে দিয়েছিলাম।",
+      "bubble": "পেছনে পানি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "look",
+      "text": "আজ আর মুছবে না। আগে টবটা না সরিয়ে চারদিকে দেখো, মাটিতে কোনো সরু পানির রেখা বা জমে থাকা কাদা আছে কি না।",
+      "bubble": "চারপাশ দেখি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "point",
+      "text": "এখানে টবের ডান পাশে মাটি একটু বসে গেছে। একটা সরু রেখা বেঞ্চের দিকে গেছে, কিন্তু সেখানে পানি নেই।",
+      "bubble": "মাটিতে রেখা",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "talk",
+      "text": "এটা হয়তো পুরোনো পানি শুকিয়ে যাওয়ার দাগ। তবে নিশ্চিত হতে পানি মেপে দেব, তারপর কয়েক মিনিট অপেক্ষা করব।",
+      "bubble": "মেপে পানি দিই",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "talk",
+      "text": "আমি আধা মগ পানি ধীরে ধীরে ঢালছি। দেখুন, মাটির ওপর ভিজছে ঠিকই, কিন্তু টবের পেছন দিক দিয়ে ফোঁটা পড়ছে।",
+      "bubble": "ফোঁটা পড়ছে!",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "surprised",
+      "text": "তাহলে পানি শুধু মাটি দিয়ে নামছে না, টবের গায়েও কোথাও বেরোচ্ছে। ফোঁটাগুলো কোন জায়গা থেকে পড়ছে দেখো।",
+      "bubble": "কোথা দিয়ে বেরোয়?",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "point",
+      "text": "এই যে নিচের দিকে সরু ফাটল। মাটির রংও ওই জায়গায় গাঢ়। আমি আগে কখনো এত নিচু হয়ে দেখিনি।",
+      "bubble": "টবে ফাটল",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "look",
+      "text": "ভালো পর্যবেক্ষণ। কিন্তু ফাটলটাই একমাত্র কারণ কি না, তা যাচাই করি। টবের ভেতর পানি আটকে থাকছে নাকি দ্রুত বেরিয়ে যাচ্ছে?",
+      "bubble": "আরও যাচাই করি",
+      "short_highlight": true
+    },
+    {
+      "speaker": "boy",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "talk",
+      "text": "আমরা যদি একটু পানি দিই আর নিচে পাত্র রাখি, তাহলে বের হওয়া পানি দেখতে পারব। এতে গাছের মাটি খুঁড়তে হবে না।",
+      "bubble": "পানি মাপি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "cheer",
+      "text": "চমৎকার পরিকল্পনা। ছোট পাত্রটা টবের নিচে রাখো, তারপর অল্প পানি দাও। আমরা সময় দেখে ফোঁটার পরিমাণ তুলনা করব।",
+      "bubble": "পরীক্ষা শুরু",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "look",
+      "text": "এক মিনিটের মধ্যেই পাত্রে কয়েক ফোঁটা পড়েছে। অথচ মাটির ওপরটা তখনও ভিজে আছে, মানে পানি ধরে রাখতে পারছে না।",
+      "bubble": "পানি বেরিয়ে যায়",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "clue_hunt",
+      "scene": "garden",
+      "action": "point",
+      "text": "এখন টবের নিচের ছিদ্র আর পাশের সরু ফাটল আলাদা করে দেখো। পানি বেরোনোর স্বাভাবিক পথ আর ভাঙা অংশ এক নয়।",
+      "bubble": "দুটো আলাদা",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "walk",
+      "text": "এবার পুকুরপাড়ে চলি। এখানে কাদা মাটি পাওয়া যায়, তবে আমরা পুকুরে নামব না; নিরাপদ শুকনো ধার থেকেই সামান্য নেব।",
+      "bubble": "পুকুরপাড়ে যাই",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "look",
+      "text": "পুকুরের একেবারে ধারে না গিয়ে শুকনো ঘাসের পাশে থাকো। আমরা মাটি তুলব অল্প, আর কাজ শেষে হাত পরিষ্কার করব।",
+      "bubble": "নিরাপদে থাকি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "look",
+      "text": "এই ভেজা কাদাটা হাতে নিলে নরম থাকে। শুকনো মাটির তুলনায় এটা আঠালো, তাই ফাটল বন্ধ করতে কাজে লাগতে পারে কি?",
+      "bubble": "কাদা কাজে লাগবে?",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "talk",
+      "text": "হ্যাঁ, কিন্তু গাছের টবের বাইরের ফাটল সাময়িকভাবে বন্ধ করব। গাছের শিকড় বা ড্রেনের ছিদ্র পুরোপুরি আটকে দেব না।",
+      "bubble": "ছিদ্র বন্ধ নয়",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "point",
+      "text": "আমি বুঝেছি। নিচের ছোট ছিদ্রটা পানি জমে থাকা ঠেকায়, আর পাশের ফাটল দিয়ে দরকারি পানি বেরিয়ে যায়। দুটো এক জিনিস নয়।",
+      "bubble": "দুই ছিদ্র আলাদা",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "cheer",
+      "text": "একদম ঠিক। আমরা অল্প কাদা দিয়ে পাশের ফাটল ঢাকব, কিন্তু নিচের পানি বেরোনোর ছিদ্র খোলা রাখব।",
+      "bubble": "সাবধানে মেরামত",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "look",
+      "text": "আর কিছু শুকনো পাতা নিয়ে যাব? মাটির ওপর পাতার হালকা স্তর দিলে রোদে পানি দ্রুত উবে যাবে না, তাই তো?",
+      "bubble": "পাতা দিয়ে ঢাকি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "talk",
+      "text": "ঠিক। শুকনো পাতার পাতলা আবরণ মাটির আর্দ্রতা ধরে রাখতে সাহায্য করে। তবে কাণ্ডের গায়ে পাতা চেপে রাখবে না।",
+      "bubble": "পাতলা আবরণ",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "discovery",
+      "scene": "pond",
+      "action": "surprised",
+      "text": "আজ বুঝলাম শুধু পানি ঢাললেই যত্ন শেষ হয় না। টব, মাটি, আলো আর পানি—সব একসঙ্গে দেখতে হয়।",
+      "bubble": "সবকিছু দেখতে হয়",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "teamwork",
+      "scene": "school",
+      "action": "walk",
+      "text": "চলো স্কুলে ফিরে মেরামত করি। প্রথমে টবের বাইরের ফাটল পরিষ্কার করব, তারপর কাদা লাগিয়ে কিছুক্ষণ শুকোতে দেব।",
+      "bubble": "স্কুলে ফিরি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "teamwork",
+      "scene": "school",
+      "action": "point",
+      "text": "আমি শুকনো কাপড় দিয়ে ফাটলের চারপাশ মুছে নিচ্ছি। কাদা লাগানোর আগে ধুলো সরালে সেটা ভালোভাবে আটকে থাকবে।",
+      "bubble": "আগে পরিষ্কার",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "teamwork",
+      "scene": "school",
+      "action": "look",
+      "text": "এবার আঙুলে অল্প কাদা নিয়ে ফাটলের ওপর পাতলা করে চাপ দাও। খুব বেশি লাগালে টবের গায়ে পানি চলার পথ বন্ধ হয়ে যাবে।",
+      "bubble": "পাতলা করে লাগাও",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "teamwork",
+      "scene": "school",
+      "action": "clap",
+      "text": "হয়ে গেছে কাকা। নিচের ছিদ্রটা খোলা আছে, পাশের ফাটল ঢেকে গেছে। এবার টবটা সমান মাটির ওপর রাখছি।",
+      "bubble": "ফাটল বন্ধ",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "teamwork",
+      "scene": "school",
+      "action": "talk",
+      "text": "এখন একবারে অনেক পানি নয়। মাটি কতটা শুকিয়েছে দেখে অল্প অল্প করে দেবে, আর বের হওয়া পানি জমে আছে কি না দেখবে।",
+      "bubble": "অল্প পানি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "teamwork",
+      "scene": "school",
+      "action": "look",
+      "text": "আমি অল্প পানি দিলাম। এবার আর পাশের ফাটল দিয়ে ফোঁটা পড়ছে না, শুধু নিচের ছিদ্র দিয়ে বাড়তি পানি বের হচ্ছে।",
+      "bubble": "এবার ঠিক",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "teamwork",
+      "scene": "school",
+      "action": "point",
+      "text": "এটাই দরকার ছিল। গাছের শিকড় যেন ভেজা মাটি পায়, কিন্তু অতিরিক্ত পানি জমে না থাকে—সেই ভারসাম্য রাখতে হবে।",
+      "bubble": "সঠিক ভারসাম্য",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "teamwork",
+      "scene": "school",
+      "action": "clap",
+      "text": "আমি শুকনো পাতাগুলো ছড়িয়ে দিলাম, তবে কাণ্ডের চারপাশ ফাঁকা রেখেছি। মাটির ওপর খুব মোটা স্তরও করিনি।",
+      "bubble": "পাতার আবরণ",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "resolution",
+      "scene": "school",
+      "action": "look",
+      "text": "এখন গাছটাকে কয়েক ঘণ্টা সময় দাও। গাছ সঙ্গে সঙ্গে সোজা না হলেও চিন্তা করবে না; পাতার অবস্থা আর মাটির আর্দ্রতা দেখে বুঝব।",
+      "bubble": "অপেক্ষা করি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "resolution",
+      "scene": "school",
+      "action": "talk",
+      "text": "আমি আগে ভাবতাম গাছ শুকোলেই আরও পানি দিতে হবে। আজ জানলাম, আগে কারণ খুঁজে দেখা আর ছোট পরীক্ষা করা অনেক বেশি কাজে দেয়।",
+      "bubble": "আগে কারণ খুঁজি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "resolution",
+      "scene": "school",
+      "action": "cheer",
+      "text": "তুমি নিজেই সমস্যার প্রমাণ খুঁজেছ, পরীক্ষা করেছ, আর সমাধানে অংশ নিয়েছ। এটাই যত্নশীল বাগানির কাজ, শুধু পানি ঢালা নয়।",
+      "bubble": "তুমিই সমাধান",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "resolution",
+      "scene": "school",
+      "action": "surprised",
+      "text": "দেখুন কাকা, কয়েক ঘণ্টা পরে পাতাগুলো একটু ওপরে উঠেছে। পুরোপুরি ঠিক হয়নি, কিন্তু গাছটা আর আগের মতো ঝুলে নেই।",
+      "bubble": "পাতা উঠেছে",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "resolution",
+      "scene": "school",
+      "action": "talk",
+      "text": "দারুণ। আগামী কয়েক দিন একই সময়ে মাটি পরীক্ষা করবে, কিন্তু ক্যালেন্ডার দেখে অন্ধভাবে পানি দেবে না। আবহাওয়া আর মাটির অবস্থা দেখবে।",
+      "bubble": "মাটি দেখে পানি",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "reflection",
+      "scene": "school",
+      "action": "point",
+      "text": "আমি একটি ছোট নোট রাখব—কখন পানি দিলাম, মাটি কেমন ছিল, আর টবের নিচে পানি জমল কি না। তাহলে পরিবর্তন বুঝতে পারব।",
+      "bubble": "বাগানের নোট",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "reflection",
+      "scene": "school",
+      "action": "talk",
+      "text": "সেটা ভালো অভ্যাস। আর টবের ফাটল আবার দেখা দিলে বড়দের জানাবে, নতুন টব লাগবে কি না একসঙ্গে ঠিক করবে।",
+      "bubble": "আবার দেখবে",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "reflection",
+      "scene": "school",
+      "action": "cheer",
+      "text": "আগামীকাল বন্ধুদেরও বলব, গাছের সমস্যা দেখলে শুধু বেশি পানি না দিয়ে মাটি, টব আর রোদ পরীক্ষা করতে।",
+      "bubble": "বন্ধুদের শেখাব",
+      "short_highlight": false
+    },
+    {
+      "speaker": "shopkeeper",
+      "act": "reflection",
+      "scene": "school",
+      "action": "wave",
+      "text": "আজকের কাজ এখানেই শেষ। তুমি গাছটাকে বাঁচানোর পাশাপাশি ধৈর্য ধরে পর্যবেক্ষণ করতে শিখেছ, এটাই সবচেয়ে ভালো ফল।",
+      "bubble": "আজ অনেক শিখলে",
+      "short_highlight": false
+    },
+    {
+      "speaker": "boy",
+      "act": "reflection",
+      "scene": "school",
+      "action": "wave",
+      "text": "ধন্যবাদ কাকা। এখন থেকে আমি গাছকে যত্ন করব, আর কিছু বুঝতে না পারলে অনুমান না করে প্রশ্ন করব।",
+      "bubble": "ধন্যবাদ কাকা",
+      "short_highlight": false
+    }
+  ]
+}
