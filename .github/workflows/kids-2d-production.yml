@@ -2,7 +2,7 @@ name: Kids 2D Episode Production
 
 on:
   push:
-    branches: [kids-2d-cartoon-pilot]
+    branches: [main]
     paths:
       - "kids-2d/**"
       - ".github/workflows/kids-2d-production.yml"
@@ -54,7 +54,7 @@ jobs:
           ffmpeg -version | head -n 2
 
       - name: Install free story, voice and SVG dependencies
-        run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow Pillow
+        run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow
 
       - name: Install YouTube upload client for scheduled publishing
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
