@@ -217,8 +217,6 @@ def load_fallback(path: Path) -> dict:
 
 def generate_from_model(seed: str) -> dict:
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("OPENROUTER_API_KEY is missing.")
     default_model = "meta/muse-ember-1.1:free"
     model = os.environ.get("OPENROUTER_MODEL", default_model).strip() or default_model
     # Every fallback is explicitly a $0 model. Choose providers from different
@@ -270,6 +268,121 @@ Editorial and structure requirements:
 - Exactly one line must have short_highlight=true, placed around the middle, and it must form a satisfying 30-second mini-moment.
 - The final act must resolve the central problem and show what changed. Do not end on a cliffhanger.
 """
+    # Prefer a direct Gemini API key when configured. This is independent of
+    # OpenRouter's free-model daily quota and keeps the workflow usable when
+    # one provider is throttled. No credential is printed to the logs.
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    gemini_models = [
+        item.strip()
+        for item in os.environ.get(
+            "GEMINI_MODEL_CHAIN",
+            "gemini-3.8-flash,gemini-3.5-flash-lite",
+        ).split(",")
+        if item.strip()
+    ]
+    gemini_errors: list[str] = []
+    if gemini_key:
+        for gemini_model in gemini_models:
+            gemini_payload = {
+                "systemInstruction": {
+                    "parts": [{
+                        "text": (
+                            "You are an experienced Bengali children's animation head writer. "
+                            "Write original, emotionally engaging stories with clear cause-and-effect. "
+                            "Return only valid JSON."
+                        )
+                    }]
+                },
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.72,
+                    "maxOutputTokens": 9000,
+                    "responseMimeType": "application/json",
+                },
+            }
+            gemini_body = json.dumps(gemini_payload).encode("utf-8")
+            endpoint = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{gemini_model}:generateContent"
+            )
+            for attempt in range(3):
+                request = Request(
+                    endpoint,
+                    data=gemini_body,
+                    headers={
+                        "x-goog-api-key": gemini_key,
+                        "Content-Type": "application/json",
+                    },
+                    method="POST",
+                )
+                try:
+                    with urlopen(request, timeout=150) as response:
+                        envelope = json.loads(response.read().decode("utf-8"))
+                    candidates = envelope.get("candidates") or []
+                    if not candidates:
+                        raise ValueError("Gemini returned no completion candidates.")
+                    parts = (
+                        (candidates[0].get("content") or {}).get("parts") or []
+                    )
+                    message_text = "\n".join(
+                        str(part.get("text", ""))
+                        for part in parts
+                        if isinstance(part, dict) and part.get("text")
+                    )
+                    if not message_text.strip():
+                        finish = candidates[0].get("finishReason")
+                        raise ValueError(
+                            f"Gemini returned no story text (finishReason={finish!r})."
+                        )
+                    story = parse_json_object(message_text)
+                    count, words = validate_story(story)
+                    story["line_count"] = count
+                    story["word_count"] = words
+                    story["language"] = "bn"
+                    story["fps"] = 32
+                    story["target_duration_seconds"] = 600
+                    story["source"] = f"gemini:{gemini_model}"
+                    print(
+                        f"STORY_PROVIDER_SUCCESS: Gemini {gemini_model}; "
+                        f"title={story['title']}; words={words}"
+                    )
+                    return story
+                except HTTPError as exc:
+                    try:
+                        detail_body = exc.read().decode("utf-8", errors="replace")[:900]
+                    except Exception:
+                        detail_body = str(exc.reason)
+                    detail = f"Gemini {gemini_model} HTTP {exc.code}: {detail_body}"
+                    gemini_errors.append(detail)
+                    # A quota response is model-specific often enough to justify
+                    # moving to the next model; do not hammer the same route.
+                    if exc.code == 429 or exc.code in {400, 401, 403, 404}:
+                        break
+                    if exc.code not in {500, 502, 503, 504} or attempt == 2:
+                        break
+                except (URLError, TimeoutError, ValueError, KeyError, IndexError, json.JSONDecodeError) as exc:
+                    gemini_errors.append(f"Gemini {gemini_model}: {exc}")
+                    if attempt == 2:
+                        break
+                if attempt < 2:
+                    delay = 8 * (attempt + 1)
+                    print(
+                        f"Gemini transient failure; retry {attempt + 2}/3 "
+                        f"for {gemini_model} after {delay}s.",
+                        file=sys.stderr,
+                    )
+                    time.sleep(delay)
+        print(
+            "GEMINI_PROVIDER_EXHAUSTED: " + " | ".join(gemini_errors[-4:]),
+            file=sys.stderr,
+        )
+
+    if not api_key:
+        raise RuntimeError(
+            "No usable story provider is configured. Add GEMINI_API_KEY for direct "
+            "Gemini generation or wait for the OpenRouter free quota reset."
+        )
+
     payload = {
         "model": model,
         "models": model_chain[1:],
