@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-      - name: Calculate today's 4 conservative publishing slots
+      - name: Calculate today's 15 one-year publishing slots
         id: matrix
         env:
           TZ: Asia/Dhaka
@@ -61,8 +61,8 @@ jobs:
           batch_day = (today - start_date).days
           entries = []
           if 0 <= batch_day < 7:
-              first_index = batch_day * 4
-              for local_index in range(4):
+              first_index = batch_day * 15
+              for local_index in range(15):
                   slot_index = first_index + local_index
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,
