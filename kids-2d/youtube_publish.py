@@ -52,11 +52,21 @@ def build_video_body(story: dict, kind: str, publish_at: datetime | None = None)
         upload_title = title[:88].rstrip()
         if "#shorts" not in upload_title.lower():
             upload_title = (upload_title + " #Shorts")[:100]
-        status = {
-            "privacyStatus": "public",
-            "selfDeclaredMadeForKids": True,
-            "containsSyntheticMedia": True,
-        }
+        if publish_at is not None:
+            if publish_at.tzinfo is None:
+                raise ValueError("A timezone-aware publish_at is required for a scheduled Short")
+            status = {
+                "privacyStatus": "private",
+                "publishAt": publish_at.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds").replace("+00:00", "Z"),
+                "selfDeclaredMadeForKids": True,
+                "containsSyntheticMedia": True,
+            }
+        else:
+            status = {
+                "privacyStatus": "public",
+                "selfDeclaredMadeForKids": True,
+                "containsSyntheticMedia": True,
+            }
     else:
         if publish_at is None or publish_at.tzinfo is None:
             raise ValueError("A timezone-aware publish_at is required for the scheduled long video")
@@ -144,7 +154,22 @@ def upload_one(youtube, video_path: Path, body: dict) -> str:
     return video_id
 
 
-def publish(outdir: Path) -> dict:
+def parse_publish_time(value: str | None) -> datetime | None:
+    if not value or not value.strip():
+        return None
+    parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("Scheduled publish times must include a timezone offset")
+    if parsed <= datetime.now(parsed.tzinfo) + timedelta(minutes=15):
+        raise ValueError("Scheduled publish time must be at least 15 minutes in the future")
+    return parsed.astimezone(DHAKA)
+
+
+def publish(
+    outdir: Path,
+    short_publish_at: str | None = None,
+    long_publish_at: str | None = None,
+) -> dict:
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
 
@@ -159,25 +184,32 @@ def publish(outdir: Path) -> dict:
     story = json.loads(story_path.read_text(encoding="utf-8"))
     credentials = load_credentials()
     youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
-    publish_at = next_day_publish_time()
+    short_at = parse_publish_time(short_publish_at)
+    publish_at = parse_publish_time(long_publish_at) or next_day_publish_time()
 
-    # Publish the Short immediately, then schedule the full episode for 08:00 tomorrow.
-    short_body = build_video_body(story, "short")
+    # Batch mode schedules both files privately in advance. Normal weekly mode
+    # retains the established Short-now / Long-tomorrow behaviour.
+    short_body = build_video_body(story, "short", short_at)
     short_id = upload_one(youtube, short_path, short_body)
     record = {
         "story_title": story["title"],
         "short": {
             "video_id": short_id,
             "url": f"https://youtube.com/shorts/{short_id}",
-            "privacy": "public",
-            "published": True,
+            "privacy": "private" if short_at else "public",
+            "published": short_at is None,
+            "scheduled_for": short_body["status"].get("publishAt"),
         },
         "long": None,
         "timezone": "Asia/Dhaka",
     }
     record_path = outdir / "youtube-publish.json"
     record_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"KIDS_SHORT_PUBLISHED: https://youtube.com/shorts/{short_id}")
+    if short_at:
+        print(f"KIDS_SHORT_SCHEDULED: https://youtube.com/shorts/{short_id}")
+        print(f"KIDS_SHORT_PUBLISH_AT: {short_body['status']['publishAt']}")
+    else:
+        print(f"KIDS_SHORT_PUBLISHED: https://youtube.com/shorts/{short_id}")
 
     long_body = build_video_body(story, "long", publish_at)
     long_id = upload_one(youtube, long_path, long_body)
@@ -209,12 +241,14 @@ def main() -> int:
     mode.add_argument("--preflight", action="store_true")
     mode.add_argument("--publish", action="store_true")
     parser.add_argument("--outdir", type=Path, default=Path("kids-2d/artifacts"))
+    parser.add_argument("--short-publish-at", default="")
+    parser.add_argument("--long-publish-at", default="")
     args = parser.parse_args()
 
     if args.preflight:
         preflight()
     else:
-        publish(args.outdir)
+        publish(args.outdir, args.short_publish_at, args.long_publish_at)
     return 0
 
 
