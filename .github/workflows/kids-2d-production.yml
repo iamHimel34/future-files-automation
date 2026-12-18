@@ -28,7 +28,7 @@ on:
       batch_day_index:
         description: "Daily batch number for the conservative bulk scheduler"
         required: false
-        type: number
+        type: string
       short_publish_at:
         description: "Short publication time (ISO 8601 with timezone)"
         required: true
