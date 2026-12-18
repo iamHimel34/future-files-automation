@@ -266,6 +266,7 @@ Editorial and structure requirements:
         # openrouter/free is a dynamic router. Avoid endpoint-specific controls
         # so the request can use the widest set of available free providers.
         "max_tokens": 9000,
+        "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": "You are an experienced Bengali children's animation head writer. Write original, emotionally engaging scripts with clear cause-and-effect. Output only valid JSON."},
             {"role": "user", "content": prompt},
