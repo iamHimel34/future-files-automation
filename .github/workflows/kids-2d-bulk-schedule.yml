@@ -41,17 +41,27 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
 
-          already_scheduled_long = set()
+          already_scheduled_pairs = set()
           upload_dir = Path("kids-2d/uploads")
           if upload_dir.exists():
               for record_path in upload_dir.glob("*.json"):
                   try:
                       record = json.loads(record_path.read_text(encoding="utf-8"))
+                      short_video = record.get("short") or {}
                       long_video = record.get("long") or {}
-                      scheduled = str(long_video.get("scheduled_for", "")).strip()
-                      if scheduled and long_video.get("privacy") == "private":
-                          parsed = datetime.fromisoformat(scheduled.replace("Z", "+00:00"))
-                          already_scheduled_long.add(parsed.astimezone(timezone.utc))
+                      short_scheduled = str(short_video.get("scheduled_for", "")).strip()
+                      long_scheduled = str(long_video.get("scheduled_for", "")).strip()
+                      if (
+                          short_video.get("video_id")
+                          and long_video.get("video_id")
+                          and short_video.get("privacy") == "private"
+                          and long_video.get("privacy") == "private"
+                          and short_scheduled
+                          and long_scheduled
+                      ):
+                          short_stamp = datetime.fromisoformat(short_scheduled.replace("Z", "+00:00")).astimezone(timezone.utc)
+                          long_stamp = datetime.fromisoformat(long_scheduled.replace("Z", "+00:00")).astimezone(timezone.utc)
+                          already_scheduled_pairs.add((short_stamp, long_stamp))
                   except (OSError, ValueError, json.JSONDecodeError):
                       continue
 
@@ -72,8 +82,12 @@ jobs:
                       slot_date, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka")
                   )
                   long_at = short_at + timedelta(days=1)
-                  if long_at.astimezone(timezone.utc) in already_scheduled_long:
-                      print(f"Skipping Kids slot {slot_index}: Long video already scheduled for {long_at.isoformat()}")
+                  pair_key = (
+                      short_at.astimezone(timezone.utc),
+                      long_at.astimezone(timezone.utc),
+                  )
+                  if pair_key in already_scheduled_pairs:
+                      print(f"Skipping Kids slot {slot_index}: Short and Long pair already confirmed.")
                       continue
                   entries.append({
                       "slot_index": slot_index,
@@ -106,20 +120,20 @@ jobs:
       long_publish_at: ${{ matrix.long_publish_at }}
     secrets: inherit
   finalize:
-    name: Disable producers only after all 104 publish slots are confirmed
+    name: Verify scheduled pairs and keep workflows enabled
     needs: [prepare, schedule-episodes]
     if: always() && fromJSON(needs.prepare.outputs.batch_day) >= 0
     runs-on: ubuntu-latest
     steps:
-      - name: Verify the full 104-pair schedule before disabling producers
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check out confirmed upload records
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify both Short and Long schedules; never disable producers
         run: |
           set -euo pipefail
           python - <<'PY'
           import json
-          import os
-          import subprocess
           from datetime import date, datetime, time, timedelta, timezone
           from pathlib import Path
           from zoneinfo import ZoneInfo
@@ -131,9 +145,12 @@ jobs:
                   weeks=i // 2,
                   days=0 if i % 2 == 0 else 4,
               )
-              at = datetime.combine(day, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka"))
-              at += timedelta(days=1)
-              expected.add(at.astimezone(timezone.utc))
+              short_at = datetime.combine(day, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka"))
+              long_at = short_at + timedelta(days=1)
+              expected.add((
+                  short_at.astimezone(timezone.utc),
+                  long_at.astimezone(timezone.utc),
+              ))
 
           found = set()
           root = Path("kids-2d/uploads")
@@ -141,29 +158,31 @@ jobs:
               for path in root.glob("*.json"):
                   try:
                       record = json.loads(path.read_text(encoding="utf-8"))
-                      long_record = record.get("long") or {}
-                      scheduled = long_record.get("scheduled_for")
-                      privacy = long_record.get("privacy")
-                      if scheduled and privacy == "private":
-                          stamp = datetime.fromisoformat(str(scheduled).replace("Z", "+00:00"))
-                          found.add(stamp.astimezone(timezone.utc))
+                      short_video = record.get("short") or {}
+                      long_video = record.get("long") or {}
+                      short_scheduled = short_video.get("scheduled_for")
+                      long_scheduled = long_video.get("scheduled_for")
+                      if (
+                          short_video.get("video_id")
+                          and long_video.get("video_id")
+                          and short_video.get("privacy") == "private"
+                          and long_video.get("privacy") == "private"
+                          and short_scheduled
+                          and long_scheduled
+                      ):
+                          short_stamp = datetime.fromisoformat(str(short_scheduled).replace("Z", "+00:00")).astimezone(timezone.utc)
+                          long_stamp = datetime.fromisoformat(str(long_scheduled).replace("Z", "+00:00")).astimezone(timezone.utc)
+                          found.add((short_stamp, long_stamp))
                   except (OSError, ValueError, json.JSONDecodeError):
                       continue
 
           confirmed = expected & found
-          print(f"Confirmed scheduled Long slots: {len(confirmed)}/104")
           missing = expected - found
+          print(f"Confirmed complete Short+Long pairs: {len(confirmed)}/104")
           if missing:
-              print(f"{len(missing)} slots remain. Daily retry queue stays enabled.")
-              raise SystemExit(0)
-
-          print("All 104 slots are confirmed private with publishAt. Disabling recurring producers.")
-          subprocess.run(
-              ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/kids-2d-production.yml/disable"],
-              check=True,
-          )
-          subprocess.run(
-              ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/kids-2d-bulk-schedule.yml/disable"],
-              check=True,
-          )
+              print(f"{len(missing)} pairs remain. The next daily run will retry the earliest missing slots.")
+              for short_at, long_at in sorted(missing)[:10]:
+                  print(f"MISSING short={short_at.isoformat()} long={long_at.isoformat()}")
+          else:
+              print("All 104 pairs are confirmed. Scheduler workflows remain ENABLED; an empty queue is a no-op.")
           PY
