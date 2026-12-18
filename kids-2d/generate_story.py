@@ -263,7 +263,11 @@ Editorial and structure requirements:
     payload = {
         "model": model,
         "temperature": 0.72,
-        "max_tokens": 6500,
+        # Disable reasoning-token allocation: the previous free route spent its
+        # entire output budget on reasoning and returned content=null.
+        "reasoning": {"effort": "none"},
+        "provider": {"require_parameters": True},
+        "max_tokens": 9000,
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": "You are an experienced Bengali children's animation head writer. Write original, emotionally engaging scripts with clear cause-and-effect. Output only valid JSON."},
@@ -272,7 +276,7 @@ Editorial and structure requirements:
     }
     body = json.dumps(payload).encode("utf-8")
     last_error: Exception | None = None
-    for attempt in range(2):
+    for attempt in range(3):
         request = Request(
             "https://openrouter.ai/api/v1/chat/completions",
             data=body,
@@ -290,8 +294,19 @@ Editorial and structure requirements:
             choices = envelope.get("choices") or []
             if not choices:
                 raise ValueError("OpenRouter returned no completion choices.")
-            message = choices[0].get("message") or {}
-            story = parse_json_object(extract_message_text(message))
+            choice = choices[0]
+            message = choice.get("message") or {}
+            finish_reason = choice.get("finish_reason")
+            selected_model = envelope.get("model", model)
+            try:
+                message_text = extract_message_text(message)
+            except ValueError as exc:
+                raise ValueError(
+                    f"Model {selected_model} returned no story text "
+                    f"(finish_reason={finish_reason!r}, usage={envelope.get('usage')!r}, "
+                    f"message_keys={sorted(message.keys())})."
+                ) from exc
+            story = parse_json_object(message_text)
             count, words = validate_story(story)
             story["line_count"] = count
             story["word_count"] = words
@@ -307,8 +322,10 @@ Editorial and structure requirements:
             last_error = exc
         except (URLError, TimeoutError, KeyError, IndexError, ValueError, json.JSONDecodeError) as exc:
             last_error = exc
-        if attempt == 0:
-            time.sleep(3)
+        if attempt < 2:
+            delay = 3 * (attempt + 1)
+            print(f"Story generation retry {attempt + 2}/3 after {delay}s: {last_error}", file=sys.stderr)
+            time.sleep(delay)
     raise RuntimeError(f"Could not create a high-quality story from the free model: {last_error}") from last_error
 
 
