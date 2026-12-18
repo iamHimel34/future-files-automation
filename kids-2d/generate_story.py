@@ -221,7 +221,15 @@ def generate_from_model(seed: str) -> dict:
         raise RuntimeError("OPENROUTER_API_KEY is missing.")
     default_model = "google/gemma-4-31b-it:free"
     model = os.environ.get("OPENROUTER_MODEL", default_model).strip() or default_model
-    print(f"STORY_MODEL_SELECTED: {model}")
+    # Every fallback is explicitly a $0 :free model. OpenRouter tries them
+    # in sequence if the primary model/provider is rate-limited or unavailable.
+    fallback_models = [
+        "google/gemma-4-26b-a4b-it:free",
+        "z-ai/glm-5.3:free",
+        "openrouter/free",
+    ]
+    model_chain = [model] + [x for x in fallback_models if x != model]
+    print(f"STORY_MODEL_CHAIN: {' -> '.join(model_chain)}")
     prompt = f"""
 Write an ORIGINAL Bengali children's cartoon story that feels like a polished, engaging episode, not a list of moral lessons.
 Story seed (use this as the central premise; do not replace it with the old plant-watering story): {seed}
@@ -264,9 +272,11 @@ Editorial and structure requirements:
 """
     payload = {
         "model": model,
+        "models": model_chain[1:],
         "temperature": 0.72,
-        # openrouter/free is a dynamic router. Avoid endpoint-specific controls
-        # so the request can use the widest set of available free providers.
+        # GLM and Gemma accept low reasoning budgets; unsupported model params
+        # are ignored by OpenRouter while every fallback remains explicitly free.
+        "reasoning": {"effort": "low"},
         "max_tokens": 9000,
         "response_format": {"type": "json_object"},
         "messages": [
@@ -276,7 +286,7 @@ Editorial and structure requirements:
     }
     body = json.dumps(payload).encode("utf-8")
     last_error: Exception | None = None
-    for attempt in range(6):
+    for attempt in range(3):
         request = Request(
             "https://openrouter.ai/api/v1/chat/completions",
             data=body,
@@ -327,10 +337,10 @@ Editorial and structure requirements:
             last_error = RuntimeError(detail)
         except (URLError, TimeoutError, KeyError, IndexError, ValueError, json.JSONDecodeError) as exc:
             last_error = exc
-        if attempt < 5:
-            delay = min(30, 5 * (2 ** attempt))
+        if attempt < 2:
+            delay = 10 * (attempt + 1)
             print(
-                f"Story generation retry {attempt + 2}/6 after {delay}s: {last_error}",
+                f"Story generation retry {attempt + 2}/3 after {delay}s: {last_error}",
                 file=sys.stderr,
             )
             time.sleep(delay)
