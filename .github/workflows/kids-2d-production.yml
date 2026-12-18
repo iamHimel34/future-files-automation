@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "kids-2d/**"
-      - ".github/workflows/kids-2d-production.yml"
   schedule:
     # Tuesday and Saturday at 08:00 Bangladesh time (02:00 UTC).
     - cron: "0 2 * * 2,6"
@@ -37,10 +36,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: kids-2d-episode-production-${{ github.event_name == 'schedule' && 'scheduled' || (github.event_name == 'workflow_call' && format('bulk-{0}', inputs.story_slot_index)) || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   render:
