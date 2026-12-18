@@ -159,10 +159,6 @@ jobs:
 
           print("All 105 slots are confirmed private with publishAt. Disabling recurring producers.")
           subprocess.run(
-              ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/447147858/disable"],
-              check=True,
-          )
-          subprocess.run(
               ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/kids-2d-production.yml/disable"],
               check=True,
           )
