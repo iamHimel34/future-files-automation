@@ -256,7 +256,8 @@ Return ONLY one JSON object:
 }}
 
 Editorial and structure requirements:
-- Write 52–75 dialogue turns and 1,000–1,350 Bengali words total. Each spoken line must be 14–27 words.
+- Write EXACTLY 56 dialogue turns, exactly 8 turns in each of the seven acts, and 1,000–1,350 Bengali words total. Each spoken line must be 14–27 Bengali words.
+- Do not return a teaser, outline, synopsis, or shortened sample. The complete 56-turn story is mandatory.
 - Alternate the two speakers naturally. Do not add an off-screen narrator or any other speaking character.
 - Use all seven acts in order: hook (intriguing opening), problem (clear stakes), clue_hunt (at least two distinct clues), discovery (a plausible explanation), teamwork (a practical solution), resolution (visible result), reflection (short, earned lesson).
 - Each clue must change what the characters believe. Do not repeat the same question, observation, or advice.
@@ -265,7 +266,7 @@ Editorial and structure requirements:
 - Keep dialogue warm, conversational and distinctly Bengali. Use varied sentence patterns, natural reactions and a little gentle humour.
 - Avoid repetitive filler, generic praise, repeated morals, unnecessary summaries and phrases such as "একদম ঠিক" in many consecutive lines.
 - No danger, frightening scenes, injuries, cruelty or unsafe instructions. Child-friendly and reassuring.
-- Exactly one line must have short_highlight=true, placed around the middle, and it must form a satisfying 30-second mini-moment.
+- Exactly one line must have short_highlight=true, on dialogue turn 28, and it must form a satisfying 30-second mini-moment.
 - The final act must resolve the central problem and show what changed. Do not end on a cliffhanger.
 """
     # Prefer a direct Gemini API key when configured. This is independent of
@@ -296,7 +297,7 @@ Editorial and structure requirements:
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                 "generationConfig": {
                     "temperature": 0.72,
-                    "maxOutputTokens": 9000,
+                    "maxOutputTokens": 14000,
                     "responseMimeType": "application/json",
                 },
             }
@@ -335,7 +336,71 @@ Editorial and structure requirements:
                             f"Gemini returned no story text (finishReason={finish!r})."
                         )
                     story = parse_json_object(message_text)
-                    count, words = validate_story(story)
+                    try:
+                        count, words = validate_story(story)
+                    except ValueError as contract_error:
+                        # Flash-Lite sometimes returns a valid but abbreviated
+                        # draft. Ask it to repair that exact draft into the full
+                        # episode before switching models or failing the job.
+                        draft_lines = story.get("lines", [])
+                        print(
+                            f"STORY_CONTRACT_REPAIR: model={gemini_model}; "
+                            f"turns={len(draft_lines) if isinstance(draft_lines, list) else 'invalid'}; "
+                            f"reason={contract_error}",
+                            file=sys.stderr,
+                        )
+                        repair_prompt = (
+                            "Your previous JSON is an INCOMPLETE draft. Expand and repair it into "
+                            "a complete ORIGINAL Bengali children's cartoon episode. Return ONLY the "
+                            "full JSON object using the same schema. Requirements: EXACTLY 56 dialogue "
+                            "turns, exactly 8 turns in each of the seven acts in order "
+                            "(hook, problem, clue_hunt, discovery, teamwork, resolution, reflection), "
+                            "1,000–1,350 Bengali words total, and 14–27 words in every spoken line. "
+                            "Keep the same title, characters, central mystery, established facts and "
+                            "chronology. Add meaningful clues, visible actions, teamwork and a fully "
+                            "resolved ending; do not pad with repeated lines or summaries. Exactly one "
+                            "turn, turn 28, must have short_highlight=true; every other turn false. "
+                            "Use at least four locations and six distinct visual actions. "
+                            f"The previous validation error was: {contract_error}. "
+                            "Here is your incomplete draft JSON to repair:\n"
+                            + json.dumps(story, ensure_ascii=False)
+                        )
+                        repair_payload = json.loads(json.dumps(gemini_payload))
+                        repair_payload["contents"] = [
+                            {"role": "user", "parts": [{"text": repair_prompt}]}
+                        ]
+                        repair_payload["generationConfig"]["maxOutputTokens"] = 14000
+                        repair_request = Request(
+                            endpoint,
+                            data=json.dumps(repair_payload).encode("utf-8"),
+                            headers={
+                                "x-goog-api-key": gemini_key,
+                                "Content-Type": "application/json",
+                            },
+                            method="POST",
+                        )
+                        with urlopen(repair_request, timeout=180) as repair_response:
+                            repair_envelope = json.loads(
+                                repair_response.read().decode("utf-8")
+                            )
+                        repair_candidates = repair_envelope.get("candidates") or []
+                        if not repair_candidates:
+                            raise ValueError("Gemini repair returned no completion candidates.")
+                        repair_parts = (
+                            (repair_candidates[0].get("content") or {}).get("parts") or []
+                        )
+                        repair_text = "\n".join(
+                            str(part.get("text", ""))
+                            for part in repair_parts
+                            if isinstance(part, dict) and part.get("text")
+                        )
+                        if not repair_text.strip():
+                            raise ValueError(
+                                "Gemini repair returned no text; "
+                                f"finishReason={repair_candidates[0].get('finishReason')!r}"
+                            )
+                        story = parse_json_object(repair_text)
+                        count, words = validate_story(story)
                     story["line_count"] = count
                     story["word_count"] = words
                     story["language"] = "bn"
