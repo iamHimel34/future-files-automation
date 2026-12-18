@@ -1,0 +1,97 @@
+name: Kids 2D Bulk Scheduler
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/batch-queue/trigger.json"
+  schedule:
+    # One finite four-day batch. The last run disables this workflow and the old weekly producer.
+    - cron: "15 3 * * *" # 09:15 Asia/Dhaka
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: kids-2d-bulk-scheduler
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      batch_day: ${{ steps.matrix.outputs.batch_day }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Calculate today's 24 future publishing slots
+        id: matrix
+        env:
+          TZ: Asia/Dhaka
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import date, datetime, time, timedelta
+          from zoneinfo import ZoneInfo
+
+          start_date = date(2026, 12, 18)
+          first_tuesday = date(2026, 12, 22)
+          today = datetime.now(ZoneInfo("Asia/Dhaka")).date()
+          batch_day = (today - start_date).days
+          entries = []
+          if 0 <= batch_day < 4:
+              first_index = batch_day * 24
+              for local_index in range(24):
+                  slot_index = first_index + local_index
+                  slot_date = first_tuesday + timedelta(
+                      weeks=slot_index // 2,
+                      days=0 if slot_index % 2 == 0 else 4,
+                  )
+                  short_at = datetime.combine(
+                      slot_date, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka")
+                  )
+                  long_at = short_at + timedelta(days=1)
+                  entries.append({
+                      "slot_index": slot_index,
+                      "short_publish_at": short_at.isoformat(timespec="seconds"),
+                      "long_publish_at": long_at.isoformat(timespec="seconds"),
+                  })
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"batch_day={batch_day}\\n")
+              out.write("matrix=" + json.dumps({"include": entries}, separators=(",", ":")) + "\\n")
+          print(f"Bangladesh date: {today}; batch day: {batch_day}; episode pairs in this batch: {len(entries)}")
+          if entries:
+              print(f"Slot range: {entries[0]['short_publish_at']} through {entries[-1]['long_publish_at']}")
+          PY
+
+  schedule-episodes:
+    name: Generate and schedule Kids 2D episode ${{ matrix.slot_index }}
+    needs: prepare
+    if: needs.prepare.outputs.matrix != '{"include":[]}'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/kids-2d-production.yml
+    with:
+      story_slot_index: ${{ matrix.slot_index }}
+      short_publish_at: ${{ matrix.short_publish_at }}
+      long_publish_at: ${{ matrix.long_publish_at }}
+    secrets: inherit
+
+  finalize:
+    name: Disable recurring GitHub production after queue completion
+    needs: [prepare, schedule-episodes]
+    if: always() && needs.prepare.outputs.batch_day == '3' && needs.schedule-episodes.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Turn off the weekly producer and this finite batch scheduler
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/447147858/disable"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/kids-2d-bulk-schedule.yml/disable"
+          echo "All queued Kids 2D videos are scheduled; recurring GitHub producers are now disabled."
