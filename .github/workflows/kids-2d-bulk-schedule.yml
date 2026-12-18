@@ -77,6 +77,7 @@ jobs:
     uses: ./.github/workflows/kids-2d-production.yml
     with:
       story_slot_index: ${{ matrix.slot_index }}
+      batch_day_index: ${{ needs.prepare.outputs.batch_day }}
       short_publish_at: ${{ matrix.short_publish_at }}
       long_publish_at: ${{ matrix.long_publish_at }}
     secrets: inherit
