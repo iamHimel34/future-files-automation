@@ -61,11 +61,21 @@ STORY_REVEALS = [
 ]
 
 
-def select_story_seed() -> tuple[str, int]:
-    try:
-        run_number = max(1, int(os.environ.get("GITHUB_RUN_NUMBER", "1")))
-    except (TypeError, ValueError):
-        run_number = 1
+def select_story_seed(slot_index: int | None = None) -> tuple[str, int]:
+    if slot_index is None:
+        try:
+            configured_slot = os.environ.get("STORY_SLOT_INDEX", "").strip()
+            if configured_slot:
+                slot_index = int(configured_slot)
+        except (TypeError, ValueError):
+            slot_index = None
+    if slot_index is not None:
+        run_number = max(1, int(slot_index) + 1)
+    else:
+        try:
+            run_number = max(1, int(os.environ.get("GITHUB_RUN_NUMBER", "1")))
+        except (TypeError, ValueError):
+            run_number = 1
     n = run_number - 1
     item = STORY_OBJECTS[n % len(STORY_OBJECTS)]
     place = STORY_PLACES[(n * 3 + 2) % len(STORY_PLACES)]
@@ -320,7 +330,11 @@ def main() -> None:
     )
     args = parser.parse_args()
     args.outdir.mkdir(parents=True, exist_ok=True)
-    selected_seed, episode_number = (args.seed.strip(), None) if args.seed.strip() else select_story_seed()
+    selected_seed, episode_number = (
+        (args.seed.strip(), None)
+        if args.seed.strip()
+        else select_story_seed()
+    )
     story = generate(selected_seed, args.fallback)
     story["story_seed"] = selected_seed
     if episode_number is not None:
