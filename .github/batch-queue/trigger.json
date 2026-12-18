@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-18-kids-2d-104-pair-gemini-fallback-retry-v3",
-  "intent": "Start the active 104-pair, 52-week Kids 2D Short+Long scheduling queue. Keep scheduler workflows enabled; require both YouTube publishAt confirmations and persist the complete pair before marking a slot done."
+  "batch": "2026-12-18-kids-2d-104-pair-flashlite-first-batch20-v4",
+  "intent": "Retry all incomplete slots using Flash-Lite-first Gemini model priority. Schedule twenty complete Short+Long pairs per daily batch with four concurrent renders. Keep both scheduler workflows enabled and persist only fully confirmed YouTube pairs."
 }
