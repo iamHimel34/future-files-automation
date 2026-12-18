@@ -263,12 +263,9 @@ Editorial and structure requirements:
     payload = {
         "model": model,
         "temperature": 0.72,
-        # Disable reasoning-token allocation: the previous free route spent its
-        # entire output budget on reasoning and returned content=null.
-        "reasoning": {"effort": "none"},
-        "provider": {"require_parameters": True},
+        # openrouter/free is a dynamic router. Avoid endpoint-specific controls
+        # so the request can use the widest set of available free providers.
         "max_tokens": 9000,
-        "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": "You are an experienced Bengali children's animation head writer. Write original, emotionally engaging scripts with clear cause-and-effect. Output only valid JSON."},
             {"role": "user", "content": prompt},
@@ -276,7 +273,7 @@ Editorial and structure requirements:
     }
     body = json.dumps(payload).encode("utf-8")
     last_error: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(6):
         request = Request(
             "https://openrouter.ai/api/v1/chat/completions",
             data=body,
@@ -316,15 +313,23 @@ Editorial and structure requirements:
             story["source"] = f"openrouter:{envelope.get('model', model)}"
             return story
         except HTTPError as exc:
-            # Authentication/configuration errors are not fixed by retrying.
+            # Include the upstream body so a 503/no-provider response is diagnosable.
+            try:
+                upstream_detail = exc.read().decode("utf-8", errors="replace")[:1200]
+            except Exception:
+                upstream_detail = ""
+            detail = f"HTTP {exc.code}: {upstream_detail or exc.reason}"
             if exc.code in {400, 401, 403}:
-                raise RuntimeError(f"OpenRouter request rejected with HTTP {exc.code}; use curated story fallback.") from exc
-            last_error = exc
+                raise RuntimeError(f"OpenRouter request rejected: {detail}") from exc
+            last_error = RuntimeError(detail)
         except (URLError, TimeoutError, KeyError, IndexError, ValueError, json.JSONDecodeError) as exc:
             last_error = exc
-        if attempt < 2:
-            delay = 3 * (attempt + 1)
-            print(f"Story generation retry {attempt + 2}/3 after {delay}s: {last_error}", file=sys.stderr)
+        if attempt < 5:
+            delay = min(30, 5 * (2 ** attempt))
+            print(
+                f"Story generation retry {attempt + 2}/6 after {delay}s: {last_error}",
+                file=sys.stderr,
+            )
             time.sleep(delay)
     raise RuntimeError(f"Could not create a high-quality story from the free model: {last_error}") from last_error
 
