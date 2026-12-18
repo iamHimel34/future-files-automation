@@ -224,8 +224,8 @@ def generate_from_model(seed: str) -> dict:
     # Every fallback is explicitly a $0 model. Choose providers from different
     # pools so a Google/GLM capacity spike does not stall the whole batch.
     fallback_models = [
+        "meta/muse-ember-1.1:free",
         "google/gemma-4-31b-it:free",
-        "~recursive/flint-latest:free",
         "google/gemma-4-26b-a4b-it:free",
         "z-ai/glm-5.3:free",
     ]
