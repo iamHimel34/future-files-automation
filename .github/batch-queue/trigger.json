@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-18-kids-2d-14-week-gemma-verified-status-retry",
-  "intent": "Generate original Bengali animated story pairs, validate the final MP4s, then privately schedule both Short and Long videos with YouTube-confirmed publishAt metadata for 14 weeks."
+  "batch": "2026-12-18-kids-2d-14-week-fallback-chain-retry",
+  "intent": "Generate original Bengali 2D cartoon stories and privately schedule their matching Shorts and long videos with a multi-model free-only fallback chain."
 }
