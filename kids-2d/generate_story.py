@@ -347,6 +347,22 @@ def main() -> None:
     )
     args = parser.parse_args()
     args.outdir.mkdir(parents=True, exist_ok=True)
+
+    # Stop stale 22-pair queue entries that do not carry the new daily batch
+    # identity. The current scheduler passes STORY_BATCH_DAY explicitly.
+    raw_slot = os.environ.get("STORY_SLOT_INDEX", "").strip()
+    batch_day = os.environ.get("STORY_BATCH_DAY", "").strip()
+    if raw_slot and not batch_day:
+        try:
+            legacy_slot = int(raw_slot)
+        except ValueError:
+            raise SystemExit("STORY_SLOT_INDEX must be an integer.")
+        if legacy_slot >= 4:
+            raise SystemExit(
+                "Blocked stale oversized Kids 2D batch job before story generation: "
+                "only four episode pairs per daily run are allowed."
+            )
+
     selected_seed, episode_number = (
         (args.seed.strip(), None)
         if args.seed.strip()
