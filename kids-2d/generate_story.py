@@ -219,7 +219,7 @@ def generate_from_model(seed: str) -> dict:
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("OPENROUTER_API_KEY is missing.")
-    default_model = "nvidia/nemotron-3.5-super-vl:free"
+    default_model = "meta/muse-ember-1.1:free"
     model = os.environ.get("OPENROUTER_MODEL", default_model).strip() or default_model
     # Every fallback is explicitly a $0 model. Choose providers from different
     # pools so a Google/GLM capacity spike does not stall the whole batch.
@@ -335,6 +335,11 @@ Editorial and structure requirements:
             detail = f"HTTP {exc.code}: {upstream_detail or exc.reason}"
             if exc.code in {400, 401, 403}:
                 raise RuntimeError(f"OpenRouter request rejected: {detail}") from exc
+            if exc.code == 429 and "free-models-per-day" in upstream_detail:
+                raise RuntimeError(
+                    "OpenRouter free daily quota is exhausted; stop now and retry after reset "
+                    "instead of wasting retries."
+                ) from exc
             last_error = RuntimeError(detail)
         except (URLError, TimeoutError, KeyError, IndexError, ValueError, json.JSONDecodeError) as exc:
             last_error = exc
