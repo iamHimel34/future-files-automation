@@ -20,6 +20,20 @@ on:
         required: false
         default: false
         type: boolean
+  workflow_call:
+    inputs:
+      story_slot_index:
+        description: "Unique story premise slot for a bulk-scheduled episode"
+        required: true
+        type: number
+      short_publish_at:
+        description: "Short publication time (ISO 8601 with timezone)"
+        required: true
+        type: string
+      long_publish_at:
+        description: "Long episode publication time (ISO 8601 with timezone)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -37,6 +51,7 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       STORY_SEED: ${{ github.event.inputs.story_seed || '' }}
+      STORY_SLOT_INDEX: ${{ inputs.story_slot_index || '' }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -57,11 +72,11 @@ jobs:
         run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow
 
       - name: Install YouTube upload client for scheduled publishing
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_call' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
 
       - name: Verify YouTube OAuth and upload scope before rendering
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_call' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -179,12 +194,15 @@ jobs:
           PY
 
       - name: Publish Short now and schedule the long episode for tomorrow
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_call' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-        run: python kids-2d/youtube_publish.py --publish --outdir kids-2d/artifacts
+        run: |
+          python kids-2d/youtube_publish.py --publish --outdir kids-2d/artifacts \
+            --short-publish-at "${{ inputs.short_publish_at || '' }}" \
+            --long-publish-at "${{ inputs.long_publish_at || '' }}"
 
       - name: Upload review and publication artifacts
         if: always()
