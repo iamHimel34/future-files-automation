@@ -25,6 +25,10 @@ jobs:
       batch_day: ${{ steps.matrix.outputs.batch_day }}
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
+      - name: Check out existing Kids upload records before calculating missing slots
+        uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Calculate today's 4 conservative publishing slots
         id: matrix
         env:
@@ -33,8 +37,23 @@ jobs:
           python - <<'PY'
           import json
           import os
-          from datetime import date, datetime, time, timedelta
+          from datetime import date, datetime, time, timedelta, timezone
+          from pathlib import Path
           from zoneinfo import ZoneInfo
+
+          already_scheduled_long = set()
+          upload_dir = Path("kids-2d/uploads")
+          if upload_dir.exists():
+              for record_path in upload_dir.glob("*.json"):
+                  try:
+                      record = json.loads(record_path.read_text(encoding="utf-8"))
+                      long_video = record.get("long") or {}
+                      scheduled = str(long_video.get("scheduled_for", "")).strip()
+                      if scheduled and long_video.get("privacy") == "private":
+                          parsed = datetime.fromisoformat(scheduled.replace("Z", "+00:00"))
+                          already_scheduled_long.add(parsed.astimezone(timezone.utc))
+                  except (OSError, ValueError, json.JSONDecodeError):
+                      continue
 
           start_date = date(2026, 12, 18)
           first_tuesday = date(2026, 12, 22)
@@ -53,6 +72,9 @@ jobs:
                       slot_date, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka")
                   )
                   long_at = short_at + timedelta(days=1)
+                  if long_at.astimezone(timezone.utc) in already_scheduled_long:
+                      print(f"Skipping Kids slot {slot_index}: Long video already scheduled for {long_at.isoformat()}")
+                      continue
                   entries.append({
                       "slot_index": slot_index,
                       "short_publish_at": short_at.isoformat(timespec="seconds"),
