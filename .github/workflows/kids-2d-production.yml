@@ -51,7 +51,7 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       STORY_SEED: ${{ github.event.inputs.story_seed || '' }}
-      STORY_SLOT_INDEX: ${{ inputs.story_slot_index || '' }}
+      STORY_SLOT_INDEX: ${{ inputs.story_slot_index }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
