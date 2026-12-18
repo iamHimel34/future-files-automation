@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from youtube_publish import build_video_body, next_day_publish_time
+from youtube_publish import build_video_body, next_day_publish_time, verify_upload_response
 
 DHAKA = ZoneInfo("Asia/Dhaka")
 
@@ -55,6 +55,51 @@ class PublishingScheduleTests(unittest.TestCase):
         self.assertEqual(body["status"]["privacyStatus"], "private")
         self.assertTrue(body["status"]["selfDeclaredMadeForKids"])
         self.assertEqual(body["status"]["publishAt"], "2026-12-09T02:00:00Z")
+
+    def test_youtube_response_must_confirm_private_schedule(self):
+        publish_at = datetime(2026, 12, 9, 8, 0, tzinfo=DHAKA)
+        body = build_video_body(
+            {"title": "একটি নতুন গল্প", "summary": "একটি ছোট্ট মৌলিক গল্প।"},
+            "long",
+            publish_at,
+        )
+        verify_upload_response(
+            {
+                "id": "test-video-id",
+                "status": {
+                    "privacyStatus": "private",
+                    "publishAt": "2026-12-09T02:00:00Z",
+                },
+            },
+            body,
+        )
+
+    def test_youtube_response_missing_publish_at_is_rejected(self):
+        body = {
+            "status": {
+                "privacyStatus": "private",
+                "publishAt": "2026-12-09T02:00:00Z",
+            }
+        }
+        with self.assertRaises(RuntimeError):
+            verify_upload_response(
+                {"id": "test-video-id", "status": {"privacyStatus": "private"}},
+                body,
+            )
+
+    def test_youtube_response_wrong_privacy_is_rejected(self):
+        body = {"status": {"privacyStatus": "private", "publishAt": "2026-12-09T02:00:00Z"}}
+        with self.assertRaises(RuntimeError):
+            verify_upload_response(
+                {
+                    "id": "test-video-id",
+                    "status": {
+                        "privacyStatus": "public",
+                        "publishAt": "2026-12-09T02:00:00Z",
+                    },
+                },
+                body,
+            )
 
     def test_invalid_story_and_schedule_are_rejected(self):
         with self.assertRaises(ValueError):
