@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-18-kids-2d-104-pair-flashlite-first-batch20-v4",
-  "intent": "Retry all incomplete slots using Flash-Lite-first Gemini model priority. Schedule twenty complete Short+Long pairs per daily batch with four concurrent renders. Keep both scheduler workflows enabled and persist only fully confirmed YouTube pairs."
+  "batch": "2026-12-18-kids-2d-104-pair-batch20-fix-reusable-publish-guard-v5",
+  "intent": "Run twenty complete Kids 2D Short+Long schedule pairs per daily batch, four concurrent reusable workflow jobs. Gemini Flash-Lite first; 3.8 Flash fallback. Reusable workflow input activates YouTube OAuth, upload, schedule, and pair-record persistence. Keep workflows enabled."
 }
