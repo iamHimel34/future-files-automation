@@ -62,7 +62,7 @@ jobs:
           entries = []
           # Fill the earliest unscheduled slots first. Failed slots remain at
           # the front of the queue and are retried in the next daily batch.
-          if 0 <= batch_day < 30:
+          if batch_day >= 0:
               for slot_index in range(105):
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,
@@ -93,10 +93,10 @@ jobs:
   schedule-episodes:
     name: Generate and schedule Kids 2D episode ${{ matrix.slot_index }}
     needs: prepare
-    if: ${{ fromJSON(needs.prepare.outputs.batch_day) >= 0 && fromJSON(needs.prepare.outputs.batch_day) < 30 && needs.prepare.outputs.matrix != '{"include":[]}' }}
+    if: ${{ fromJSON(needs.prepare.outputs.batch_day) >= 0 && needs.prepare.outputs.matrix != '{"include":[]}' }}
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     uses: ./.github/workflows/kids-2d-production.yml
     with:
