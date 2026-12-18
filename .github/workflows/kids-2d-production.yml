@@ -234,7 +234,7 @@ jobs:
           upload_dir.mkdir(parents=True, exist_ok=True)
           target = upload_dir / f"{long_video['video_id']}.json"
           target.write_text(
-              json.dumps(record, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(record, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           print(
