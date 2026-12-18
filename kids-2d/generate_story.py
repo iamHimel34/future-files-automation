@@ -219,7 +219,9 @@ def generate_from_model(seed: str) -> dict:
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("OPENROUTER_API_KEY is missing.")
-    model = os.environ.get("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
+    default_model = "google/gemma-4-31b-it:free"
+    model = os.environ.get("OPENROUTER_MODEL", default_model).strip() or default_model
+    print(f"STORY_MODEL_SELECTED: {model}")
     prompt = f"""
 Write an ORIGINAL Bengali children's cartoon story that feels like a polished, engaging episode, not a list of moral lessons.
 Story seed (use this as the central premise; do not replace it with the old plant-watering story): {seed}
