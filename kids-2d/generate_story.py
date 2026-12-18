@@ -227,7 +227,6 @@ def generate_from_model(seed: str) -> dict:
         "meta/muse-ember-1.1:free",
         "google/gemma-4-31b-it:free",
         "google/gemma-4-26b-a4b-it:free",
-        "z-ai/glm-5.3:free",
     ]
     model_chain = [model] + [x for x in fallback_models if x != model]
     print(f"STORY_MODEL_CHAIN: {' -> '.join(model_chain)}")
