@@ -220,3 +220,43 @@ jobs:
           from pathlib import Path
 
           source = Path("kids-2d/artifacts/youtube-publish.json")
+          if not source.is_file():
+              raise RuntimeError("YouTube publish record is missing; refusing to mark this pair complete.")
+          record = json.loads(source.read_text(encoding="utf-8"))
+          short = record.get("short") or {}
+          long_video = record.get("long") or {}
+          if not short.get("video_id") or not short.get("scheduled_for"):
+              raise RuntimeError("Short was not confirmed scheduled; refusing to persist the pair.")
+          if not long_video.get("video_id") or long_video.get("privacy") != "private" or not long_video.get("scheduled_for"):
+              raise RuntimeError("Long video was not confirmed scheduled; refusing to persist the pair.")
+          record["recorded_at"] = datetime.now(timezone.utc).isoformat()
+          upload_dir = Path("kids-2d/uploads")
+          upload_dir.mkdir(parents=True, exist_ok=True)
+          target = upload_dir / f"{long_video['video_id']}.json"
+          target.write_text(
+              json.dumps(record, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8",
+          )
+          print(
+              f"PAIR_RECORD_READY short={short['video_id']} "
+              f"long={long_video['video_id']} "
+              f"short_at={short['scheduled_for']} "
+              f"long_at={long_video['scheduled_for']}"
+          )
+          PY
+
+              long_id="$(python -c 'import json; print(json.load(open("kids-2d/artifacts/youtube-publish.json", encoding="utf-8"))["long"]["video_id"])')"
+              git add "kids-2d/uploads/${long_id}.json"
+              if git diff --cached --quiet; then
+                  echo "Pair record is already persisted."
+                  exit 0
+              fi
+              git commit -m "Record Kids 2D scheduled pair ${long_id}"
+              if git push; then
+                  echo "KIDS_PAIR_RECORD_PERSISTED: ${long_id}"
+                  exit 0
+              fi
+              echo "Main advanced during persistence attempt ${attempt}; refreshing and retrying."
+          done
+          echo "Could not persist the scheduled pair record after 5 attempts."
+          exit 1
