@@ -219,11 +219,13 @@ def generate_from_model(seed: str) -> dict:
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("OPENROUTER_API_KEY is missing.")
-    default_model = "google/gemma-4-31b-it:free"
+    default_model = "nvidia/nemotron-3.5-super-vl:free"
     model = os.environ.get("OPENROUTER_MODEL", default_model).strip() or default_model
-    # Every fallback is explicitly a $0 :free model. OpenRouter tries them
-    # in sequence if the primary model/provider is rate-limited or unavailable.
+    # Every fallback is explicitly a $0 model. Choose providers from different
+    # pools so a Google/GLM capacity spike does not stall the whole batch.
     fallback_models = [
+        "google/gemma-4-31b-it:free",
+        "~recursive/flint-latest:free",
         "google/gemma-4-26b-a4b-it:free",
         "z-ai/glm-5.3:free",
     ]
@@ -278,6 +280,7 @@ Editorial and structure requirements:
         "reasoning": {"effort": "low"},
         "max_tokens": 9000,
         "response_format": {"type": "json_object"},
+        "provider": {"require_parameters": True},
         "messages": [
             {"role": "system", "content": "You are an experienced Bengali children's animation head writer. Write original, emotionally engaging scripts with clear cause-and-effect. Output only valid JSON."},
             {"role": "user", "content": prompt},
