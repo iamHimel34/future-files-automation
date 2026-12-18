@@ -23,6 +23,61 @@ ACT_ORDER = {
     "reflection": 6,
 }
 
+# Prime-sized pools combine into thousands of deterministic, distinct premises.
+# GitHub's workflow run number selects a new combination on every scheduled run.
+STORY_OBJECTS = [
+    "একটি লাল ঘুড়ির লেজ", "একটি হারানো লাইব্রেরি কার্ড", "একটি নীল ছাতা",
+    "একটি কাগজের নৌকা", "একটি ছোট বীজের প্যাকেট", "ভুল নাম লেখা একটি টিফিন বক্স",
+    "একটি ঘণ্টা বাজানো খেলনা", "একটি পুরোনো মানচিত্র", "এক জোড়া অসমান জুতো",
+    "একটি হারানো রঙ পেন্সিল", "একটি মাটির কলসি", "পাখির বাসার একটি ছবি",
+    "একটি ছোট হাতঘড়ি",
+]
+STORY_PLACES = [
+    "স্কুলের বাগানে", "পুকুরপাড়ে", "স্কুলের লাইব্রেরিতে",
+    "বাজারের ছোট দোকানে", "স্কুলের রাস্তার পাশে",
+]
+STORY_PROBLEMS = [
+    "জিনিসটি বারবার জায়গা বদলাচ্ছে", "দুজন একই জিনিসের মালিক দাবি করছে",
+    "একই চিহ্ন দুই জায়গায় দেখা যাচ্ছে", "একটি গুরুত্বপূর্ণ শব্দ ভুল পড়া হয়েছে",
+    "দলের কাজ থেমে যাচ্ছে", "বৃষ্টির পরে কিছু ভিজে গেছে",
+    "ঘোষণার সঙ্গে বাস্তব জিনিস মিলছে না", "কেউ ভুল সময় লিখেছে",
+    "পথের দিকনির্দেশে গণ্ডগোল হয়েছে", "ছোট ছোট সূত্রে ভিন্ন উত্তর মিলছে",
+    "জিনিসটি ফেরত দিতে গিয়ে ভুল বোঝাবুঝি হয়েছে", "গাছের টবের লেবেল বদলে গেছে",
+    "বইয়ের পাতায় অদ্ভুত ভাঁজ দেখা গেছে", "খেলার নিয়ম সবাই আলাদা বুঝেছে",
+    "দুই বন্ধুর পরিকল্পনা একসঙ্গে মিলছে না", "একটি জিনিসের হিসাব মিলছে না",
+    "একটি শব্দের অর্থ ভুল বোঝা হয়েছে",
+]
+STORY_REVEALS = [
+    "শেষ সূত্রটি সবার চোখের সামনেই ছিল", "কেউ দোষী নয়, নির্দেশটাই অস্পষ্ট ছিল",
+    "দুটি আলাদা জিনিস দেখতে একই রকম", "যে তথ্যকে ভুল ভাবা হচ্ছিল সেটিই আসল সূত্র",
+    "একটি ছোট ভুল বড় বিভ্রান্তি তৈরি করেছে", "সমাধান আসে ভাগাভাগি করে কাজ করার মাধ্যমে",
+    "হারানো জিনিসটি আসলে নিরাপদে রাখা ছিল", "দুই পক্ষই কিছুটা ঠিক, কিন্তু পুরোটা নয়",
+    "পুরোনো নোট নতুন অর্থ প্রকাশ করে", "সবাই যে সময় ধরেছিল তা ভুল ছিল",
+    "একটি সহজ পরীক্ষা সন্দেহ দূর করে", "যে পথটি সহজ মনে হয়েছিল সেটি সঠিক নয়",
+    "একটি ছোট শব্দ পুরো নির্দেশ বদলে দেয়", "জিনিসটি হারায়নি, তার অবস্থান বদলেছে",
+    "সবার তথ্য একত্র করলে উত্তর মেলে", "নতুন নিয়মে সবাই সমান সুযোগ পায়",
+    "শেষে আসল প্রশ্নটি অন্য ছিল", "একজন অপ্রত্যাশিত সহযোগী সূত্র দেয়",
+    "সমস্যার সমাধান হয় কাউকে দোষ না দিয়ে সঠিক প্রশ্ন করায়",
+]
+
+
+def select_story_seed() -> tuple[str, int]:
+    try:
+        run_number = max(1, int(os.environ.get("GITHUB_RUN_NUMBER", "1")))
+    except (TypeError, ValueError):
+        run_number = 1
+    n = run_number - 1
+    item = STORY_OBJECTS[n % len(STORY_OBJECTS)]
+    place = STORY_PLACES[(n * 3 + 2) % len(STORY_PLACES)]
+    problem = STORY_PROBLEMS[(n * 5 + 1) % len(STORY_PROBLEMS)]
+    reveal = STORY_REVEALS[(n * 7 + 3) % len(STORY_REVEALS)]
+    seed = (
+        f"Episode {run_number}: {place} {item} ঘিরে একটি নতুন রহস্য। "
+        f"মূল সমস্যা: {problem}। গল্পের আবিষ্কার: {reveal}। "
+        "এই চারটি উপাদানকে একটি স্বাভাবিক, সম্পূর্ণ নতুন কাহিনিতে যুক্ত করো।"
+    )
+    return seed, run_number
+
 
 def parse_json_object(text: str) -> dict:
     if not isinstance(text, str) or not text.strip():
@@ -157,7 +212,9 @@ def generate_from_model(seed: str) -> dict:
     model = os.environ.get("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
     prompt = f"""
 Write an ORIGINAL Bengali children's cartoon story that feels like a polished, engaging episode, not a list of moral lessons.
-Story seed: {seed or "A school garden plant keeps drying even though a child waters it."}
+Story seed (use this as the central premise; do not replace it with the old plant-watering story): {seed}
+
+Previously used topics that must not be repeated: "গাছটার পানি কোথায় যায়?" and "রাত বারোটার কম্বল".
 
 Recurring characters:
 - রাফি (speaker id: boy): curious, observant, sometimes impatient, but willing to learn.
@@ -246,15 +303,10 @@ Editorial and structure requirements:
 
 
 def generate(seed: str, fallback_path: Path) -> dict:
-    try:
-        story = generate_from_model(seed)
-        print(f"STORY_SOURCE model | title={story['title']} | words={story['word_count']}")
-        return story
-    except Exception as exc:
-        print(f"MODEL_STORY_FALLBACK reason={type(exc).__name__}: {exc}", file=sys.stderr)
-        story = load_fallback(fallback_path)
-        print(f"STORY_SOURCE curated_fallback | title={story['title']} | words={story['word_count']}")
-        return story
+    # Fail closed: never upload the same static fallback when model generation fails.
+    story = generate_from_model(seed)
+    print(f"STORY_SOURCE model | title={story['title']} | words={story['word_count']}")
+    return story
 
 
 def main() -> None:
@@ -268,7 +320,11 @@ def main() -> None:
     )
     args = parser.parse_args()
     args.outdir.mkdir(parents=True, exist_ok=True)
-    story = generate(args.seed, args.fallback)
+    selected_seed, episode_number = (args.seed.strip(), None) if args.seed.strip() else select_story_seed()
+    story = generate(selected_seed, args.fallback)
+    story["story_seed"] = selected_seed
+    if episode_number is not None:
+        story["episode_number"] = episode_number
     target = args.outdir / "story.json"
     target.write_text(json.dumps(story, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"STORY_READY title={story['title']} lines={story['line_count']} words={story['word_count']}")
