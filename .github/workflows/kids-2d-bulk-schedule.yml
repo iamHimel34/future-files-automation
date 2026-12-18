@@ -122,7 +122,7 @@ jobs:
   finalize:
     name: Verify scheduled pairs and keep workflows enabled
     needs: [prepare, schedule-episodes]
-    if: always() && fromJSON(needs.prepare.outputs.batch_day) >= 0
+    if: always() && needs.prepare.result == 'success' && fromJSON(needs.prepare.outputs.batch_day) >= 0
     runs-on: ubuntu-latest
     steps:
       - name: Check out confirmed upload records
