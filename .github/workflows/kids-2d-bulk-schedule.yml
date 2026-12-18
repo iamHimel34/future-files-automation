@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/batch-queue/trigger.json"
   schedule:
-    # One finite four-day batch. The last run disables this workflow and the old weekly producer.
+    # One finite seven-day batch. The last successful run disables this workflow and the old weekly producer.
     - cron: "15 3 * * *" # 09:15 Asia/Dhaka
   workflow_dispatch:
 
@@ -25,7 +25,7 @@ jobs:
       batch_day: ${{ steps.matrix.outputs.batch_day }}
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - name: Calculate today's 24 future publishing slots
+      - name: Calculate today's 4 conservative publishing slots
         id: matrix
         env:
           TZ: Asia/Dhaka
@@ -41,9 +41,9 @@ jobs:
           today = datetime.now(ZoneInfo("Asia/Dhaka")).date()
           batch_day = (today - start_date).days
           entries = []
-          if 0 <= batch_day < 4:
-              first_index = batch_day * 22
-              for local_index in range(22):
+          if 0 <= batch_day < 7:
+              first_index = batch_day * 4
+              for local_index in range(4):
                   slot_index = first_index + local_index
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,
@@ -72,7 +72,7 @@ jobs:
     if: needs.prepare.outputs.matrix != '{"include":[]}'
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     uses: ./.github/workflows/kids-2d-production.yml
     with:
@@ -84,7 +84,7 @@ jobs:
   finalize:
     name: Disable recurring GitHub production after queue completion
     needs: [prepare, schedule-episodes]
-    if: always() && needs.prepare.outputs.batch_day == '3' && needs.schedule-episodes.result == 'success'
+    if: always() && needs.prepare.outputs.batch_day == '6' && needs.schedule-episodes.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Turn off the weekly producer and this finite batch scheduler
