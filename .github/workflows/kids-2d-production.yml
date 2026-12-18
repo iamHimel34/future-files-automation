@@ -39,7 +39,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   render:
@@ -203,6 +203,61 @@ jobs:
           python kids-2d/youtube_publish.py --publish --outdir kids-2d/artifacts \
             --short-publish-at "${{ inputs.short_publish_at || '' }}" \
             --long-publish-at "${{ inputs.long_publish_at || '' }}"
+
+      - name: Persist unique scheduled YouTube pair record
+        if: success() && (github.event_name == 'schedule' || github.event_name == 'workflow_call' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]')))
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+
+            python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          source = Path("kids-2d/artifacts/youtube-publish.json")
+          if not source.is_file():
+              raise RuntimeError("YouTube publish record is missing.")
+          record = json.loads(source.read_text(encoding="utf-8"))
+          long_video = record.get("long") or {}
+          long_id = str(long_video.get("video_id", "")).strip()
+          if not long_id:
+              raise RuntimeError("No Long video ID in YouTube publish record.")
+          if long_video.get("privacy") != "private" or not long_video.get("scheduled_for"):
+              raise RuntimeError("Long video is not confirmed private and scheduled.")
+          short_video = record.get("short") or {}
+          if not str(short_video.get("video_id", "")).strip():
+              raise RuntimeError("No Short video ID in YouTube publish record.")
+          record["recorded_at"] = datetime.now(timezone.utc).isoformat()
+          output = Path("kids-2d/uploads")
+          output.mkdir(parents=True, exist_ok=True)
+          (output / f"{long_id}.json").write_text(
+              json.dumps(record, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Prepared unique Kids 2D upload record for Long {long_id}.")
+          PY
+
+            long_id="$(python -c 'import json; print(json.load(open("kids-2d/artifacts/youtube-publish.json", encoding="utf-8"))["long"]["video_id"])')"
+            git add "kids-2d/uploads/${long_id}.json"
+            if git diff --cached --quiet; then
+              echo "Kids 2D upload record already exists on main."
+              exit 0
+            fi
+            git commit -m "Record scheduled Kids 2D episode ${long_id}"
+            if git push; then
+              echo "KIDS_UPLOAD_RECORD_PERSISTED: ${long_id}"
+              exit 0
+            fi
+            echo "Main advanced during persistence attempt ${attempt}; refreshing and retrying."
+          done
+          echo "Could not persist the Kids 2D unique upload record after 5 attempts."
+          exit 1
 
       - name: Upload review and publication artifacts
         if: always()
