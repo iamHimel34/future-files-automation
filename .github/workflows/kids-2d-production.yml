@@ -44,6 +44,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL_CHAIN: gemini-3.8-flash,gemini-3.5-flash-lite
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       OPENROUTER_MODEL: meta/muse-ember-1.1:free
       STORY_SEED: ${{ github.event.inputs.story_seed || '' }}
