@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/batch-queue/trigger.json"
   schedule:
-    # One finite seven-day batch. The last successful run disables this workflow and the old weekly producer.
+    # Daily retry queue. It disables itself only after all 104 weekly pairs are confirmed scheduled.
     - cron: "15 3 * * *" # 09:15 Asia/Dhaka
   workflow_dispatch:
 
@@ -63,7 +63,7 @@ jobs:
           # Fill the earliest unscheduled slots first. Failed slots remain at
           # the front of the queue and are retried in the next daily batch.
           if batch_day >= 0:
-              for slot_index in range(105):
+              for slot_index in range(104):
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,
                       days=0 if slot_index % 2 == 0 else 4,
@@ -106,12 +106,12 @@ jobs:
       long_publish_at: ${{ matrix.long_publish_at }}
     secrets: inherit
   finalize:
-    name: Disable producers only after all 105 publish slots are confirmed
+    name: Disable producers only after all 104 publish slots are confirmed
     needs: [prepare, schedule-episodes]
     if: always() && fromJSON(needs.prepare.outputs.batch_day) >= 0
     runs-on: ubuntu-latest
     steps:
-      - name: Verify the full 105-pair schedule before disabling producers
+      - name: Verify the full 104-pair schedule before disabling producers
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -126,7 +126,7 @@ jobs:
 
           first_tuesday = date(2026, 12, 22)
           expected = set()
-          for i in range(105):
+          for i in range(104):
               day = first_tuesday + timedelta(
                   weeks=i // 2,
                   days=0 if i % 2 == 0 else 4,
@@ -151,13 +151,13 @@ jobs:
                       continue
 
           confirmed = expected & found
-          print(f"Confirmed scheduled Long slots: {len(confirmed)}/105")
+          print(f"Confirmed scheduled Long slots: {len(confirmed)}/104")
           missing = expected - found
           if missing:
               print(f"{len(missing)} slots remain. Daily retry queue stays enabled.")
               raise SystemExit(0)
 
-          print("All 105 slots are confirmed private with publishAt. Disabling recurring producers.")
+          print("All 104 slots are confirmed private with publishAt. Disabling recurring producers.")
           subprocess.run(
               ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/kids-2d-production.yml/disable"],
               check=True,
