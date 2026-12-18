@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kids-2d-episode-production-${{ github.event_name == 'schedule' && 'scheduled' || github.ref }}
+  group: kids-2d-episode-production-${{ github.event_name == 'schedule' && 'scheduled' || (github.event_name == 'workflow_call' && format('bulk-{0}', inputs.story_slot_index)) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
