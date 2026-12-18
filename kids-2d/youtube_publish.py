@@ -133,6 +133,31 @@ def preflight() -> None:
     print("YOUTUBE_OAUTH_PREFLIGHT_OK: youtube.upload scope verified.")
 
 
+def verify_upload_response(response: dict, body: dict) -> None:
+    """Fail unless YouTube confirms the exact privacy and publishAt requested."""
+    returned = response.get("status") or {}
+    expected = body.get("status") or {}
+    expected_privacy = str(expected.get("privacyStatus", "")).strip()
+    actual_privacy = str(returned.get("privacyStatus", "")).strip()
+    if actual_privacy != expected_privacy:
+        raise RuntimeError(
+            f"YouTube did not confirm privacyStatus={expected_privacy!r}; "
+            f"returned status={returned!r}"
+        )
+    expected_at = str(expected.get("publishAt", "")).strip()
+    if expected_at:
+        actual_at = str(returned.get("publishAt", "")).strip()
+        if actual_at != expected_at:
+            raise RuntimeError(
+                f"YouTube did not confirm the requested publishAt={expected_at!r}; "
+                f"returned publishAt={actual_at!r}"
+            )
+    elif returned.get("publishAt"):
+        raise RuntimeError(
+            "Unexpected scheduled publishAt on a video intended to be public immediately."
+        )
+
+
 def upload_one(youtube, video_path: Path, body: dict) -> str:
     from googleapiclient.http import MediaFileUpload
 
@@ -151,6 +176,12 @@ def upload_one(youtube, video_path: Path, body: dict) -> str:
     video_id = str(response.get("id", "")).strip()
     if not video_id:
         raise RuntimeError("YouTube upload response did not include a video ID")
+    verify_upload_response(response, body)
+    print(
+        f"YOUTUBE_UPLOAD_STATUS_CONFIRMED: {video_id} "
+        f"privacy={response['status']['privacyStatus']} "
+        f"publishAt={response['status'].get('publishAt', 'immediate')}"
+    )
     return video_id
 
 
