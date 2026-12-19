@@ -1,10 +1,6 @@
 name: Kids 2D Bulk Scheduler
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/batch-queue/trigger.json"
   schedule:
     # Daily upload-safe batch; next batch starts after the daily upload reset window.
     - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
