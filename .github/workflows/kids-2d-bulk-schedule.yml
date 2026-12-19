@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/batch-queue/trigger.json"
   schedule:
-    # Daily retry queue. It disables itself only after all 104 weekly pairs are confirmed scheduled.
+    # Daily quota-aware retry; successful batches self-dispatch the next two-pair batch.
     - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
   workflow_dispatch:
 
@@ -130,10 +130,15 @@ jobs:
         with:
           ref: main
       - name: Verify both Short and Long schedules; never disable producers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULE_RESULT: ${{ needs.schedule-episodes.result }}
         run: |
           set -euo pipefail
           python - <<'PY'
           import json
+          import os
+          import subprocess
           from datetime import date, datetime, time, timedelta, timezone
           from pathlib import Path
           from zoneinfo import ZoneInfo
@@ -180,9 +185,20 @@ jobs:
           missing = expected - found
           print(f"Confirmed complete Short+Long pairs: {len(confirmed)}/104")
           if missing:
-              print(f"{len(missing)} pairs remain. The next daily run will retry the earliest missing slots.")
+              print(f"{len(missing)} pairs remain. Earliest missing slots will be retried.")
               for short_at, long_at in sorted(missing)[:10]:
                   print(f"MISSING short={short_at.isoformat()} long={long_at.isoformat()}")
+              if os.environ.get("SCHEDULE_RESULT") == "success":
+                  repo = os.environ["GITHUB_REPOSITORY"]
+                  subprocess.run(
+                      ["gh", "api", "-X", "POST",
+                       f"repos/{repo}/actions/workflows/kids-2d-bulk-schedule.yml/dispatches",
+                       "-f", "ref=main"],
+                      check=True,
+                  )
+                  print("NEXT_BATCH_DISPATCHED: next two-pair Kids batch queued serially.")
+              else:
+                  print("Batch had a failure; free-provider daily quota is preserved for the next cron retry.")
           else:
               print("All 104 pairs are confirmed. Scheduler workflows remain ENABLED; an empty queue is a no-op.")
           PY
