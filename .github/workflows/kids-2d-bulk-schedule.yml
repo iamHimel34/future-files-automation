@@ -7,7 +7,7 @@ on:
       - ".github/batch-queue/trigger.json"
   schedule:
     # Controlled one-pair daily batches; YouTube daily upload caps are enforced without same-day retries.
-    - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
+    - cron: "15 10 * * *" # 16:15 Asia/Dhaka — one controlled daily retry window; quota recovery is YouTube-controlled
   workflow_dispatch:
     inputs:
       retry_round:
@@ -214,55 +214,14 @@ jobs:
               print(f"{len(missing)} pairs remain. Earliest missing slots will be retried.")
               for short_at, long_at in sorted(missing)[:10]:
                   print(f"MISSING short={short_at.isoformat()} long={long_at.isoformat()}")
-              retry_round = int(os.environ.get("RETRY_ROUND", "0") or 0)
-              schedule_result = os.environ.get("SCHEDULE_RESULT", "")
-              run_id = os.environ.get("GITHUB_RUN_ID", "")
-              upload_limit_hit = False
-              if schedule_result == "failure" and run_id:
-                  try:
-                      failed_logs = subprocess.run(
-                          ["gh", "run", "view", run_id, "--log-failed"],
-                          check=False,
-                          capture_output=True,
-                          text=True,
-                          timeout=90,
-                      )
-                      failure_text = (failed_logs.stdout or "") + "\\n" + (failed_logs.stderr or "")
-                      upload_limit_hit = (
-                          "uploadLimitExceeded" in failure_text
-                          or "quotaExceeded" in failure_text
-                          or (
-                              "rateLimitExceeded" in failure_text
-                              and "Video Uploads per day" in failure_text
-                          )
-                          or "YOUTUBE_DAILY_UPLOAD_LIMIT_REACHED" in failure_text
-                      )
-                  except (OSError, subprocess.SubprocessError) as exc:
-                      print(f"Could not inspect failed logs for upload-limit markers: {type(exc).__name__}")
-              dispatch_retry_round = None
               if schedule_result == "success":
-                  print("DAILY_BATCH_SUCCESS: today's one-pair batch is complete; next batch will run after the next daily reset window.")
-              elif upload_limit_hit:
-                  print("YOUTUBE_UPLOAD_LIMIT_REACHED: no same-day retry; the daily recovery cron will resume after the limit resets.")
-              elif schedule_result == "cancelled":
-                  print("BATCH_CANCELLED: this run was intentionally replaced; no automatic retry will be dispatched.")
-              elif schedule_result == "failure" and retry_round < 1:
-                  import time
-                  print("TRANSIENT_BATCH_FAILURE: one bounded retry will run after 90 seconds.")
-                  time.sleep(90)
-                  dispatch_retry_round = 1
+                  print("DAILY_BATCH_SUCCESS: today's batch finished; any remaining queue items wait for the next daily 16:15 Asia/Dhaka run.")
               elif schedule_result == "failure":
-                  print("RETRY_LIMIT_REACHED: daily cron remains enabled as the next recovery path.")
-              if dispatch_retry_round is not None:
-                  repo = os.environ["GITHUB_REPOSITORY"]
-                  subprocess.run(
-                      ["gh", "api", "-X", "POST",
-                       f"repos/{repo}/actions/workflows/kids-2d-bulk-schedule.yml/dispatches",
-                       "-f", "ref=main",
-                       "-f", f"inputs[retry_round]={dispatch_retry_round}"],
-                      check=True,
-                  )
-                  print("FAILED_PAIR_RETRY_DISPATCHED: the prepare job will skip already-confirmed uploads.")
+                  print("BATCH_FAILED_NO_SAME_DAY_RETRY: leave missing slots queued for the next daily 16:15 Asia/Dhaka run; do not retry YouTube uploads again today.")
+              elif schedule_result == "cancelled":
+                  print("BATCH_CANCELLED_NO_RETRY: missing slots remain queued for the next daily run.")
+              else:
+                  print(f"QUEUE_PENDING: schedule result={schedule_result!r}; missing slots remain queued for the next daily run.")
           else:
               print("All 104 voice-mix-v2 pairs are confirmed. Scheduler workflows remain ENABLED; an empty queue is a no-op.")
           PY
