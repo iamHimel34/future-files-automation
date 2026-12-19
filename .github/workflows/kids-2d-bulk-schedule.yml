@@ -7,7 +7,7 @@ on:
       - ".github/batch-queue/trigger.json"
   schedule:
     # Daily retry queue. It disables itself only after all 104 weekly pairs are confirmed scheduled.
-    - cron: "15 3 * * *" # 09:15 Asia/Dhaka
+    - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
   workflow_dispatch:
 
 permissions:
