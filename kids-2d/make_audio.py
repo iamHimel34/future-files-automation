@@ -186,9 +186,9 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         if not isinstance(source_lines, list) or len(source_lines) < 48:
             raise ValueError("A long-form story must contain at least 48 validated dialogue turns.")
 
-    clip_paths = []
-    raw_durations = []
-    for index, source in enumerate(source_lines, start=1):
+    semaphore = asyncio.Semaphore(3)
+
+    async def synthesize_and_probe(index: int, source: dict) -> tuple[Path, float]:
         speaker = source.get("speaker")
         if speaker not in VOICES:
             raise ValueError(f"Unsupported speaker in line {index}: {speaker!r}")
@@ -196,9 +196,21 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         if len(text.split()) < 3:
             raise ValueError(f"Dialogue line {index} is empty or too short.")
         clip = clips_dir / f"line-{index:03}.mp3"
-        await synthesize_line(text, VOICES[speaker], clip, rate="+0%")
-        raw_durations.append(probe_duration(clip))
-        clip_paths.append(clip)
+        async with semaphore:
+            await synthesize_line(text, VOICES[speaker], clip, rate="+0%")
+        duration = probe_duration(clip)
+        if index % 12 == 0 or index == len(source_lines):
+            print(f"VOICE_CLIPS_READY {index}/{len(source_lines)}")
+        return clip, duration
+
+    synthesized = await asyncio.gather(
+        *(
+            synthesize_and_probe(index, source)
+            for index, source in enumerate(source_lines, start=1)
+        )
+    )
+    clip_paths = [clip for clip, _ in synthesized]
+    raw_durations = [duration for _, duration in synthesized]
 
     leading_and_trailing = 0.90
     gap_seconds, tempo = choose_audio_timing(
