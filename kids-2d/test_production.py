@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from generate_story import extract_message_text, load_fallback, normalize_story_fields, parse_json_object, validate_story
+from make_audio import choose_audio_timing
 
 
 FALLBACK = ROOT / "story-library" / "plant-pot-mystery.json"
@@ -103,6 +104,24 @@ class LongFormStoryContractTests(unittest.TestCase):
         count, words = validate_story(normalize_story_fields(story))
         self.assertEqual(count, 48)
         self.assertGreaterEqual(words, 950)
+
+    def test_ten_minute_episode_uses_visual_holds_before_slowing_speech(self):
+        # Representative 48-line episode: 409.8s of natural speech.
+        gap, tempo = choose_audio_timing([409.8 / 48] * 48, 48, 600)
+        self.assertAlmostEqual(gap, 4.0, places=2)
+        self.assertGreaterEqual(tempo, 0.80)
+        self.assertLessEqual(tempo, 1.25)
+
+    def test_ten_minute_episode_calculates_natural_gap_for_longer_dialogue(self):
+        # Representative 54-line episode: 458.3s of natural speech.
+        gap, tempo = choose_audio_timing([458.3 / 54] * 54, 54, 600)
+        self.assertGreater(gap, 2.0)
+        self.assertLess(gap, 3.5)
+        self.assertAlmostEqual(tempo, 1.0, delta=0.05)
+
+    def test_audio_timing_rejects_speech_that_cannot_fit_naturally(self):
+        with self.assertRaises(RuntimeError):
+            choose_audio_timing([18.0] * 48, 48, 600)
 
     def test_json_response_parser_accepts_model_wrappers(self):
         parsed = parse_json_object('Result: {"title":"গল্প","lines":[]}')
