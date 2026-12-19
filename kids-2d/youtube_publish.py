@@ -196,6 +196,56 @@ def parse_publish_time(value: str | None) -> datetime | None:
     return parsed.astimezone(DHAKA)
 
 
+def load_story_metadata(outdir: Path) -> dict:
+    """Load the validated story, or reconstruct metadata from audio timing."""
+    story_path = outdir / "story.json"
+    if story_path.is_file():
+        story = json.loads(story_path.read_text(encoding="utf-8"))
+        if not isinstance(story, dict) or not story.get("title") or not story.get("summary"):
+            raise RuntimeError("story.json is present but lacks title/summary metadata.")
+        return story
+
+    timing_path = outdir / "dialogue_timing.json"
+    if not timing_path.is_file():
+        raise RuntimeError(
+            "Neither story.json nor dialogue_timing.json exists; refusing to publish without story metadata."
+        )
+    timing = json.loads(timing_path.read_text(encoding="utf-8"))
+    lines = timing.get("lines")
+    title = str(timing.get("title", "")).strip()
+    if not title or not isinstance(lines, list) or len(lines) < 48:
+        raise RuntimeError(
+            "dialogue_timing.json is incomplete; cannot reconstruct safe publishing metadata."
+        )
+    opening = " ".join(
+        str(line.get("text", "")).strip()
+        for line in lines[:3]
+        if isinstance(line, dict) and line.get("text")
+    )
+    summary = opening[:300].strip()
+    if len(summary) < 30:
+        raise RuntimeError("Could not reconstruct a meaningful story summary from dialogue timing.")
+    story = {
+        "title": title,
+        "summary": summary,
+        "lines": lines,
+        "language": "bn",
+        "fps": int(timing.get("fps", 32)),
+        "target_duration_seconds": int(timing.get("duration_seconds", 600)),
+        "source": "reconstructed_from_validated_dialogue_timing",
+        "line_count": len(lines),
+    }
+    story_path.write_text(
+        json.dumps(story, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        f"KIDS_STORY_METADATA_RECONSTRUCTED: title={title!r}; "
+        f"dialogue_lines={len(lines)}; source=dialogue_timing.json"
+    )
+    return story
+
+
 def publish(
     outdir: Path,
     short_publish_at: str | None = None,
@@ -208,11 +258,11 @@ def publish(
     short_path = outdir / "kids-2d-cartoon-short.mp4"
     long_path = outdir / "kids-2d-cartoon-long.mp4"
     thumbnail_path = outdir / "thumbnail.jpg"
-    for required in (story_path, short_path, long_path):
+    for required in (short_path, long_path):
         if not required.is_file():
             raise RuntimeError(f"Required publishing artifact is missing: {required}")
 
-    story = json.loads(story_path.read_text(encoding="utf-8"))
+    story = load_story_metadata(outdir)
     credentials = load_credentials()
     youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
     short_at = parse_publish_time(short_publish_at)
