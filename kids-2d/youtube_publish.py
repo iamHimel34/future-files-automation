@@ -211,6 +211,9 @@ def find_existing_scheduled_short(
     for record_path in sorted(uploads_dir.glob("*.json")):
         try:
             record = json.loads(record_path.read_text(encoding="utf-8"))
+            # Never reuse a Short from the retired low-volume audio generation.
+            if record.get("quality_version") != "voice-mix-v2":
+                continue
             short = record.get("short") or {}
             scheduled = str(short.get("scheduled_for", "")).strip()
             if (
@@ -335,6 +338,7 @@ def publish(
         }
     record = {
         "story_title": story["title"],
+        "quality_version": "voice-mix-v2",
         "short": short_record,
         "long": None,
         "timezone": "Asia/Dhaka",
