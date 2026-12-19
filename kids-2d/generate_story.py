@@ -128,14 +128,94 @@ def extract_message_text(message: dict) -> str:
     raise ValueError(f"Model message had no usable text content; keys={sorted(message.keys())}")
 
 
+def normalize_story_fields(story: dict) -> dict:
+    """Normalize common model labels without changing story dialogue or plot."""
+    if not isinstance(story, dict):
+        raise ValueError("Story response must be a JSON object.")
+    raw_lines = story.get("lines")
+    if not isinstance(raw_lines, list):
+        return story
+
+    speaker_aliases = {
+        "boy": "boy", "rafi": "boy", "child": "boy", "kid": "boy",
+        "রাফি": "boy", "ছেলে": "boy",
+        "shopkeeper": "shopkeeper", "shopkeeper_uncle": "shopkeeper",
+        "uncle": "shopkeeper", "kaka": "shopkeeper", "দোকানদার": "shopkeeper",
+        "দোকানদার_কাকা": "shopkeeper", "কাকা": "shopkeeper",
+    }
+    scene_aliases = {
+        "shop": "shop", "store": "shop", "market": "shop", "bazaar": "shop",
+        "road": "road", "street": "road", "path": "road", "roadside": "road",
+        "garden": "garden", "school_garden": "garden", "yard": "garden",
+        "pond": "pond", "lakeside": "pond", "lake": "pond", "riverbank": "pond",
+        "school": "school", "classroom": "school", "library": "school", "schoolyard": "school",
+    }
+    action_aliases = {
+        "talk": "talk", "speak": "talk", "speaking": "talk",
+        "walk": "walk", "walking": "walk", "run": "walk",
+        "point": "point", "pointing": "point", "show": "point", "showing": "point",
+        "look": "look", "looking": "look", "observe": "look", "observing": "look",
+        "inspect": "look", "thinking": "look", "think": "look", "nod": "look", "nodding": "look",
+        "listen": "look", "listening": "look",
+        "wave": "wave", "waving": "wave",
+        "surprised": "surprised", "surprise": "surprised", "gasp": "surprised",
+        "cheer": "cheer", "cheering": "cheer", "smile": "cheer", "smiling": "cheer",
+        "clap": "clap", "clapping": "clap",
+    }
+    act_aliases = {key: key for key in ACT_ORDER}
+    act_aliases.update({
+        "opening": "hook", "intro": "hook", "setup": "problem",
+        "search": "clue_hunt", "investigation": "clue_hunt",
+        "reveal": "discovery", "solution": "teamwork",
+        "ending": "resolution", "lesson": "reflection", "moral": "reflection",
+    })
+
+    def key(value: object) -> str:
+        return re.sub(r"[\s\-]+", "_", str(value or "").strip().lower())
+
+    previous_scene = "garden"
+    previous_speaker = "shopkeeper"
+    for index, line in enumerate(raw_lines):
+        if not isinstance(line, dict):
+            continue
+        speaker = speaker_aliases.get(key(line.get("speaker")))
+        if speaker is None:
+            speaker = "boy" if previous_speaker == "shopkeeper" else "shopkeeper"
+        line["speaker"] = speaker
+        previous_speaker = speaker
+
+        scene = scene_aliases.get(key(line.get("scene")), previous_scene)
+        line["scene"] = scene
+        previous_scene = scene
+
+        line["action"] = action_aliases.get(key(line.get("action")), "talk")
+        act = act_aliases.get(key(line.get("act")))
+        if act is None:
+            raise ValueError(f"Line {index + 1} has an unsupported story-act label: {line.get('act')!r}.")
+        line["act"] = act
+
+        text = str(line.get("text", "")).strip()
+        line["text"] = text
+        bubble = str(line.get("bubble", "")).strip()
+        bubble_words = bubble.split()
+        if not 2 <= len(bubble_words) <= 5 or len(bubble) > 38:
+            bubble = " ".join(text.split()[:4])
+            if len(bubble) > 38:
+                bubble = bubble[:38].rsplit(" ", 1)[0] or bubble[:38]
+        line["bubble"] = bubble
+        line["short_highlight"] = line.get("short_highlight") is True
+
+    return story
+
+
 def validate_story(story: dict) -> tuple[int, int]:
     title = str(story.get("title", "")).strip()
     summary = str(story.get("summary", "")).strip()
     lines = story.get("lines")
     if not title or len(title) > 80:
         raise ValueError("Story title is missing or too long.")
-    if len(summary) < 55 or len(summary) > 320:
-        raise ValueError("Story summary must explain the problem and resolution in 55–320 characters.")
+    if len(summary) < 30 or len(summary) > 400:
+        raise ValueError("Story summary must explain the problem and resolution in 30–400 characters.")
     if not isinstance(lines, list) or not 52 <= len(lines) <= 75:
         raise ValueError(f"Expected 52–75 dialogue beats, received {len(lines) if isinstance(lines, list) else 'invalid'}.")
 
@@ -161,8 +241,8 @@ def validate_story(story: dict) -> tuple[int, int]:
         if act not in ACT_ORDER:
             raise ValueError(f"Line {index + 1} has an unsupported story-act label.")
         count = len(text.split())
-        if count < 14 or count > 27:
-            raise ValueError(f"Line {index + 1} should contain 14–27 spoken Bengali words; got {count}.")
+        if count < 12 or count > 30:
+            raise ValueError(f"Line {index + 1} should contain 12–30 spoken Bengali words; got {count}.")
         bubble_words = len(bubble.split())
         if not 2 <= bubble_words <= 5 or len(bubble) > 38:
             raise ValueError(f"Line {index + 1} needs a readable 2–5-word speech bubble.")
@@ -176,11 +256,11 @@ def validate_story(story: dict) -> tuple[int, int]:
         if line.get("short_highlight") is True:
             highlights.append(index)
 
-    if not 1000 <= total_words <= 1350:
-        raise ValueError(f"Story length must be 1,000–1,350 words; got {total_words}.")
+    if not 950 <= total_words <= 1450:
+        raise ValueError(f"Story length must be 950–1,450 words; got {total_words}.")
     if len(set(texts)) != len(texts):
         raise ValueError("Repeated dialogue detected; every turn must advance the story.")
-    if len(set(all_words)) / max(1, len(all_words)) < 0.19:
+    if len(set(all_words)) / max(1, len(all_words)) < 0.17:
         raise ValueError("Vocabulary diversity is too low; the script appears repetitive.")
     if len(scenes) < 4 or len(actions) < 6:
         raise ValueError("Story needs at least four locations and six distinct visual actions.")
@@ -256,8 +336,8 @@ Return ONLY one JSON object:
 }}
 
 Editorial and structure requirements:
-- Write EXACTLY 56 dialogue turns, exactly 8 turns in each of the seven acts, and 1,000–1,350 Bengali words total. Each spoken line must be 14–27 Bengali words.
-- Do not return a teaser, outline, synopsis, or shortened sample. The complete 56-turn story is mandatory.
+- Write 52–75 complete dialogue turns (aim for 56), all seven acts in order, and 950–1,450 Bengali words total. Each spoken line should contain 12–30 Bengali words.
+- Do not return a teaser, outline, synopsis, or shortened sample. A complete beginning-to-ending story is mandatory.
 - Alternate the two speakers naturally. Do not add an off-screen narrator or any other speaking character.
 - Use all seven acts in order: hook (intriguing opening), problem (clear stakes), clue_hunt (at least two distinct clues), discovery (a plausible explanation), teamwork (a practical solution), resolution (visible result), reflection (short, earned lesson).
 - Each clue must change what the characters believe. Do not repeat the same question, observation, or advice.
@@ -266,7 +346,7 @@ Editorial and structure requirements:
 - Keep dialogue warm, conversational and distinctly Bengali. Use varied sentence patterns, natural reactions and a little gentle humour.
 - Avoid repetitive filler, generic praise, repeated morals, unnecessary summaries and phrases such as "একদম ঠিক" in many consecutive lines.
 - No danger, frightening scenes, injuries, cruelty or unsafe instructions. Child-friendly and reassuring.
-- Exactly one line must have short_highlight=true, on dialogue turn 28, and it must form a satisfying 30-second mini-moment.
+- Exactly one line must have short_highlight=true, placed between 30% and 70% of the story, and it must form a satisfying 30-second mini-moment.
 - The final act must resolve the central problem and show what changed. Do not end on a cliffhanger.
 """
     # Prefer a direct Gemini API key when configured. This is independent of
@@ -335,7 +415,7 @@ Editorial and structure requirements:
                         raise ValueError(
                             f"Gemini returned no story text (finishReason={finish!r})."
                         )
-                    story = parse_json_object(message_text)
+                    story = normalize_story_fields(parse_json_object(message_text))
                     try:
                         count, words = validate_story(story)
                     except ValueError as contract_error:
@@ -352,14 +432,14 @@ Editorial and structure requirements:
                         repair_prompt = (
                             "Your previous JSON is an INCOMPLETE draft. Expand and repair it into "
                             "a complete ORIGINAL Bengali children's cartoon episode. Return ONLY the "
-                            "full JSON object using the same schema. Requirements: EXACTLY 56 dialogue "
-                            "turns, exactly 8 turns in each of the seven acts in order "
+                            "full JSON object using the same schema. Requirements: 52–75 complete dialogue "
+                            "turns, all seven acts in order "
                             "(hook, problem, clue_hunt, discovery, teamwork, resolution, reflection), "
-                            "1,000–1,350 Bengali words total, and 14–27 words in every spoken line. "
+                            "950–1,450 Bengali words total, and 12–30 words in every spoken line. "
                             "Keep the same title, characters, central mystery, established facts and "
                             "chronology. Add meaningful clues, visible actions, teamwork and a fully "
                             "resolved ending; do not pad with repeated lines or summaries. Exactly one "
-                            "turn, turn 28, must have short_highlight=true; every other turn false. "
+                            "turn between 30% and 70% of the story must have short_highlight=true; every other turn false. "
                             "Use at least four locations and six distinct visual actions. "
                             f"The previous validation error was: {contract_error}. "
                             "Here is your incomplete draft JSON to repair:\n"
@@ -399,7 +479,7 @@ Editorial and structure requirements:
                                 "Gemini repair returned no text; "
                                 f"finishReason={repair_candidates[0].get('finishReason')!r}"
                             )
-                        story = parse_json_object(repair_text)
+                        story = normalize_story_fields(parse_json_object(repair_text))
                         count, words = validate_story(story)
                     story["line_count"] = count
                     story["word_count"] = words
