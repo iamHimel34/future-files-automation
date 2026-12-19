@@ -294,21 +294,29 @@ def publish(
 
     long_body = build_video_body(story, "long", publish_at)
     long_id = upload_one(youtube, long_path, long_body)
+    thumbnail_uploaded = False
     if thumbnail_path.is_file():
         try:
             youtube.thumbnails().set(
                 videoId=long_id,
                 media_body=MediaFileUpload(str(thumbnail_path), mimetype="image/jpeg"),
             ).execute(num_retries=3)
+            thumbnail_uploaded = True
             print(f"KIDS_LONG_THUMBNAIL_SET: {long_id}")
         except Exception as exc:
-            print(f"KIDS_LONG_THUMBNAIL_WARNING: {type(exc).__name__}; scheduled upload remains intact.")
+            status = getattr(getattr(exc, "resp", None), "status", None)
+            detail = str(exc).replace("\n", " ")[:400]
+            print(
+                f"KIDS_LONG_THUMBNAIL_WARNING: {type(exc).__name__} "
+                f"http_status={status} detail={detail}; scheduled upload remains intact."
+            )
 
     record["long"] = {
         "video_id": long_id,
         "url": f"https://youtube.com/watch?v={long_id}",
         "privacy": "private",
         "scheduled_for": long_body["status"]["publishAt"],
+        "thumbnail_uploaded": thumbnail_uploaded,
     }
     record_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"KIDS_LONG_SCHEDULED: https://youtube.com/watch?v={long_id}")
