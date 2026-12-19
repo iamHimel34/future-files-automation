@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-18-kids-104-pair-2-per-run-56-turn-repair-v6",
-  "intent": "Run the 104-pair, 52-week Bengali Kids 2D schedule. Generate exactly 56-turn original stories with one repair pass for abbreviated drafts. Schedule two complete Short+Long pairs per workflow run, two concurrent jobs, one-year dates at 08:00 Asia/Dhaka. Persist only confirmed Short and Long publishAt pairs. Keep scheduler workflows enabled."
+  "batch": "2026-12-19-kids-104-pair-free-router-2-pair-retry-v7",
+  "intent": "Start the corrected 104-pair, 52-week Kids 2D queue. Generate 48–75 complete Bengali story turns with field normalization, act-based visual diversity, one bounded repair pass, Gemini Flash-Lite first and OpenRouter free-model router fallback. Schedule at most two complete Short+Long pairs per run; require YouTube publishAt confirmation for both files; persist records; keep scheduler enabled."
 }
