@@ -71,11 +71,11 @@ jobs:
         run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow
 
       - name: Install YouTube upload client for scheduled publishing
-        if: github.event_name == 'schedule' || inputs.story_slot_index != '' && inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || env.STORY_SLOT_INDEX != '' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
 
       - name: Verify YouTube OAuth and upload scope before rendering
-        if: github.event_name == 'schedule' || inputs.story_slot_index != '' && inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || env.STORY_SLOT_INDEX != '' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -88,11 +88,11 @@ jobs:
           python -m unittest discover -s kids-2d -v
 
       - name: Generate an original Bengali children's story
-        if: github.event_name != 'push' || inputs.story_slot_index != null || contains(github.event.head_commit.message, '[manual-publish]')
+        if: github.event_name != 'push' || env.STORY_SLOT_INDEX != '' || contains(github.event.head_commit.message, '[manual-publish]')
         run: python kids-2d/generate_story.py --outdir kids-2d/artifacts
 
       - name: Generate Bengali dialogue, timing, music and captions
-        if: github.event_name != 'push' || inputs.story_slot_index != null || contains(github.event.head_commit.message, '[manual-publish]')
+        if: github.event_name != 'push' || env.STORY_SLOT_INDEX != '' || contains(github.event.head_commit.message, '[manual-publish]')
         run: |
           python kids-2d/make_audio.py \
             --story kids-2d/artifacts/story.json \
@@ -100,7 +100,7 @@ jobs:
             --target-duration 600
 
       - name: Verify story actions and highlight survived audio timing
-        if: github.event_name != 'push' || inputs.story_slot_index != null || contains(github.event.head_commit.message, '[manual-publish]')
+        if: github.event_name != 'push' || env.STORY_SLOT_INDEX != '' || contains(github.event.head_commit.message, '[manual-publish]')
         run: |
           python - <<'PY'
           import json
@@ -123,7 +123,7 @@ jobs:
           PY
 
       - name: Stream-render the 10-minute 2D animation at 32 fps
-        if: github.event_name != 'push' || inputs.story_slot_index != null || contains(github.event.head_commit.message, '[manual-publish]')
+        if: github.event_name != 'push' || env.STORY_SLOT_INDEX != '' || contains(github.event.head_commit.message, '[manual-publish]')
         run: |
           python kids-2d/render.py \
             --dialogue kids-2d/artifacts/dialogue_timing.json \
@@ -131,7 +131,7 @@ jobs:
             --fps 32
 
       - name: Encode landscape master with Bengali captions and audio
-        if: github.event_name != 'push' || inputs.story_slot_index != null || contains(github.event.head_commit.message, '[manual-publish]')
+        if: github.event_name != 'push' || env.STORY_SLOT_INDEX != '' || contains(github.event.head_commit.message, '[manual-publish]')
         run: |
           ffmpeg -y \
             -i kids-2d/artifacts/episode-raw.mp4 \
@@ -142,7 +142,7 @@ jobs:
             kids-2d/artifacts/kids-2d-cartoon-long.mp4
 
       - name: Create a separate 30-second vertical Short from the marked story highlight
-        if: github.event_name != 'push' || inputs.story_slot_index != null || contains(github.event.head_commit.message, '[manual-publish]')
+        if: github.event_name != 'push' || env.STORY_SLOT_INDEX != '' || contains(github.event.head_commit.message, '[manual-publish]')
         run: |
           python kids-2d/build_short.py \
             --timing kids-2d/artifacts/dialogue_timing.json \
@@ -150,7 +150,7 @@ jobs:
             --output kids-2d/artifacts/kids-2d-cartoon-short.mp4
 
       - name: Create thumbnail and validate both deliverables
-        if: github.event_name != 'push' || inputs.story_slot_index != null || contains(github.event.head_commit.message, '[manual-publish]')
+        if: github.event_name != 'push' || env.STORY_SLOT_INDEX != '' || contains(github.event.head_commit.message, '[manual-publish]')
         run: |
           ffmpeg -y -ss 150 -i kids-2d/artifacts/kids-2d-cartoon-long.mp4 \
             -frames:v 1 -q:v 2 kids-2d/artifacts/thumbnail.jpg
@@ -200,7 +200,7 @@ jobs:
           PY
 
       - name: Publish Short now and schedule the long episode for tomorrow
-        if: github.event_name == 'schedule' || inputs.story_slot_index != '' && inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || env.STORY_SLOT_INDEX != '' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -211,7 +211,7 @@ jobs:
             --long-publish-at "${{ inputs.long_publish_at || '' }}"
 
       - name: Persist unique scheduled YouTube pair record
-        if: success() && (github.event_name == 'schedule' || inputs.story_slot_index != '' && inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]')))
+        if: success() && (github.event_name == 'schedule' || env.STORY_SLOT_INDEX != '' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]')))
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
