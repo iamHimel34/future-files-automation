@@ -97,15 +97,43 @@ def probe_duration(path: Path) -> float:
 
 
 async def synthesize_line(text: str, voice: str, target: Path, rate: str = "+0%") -> None:
-    await edge_tts.Communicate(
-        text=text,
-        voice=voice,
-        rate=rate,
-        pitch="+0Hz",
-        volume="+0%",
-    ).save(str(target))
-    if not target.exists() or target.stat().st_size < 1024:
-        raise RuntimeError(f"Edge TTS returned an empty clip: {target.name}")
+    """Synthesize one line with bounded retries for truncated/network responses."""
+    last_error: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists():
+                target.unlink()
+            communicate = edge_tts.Communicate(
+                text=text,
+                voice=voice,
+                rate=rate,
+                pitch="+0Hz",
+                volume="+0%",
+            )
+            await asyncio.wait_for(communicate.save(str(target)), timeout=90.0)
+            if not target.exists() or target.stat().st_size < 1024:
+                raise RuntimeError(f"Edge TTS returned an empty clip: {target.name}")
+            return
+        except Exception as exc:
+            last_error = exc
+            try:
+                target.unlink(missing_ok=True)
+            except OSError:
+                pass
+            if attempt >= 3:
+                break
+            delay = 1.5 * (2 ** (attempt - 1))
+            print(
+                f"VOICE_CLIP_RETRY {target.name}: attempt {attempt}/3 failed "
+                f"({type(exc).__name__}); retrying in {delay:.1f}s."
+            )
+            await asyncio.sleep(delay)
+
+    raise RuntimeError(
+        f"Edge TTS could not produce {target.name} after 3 attempts "
+        f"({type(last_error).__name__ if last_error else 'unknown error'})."
+    ) from last_error
 
 
 def make_background_music(target: Path, duration: float) -> None:
