@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-19-kids-104-pair-slot0-string-metadata-recovery-v8",
-  "intent": "Retry the active 104-pair, 52-week Kids 2D queue after QA. Use string slot indexes including zero, repair missing story metadata only from validated dialogue timing, use Gemini Flash-Lite then OpenRouter/free fallback, and stop on provider HTTP 429. Generate and schedule two Short+Long pairs per run at 08:00 Asia/Dhaka; persist YouTube publishAt confirmations for both; keep workflows enabled."
+  "batch": "2026-12-19-kids-104-pair-workflowcall-build-guard-v9",
+  "intent": "Continue the active 104-pair, 52-week Kids 2D queue. Use string slot indexes including zero, schedule the Short on Tuesday/Saturday 08:00 Asia/Dhaka and the Long the next day. Two pair jobs per run, two parallel renders. Reusable workflow calls must run story, audio, render and YouTube publish steps. Reconstruct missing story metadata only from validated dialogue timing. Persist both confirmed YouTube publishAt IDs; skip completed pairs; keep workflows enabled."
 }
