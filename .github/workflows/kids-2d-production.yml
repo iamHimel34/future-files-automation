@@ -210,8 +210,8 @@ jobs:
             --short-publish-at "${{ inputs.short_publish_at || '' }}" \
             --long-publish-at "${{ inputs.long_publish_at || '' }}"
 
-      - name: Persist unique scheduled YouTube pair record
-        if: success() && (github.event_name == 'schedule' || env.STORY_SLOT_INDEX != '' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]')))
+      - name: Persist confirmed YouTube uploads, including partial Shorts
+        if: always() && hashFiles('kids-2d/artifacts/youtube-publish.json') != '' && (github.event_name == 'schedule' || env.STORY_SLOT_INDEX != '' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]')))
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -228,39 +228,65 @@ jobs:
 
           source = Path("kids-2d/artifacts/youtube-publish.json")
           if not source.is_file():
-              raise RuntimeError("YouTube publish record is missing; refusing to mark this pair complete.")
+              raise RuntimeError("YouTube publish record is missing.")
           record = json.loads(source.read_text(encoding="utf-8"))
           short = record.get("short") or {}
           long_video = record.get("long") or {}
-          if not short.get("video_id") or not short.get("scheduled_for"):
-              raise RuntimeError("Short was not confirmed scheduled; refusing to persist the pair.")
-          if not long_video.get("video_id") or long_video.get("privacy") != "private" or not long_video.get("scheduled_for"):
-              raise RuntimeError("Long video was not confirmed scheduled; refusing to persist the pair.")
+          if (
+              not short.get("video_id")
+              or short.get("privacy") != "private"
+              or not short.get("scheduled_for")
+          ):
+              raise RuntimeError("Short was not confirmed scheduled; refusing to persist it.")
+          complete_pair = bool(
+              long_video.get("video_id")
+              and long_video.get("privacy") == "private"
+              and long_video.get("scheduled_for")
+          )
           record["recorded_at"] = datetime.now(timezone.utc).isoformat()
+          record["record_state"] = "complete_pair" if complete_pair else "partial_short_only"
           upload_dir = Path("kids-2d/uploads")
           upload_dir.mkdir(parents=True, exist_ok=True)
-          target = upload_dir / f"{long_video['video_id']}.json"
+          if complete_pair:
+              target = upload_dir / f"{long_video['video_id']}.json"
+              print(
+                  f"PAIR_RECORD_READY short={short['video_id']} "
+                  f"long={long_video['video_id']} "
+                  f"short_at={short['scheduled_for']} "
+                  f"long_at={long_video['scheduled_for']}"
+              )
+          else:
+              target = upload_dir / f"partial-short-{short['video_id']}.json"
+              print(
+                  f"PARTIAL_SHORT_RECORD_READY short={short['video_id']} "
+                  f"short_at={short['scheduled_for']}; Long remains pending."
+              )
           target.write_text(
               json.dumps(record, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
-          print(
-              f"PAIR_RECORD_READY short={short['video_id']} "
-              f"long={long_video['video_id']} "
-              f"short_at={short['scheduled_for']} "
-              f"long_at={long_video['scheduled_for']}"
-          )
           PY
 
-              long_id="$(python -c 'import json; print(json.load(open("kids-2d/artifacts/youtube-publish.json", encoding="utf-8"))["long"]["video_id"])')"
-              git add "kids-2d/uploads/${long_id}.json"
+              if python -c 'import json; r=json.load(open("kids-2d/artifacts/youtube-publish.json", encoding="utf-8")); raise SystemExit(0 if (r.get("long") or {}).get("video_id") else 1)'; then
+                  long_id="$(python -c 'import json; print(json.load(open("kids-2d/artifacts/youtube-publish.json", encoding="utf-8"))["long"]["video_id"])')"
+                  git add "kids-2d/uploads/${long_id}.json"
+                  record_message="Record Kids 2D scheduled pair ${long_id}"
+              else
+                  short_id="$(python -c 'import json; print(json.load(open("kids-2d/artifacts/youtube-publish.json", encoding="utf-8"))["short"]["video_id"])')"
+                  git add "kids-2d/uploads/partial-short-${short_id}.json"
+                  record_message="Record partial Kids 2D Short ${short_id}"
+              fi
               if git diff --cached --quiet; then
-                  echo "Pair record is already persisted."
+                  echo "Upload record is already persisted."
                   exit 0
               fi
-              git commit -m "Record Kids 2D scheduled pair ${long_id}"
+              git commit -m "$record_message"
               if git push; then
-                  echo "KIDS_PAIR_RECORD_PERSISTED: ${long_id}"
+                  if [ -n "${long_id:-}" ]; then
+                      echo "KIDS_PAIR_RECORD_PERSISTED: ${long_id}"
+                  else
+                      echo "KIDS_PARTIAL_SHORT_RECORD_PERSISTED: ${short_id}"
+                  fi
                   exit 0
               fi
               echo "Main advanced during persistence attempt ${attempt}; refreshing and retrying."
