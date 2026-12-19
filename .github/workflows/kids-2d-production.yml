@@ -269,6 +269,7 @@ jobs:
           )
           record["recorded_at"] = datetime.now(timezone.utc).isoformat()
           record["record_state"] = "complete_pair" if complete_pair else "partial_short_only"
+          record["quality_version"] = "voice-mix-v2"
           upload_dir = Path("kids-2d/uploads")
           upload_dir.mkdir(parents=True, exist_ok=True)
           if complete_pair:
