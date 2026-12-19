@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-19-kids-104-slot-two-pair-nonempty-slot-guard-v10",
-  "intent": "Continue the 104-pair, 52-week Bengali Kids 2D schedule. Use two pair jobs per run, two parallel renders. The reusable production workflow must test the non-empty STORY_SLOT_INDEX environment value so numeric slot zero also generates story/audio/video and schedules both files. Schedule Short Tuesday/Saturday 08:00 Asia/Dhaka and Long next day, persist both confirmed publishAt IDs, skip complete pairs, keep workflows enabled."
+  "batch": "2026-12-19-kids-104-slot-two-pair-act-rebalance-autocontinue-v11",
+  "intent": "Continue the active 104-pair, 52-week Bengali Kids 2D schedule. Use two pair jobs per run, two parallel renders. Generate exactly 56 dialogue turns (eight per act), rebalance missing/uneven act labels from dialogue order, normalize scene/action variety, and repair one incomplete draft per model. Use Gemini Flash-Lite first and explicit OpenRouter free model fallback; avoid openrouter/free auto-router. For reusable calls, non-empty STORY_SLOT_INDEX env (including '0') activates story/audio/render and YouTube scheduling. Short Tue/Sat 08:00 Asia/Dhaka; Long next day. Persist both confirmed publishAt IDs, skip complete pairs, and serially auto-dispatch next batch only after both jobs succeed. Keep workflows enabled."
 }
