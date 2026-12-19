@@ -1,0 +1,90 @@
+name: Kids 2D Audio Quality Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kids-2d/make_audio.py"
+      - "kids-2d/story-library/plant-pot-mystery.json"
+      - ".github/workflows/kids-audio-quality-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kids-audio-quality-test
+  cancel-in-progress: false
+
+jobs:
+  audio-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the exact audio pipeline revision
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg and Edge TTS
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --disable-pip-version-check edge-tts
+
+      - name: Generate real Bengali dialogue audio without publishing
+        run: |
+          python kids-2d/make_audio.py \
+            --story kids-2d/story-library/plant-pot-mystery.json \
+            --outdir kids-2d/audio-quality-test \
+            --target-duration 600
+
+      - name: Measure final voice level and dialogue pacing
+        run: |
+          set -euo pipefail
+          ffmpeg -hide_banner -i kids-2d/audio-quality-test/dialogue_mix.mp3 -af volumedetect -f null - 2> kids-2d/audio-quality-test/volume-report.txt
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          root = Path("kids-2d/audio-quality-test")
+          report = (root / "volume-report.txt").read_text(encoding="utf-8", errors="replace")
+          timing = json.loads((root / "dialogue_timing.json").read_text(encoding="utf-8"))
+          mean_match = re.search(r"mean_volume:\\s*(-?\\d+(?:\\.\\d+)?) dB", report)
+          peak_match = re.search(r"max_volume:\\s*(-?\\d+(?:\\.\\d+)?) dB", report)
+          if not mean_match or not peak_match:
+              raise SystemExit("FFmpeg did not report measured audio volume.")
+          mean_db = float(mean_match.group(1))
+          peak_db = float(peak_match.group(1))
+          gap = float(timing["dialogue_gap_seconds"])
+          tempo = float(timing["speech_tempo_factor"])
+          duration = float(timing["duration_seconds"])
+          print(f"AUDIO_QC mean={mean_db:.1f}dB peak={peak_db:.1f}dB gap={gap:.2f}s tempo={tempo:.2f}x duration={duration:.1f}s")
+          if mean_db < -23.0:
+              raise SystemExit(f"Audio still too quiet: {mean_db:.1f}dB.")
+          if peak_db > -0.1:
+              raise SystemExit(f"Audio clipping risk: {peak_db:.1f}dB.")
+          if gap > 0.5:
+              raise SystemExit(f"Dialogue gap is too long: {gap:.2f}s.")
+          if abs(tempo - 1.0) > 0.001:
+              raise SystemExit(f"Speech was artificially time-stretched: {tempo:.3f}x.")
+          if not 420 <= duration <= 640:
+              raise SystemExit(f"Natural audio duration is outside expected range: {duration:.1f}s.")
+          print("AUDIO_QC_PASS: normalized audible voice, short dialogue gaps, natural speech rate.")
+          PY
+
+      - name: Save audio test result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kids-audio-quality-v2
+          path: |
+            kids-2d/audio-quality-test/dialogue_mix.mp3
+            kids-2d/audio-quality-test/dialogue_timing.json
+            kids-2d/audio-quality-test/volume-report.txt
+          if-no-files-found: ignore
+          retention-days: 7
