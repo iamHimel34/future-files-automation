@@ -105,23 +105,19 @@ class LongFormStoryContractTests(unittest.TestCase):
         self.assertEqual(count, 48)
         self.assertGreaterEqual(words, 950)
 
-    def test_ten_minute_episode_uses_visual_holds_before_slowing_speech(self):
-        # Representative 48-line episode: 409.8s of natural speech.
-        gap, tempo = choose_audio_timing([409.8 / 48] * 48, 48, 600)
-        self.assertAlmostEqual(gap, 4.0, places=2)
-        self.assertGreaterEqual(tempo, 0.80)
-        self.assertLessEqual(tempo, 1.25)
+    def test_dialogue_uses_short_natural_gaps_and_never_slows_speech(self):
+        gap, tempo = choose_audio_timing([8.5] * 56, 56, 600)
+        self.assertAlmostEqual(gap, 0.45, places=2)
+        self.assertEqual(tempo, 1.0)
 
-    def test_ten_minute_episode_calculates_natural_gap_for_longer_dialogue(self):
-        # Representative 54-line episode: 458.3s of natural speech.
-        gap, tempo = choose_audio_timing([458.3 / 54] * 54, 54, 600)
-        self.assertGreater(gap, 2.0)
-        self.assertLess(gap, 3.5)
-        self.assertAlmostEqual(tempo, 1.0, delta=0.05)
+    def test_target_duration_does_not_create_four_second_holds(self):
+        gap, tempo = choose_audio_timing([7.0] * 54, 54, 600)
+        self.assertLessEqual(gap, 0.5)
+        self.assertEqual(tempo, 1.0)
 
-    def test_audio_timing_rejects_speech_that_cannot_fit_naturally(self):
+    def test_very_long_natural_episode_is_rejected_instead_of_slowed(self):
         with self.assertRaises(RuntimeError):
-            choose_audio_timing([18.0] * 48, 48, 600)
+            choose_audio_timing([13.0] * 56, 56, 600)
 
     def test_json_response_parser_accepts_model_wrappers(self):
         parsed = parse_json_object('Result: {"title":"গল্প","lines":[]}')
