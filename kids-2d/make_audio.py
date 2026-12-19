@@ -43,6 +43,48 @@ def run(command: list[str]) -> str:
     return result.stdout.strip()
 
 
+def choose_audio_timing(
+    raw_durations: list[float],
+    line_count: int,
+    target_duration: float | None,
+) -> tuple[float, float]:
+    """Fill long-form runtime with natural visual holds before changing speech speed."""
+    if line_count < 1 or not raw_durations:
+        raise ValueError("At least one dialogue line and one audio duration are required.")
+    if len(raw_durations) != line_count:
+        raise ValueError("Audio duration count must match the dialogue line count.")
+    if target_duration is None:
+        return 0.38, 1.0
+
+    target = float(target_duration)
+    if not math.isfinite(target) or target <= 0:
+        raise ValueError("Target duration must be a positive finite number.")
+
+    leading_and_trailing = 0.90
+    raw_speech_duration = sum(raw_durations)
+    if line_count > 1:
+        natural_gap = (
+            target - leading_and_trailing - raw_speech_duration
+        ) / (line_count - 1)
+        gap_seconds = min(4.0, max(0.28, natural_gap))
+    else:
+        gap_seconds = 0.28
+
+    target_speech_duration = (
+        target - leading_and_trailing - gap_seconds * max(0, line_count - 1)
+    )
+    if target_speech_duration <= 0:
+        raise RuntimeError("The target duration leaves no time for dialogue.")
+    tempo = raw_speech_duration / target_speech_duration
+    if not 0.80 <= tempo <= 1.25:
+        raise RuntimeError(
+            f"Natural dialogue total is {raw_speech_duration:.1f}s; even with "
+            f"{gap_seconds:.2f}s visual holds, reaching {target:.1f}s would require "
+            f"an unsuitable speech-speed factor ({tempo:.2f}x). Regenerate the script."
+        )
+    return gap_seconds, tempo
+
+
 def probe_duration(path: Path) -> float:
     value = run([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -158,29 +200,23 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         raw_durations.append(probe_duration(clip))
         clip_paths.append(clip)
 
-    gap_seconds = 0.28 if target_duration else 0.38
     leading_and_trailing = 0.90
-    tempo = 1.0
-    if target_duration is not None:
-        target_speech_duration = float(target_duration) - leading_and_trailing - gap_seconds * max(0, len(source_lines) - 1)
-        raw_speech_duration = sum(raw_durations)
-        tempo = raw_speech_duration / target_speech_duration
-        if not 0.80 <= tempo <= 1.25:
-            raise RuntimeError(
-                f"Natural dialogue total is {raw_speech_duration:.1f}s; reaching the target would require "
-                f"an unsuitable speech-speed factor ({tempo:.2f}x). Regenerate the script."
-            )
-        if abs(tempo - 1.0) > 0.01:
-            for clip in clip_paths:
-                adjusted = clip.with_name(clip.stem + "-timed.mp3")
-                run([
-                    "ffmpeg", "-y", "-loglevel", "error", "-i", str(clip),
-                    "-filter:a", f"atempo={tempo:.6f}",
-                    "-codec:a", "libmp3lame", "-b:a", "160k", str(adjusted),
-                ])
-                if not adjusted.exists() or adjusted.stat().st_size < 1024:
-                    raise RuntimeError(f"Audio duration adjustment failed for {clip.name}")
-                adjusted.replace(clip)
+    gap_seconds, tempo = choose_audio_timing(
+        raw_durations,
+        len(source_lines),
+        target_duration,
+    )
+    if target_duration is not None and abs(tempo - 1.0) > 0.01:
+        for clip in clip_paths:
+            adjusted = clip.with_name(clip.stem + "-timed.mp3")
+            run([
+                "ffmpeg", "-y", "-loglevel", "error", "-i", str(clip),
+                "-filter:a", f"atempo={tempo:.6f}",
+                "-codec:a", "libmp3lame", "-b:a", "160k", str(adjusted),
+            ])
+            if not adjusted.exists() or adjusted.stat().st_size < 1024:
+                raise RuntimeError(f"Audio duration adjustment failed for {clip.name}")
+            adjusted.replace(clip)
 
     timeline = []
     cursor = 0.35
@@ -215,6 +251,8 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         "title": story.get("title", "দোকানের ছোট্ট উপহার"),
         "duration_seconds": round(total_duration, 3),
         "spoken_duration_seconds": spoken_duration,
+        "dialogue_gap_seconds": round(gap_seconds, 3),
+        "speech_tempo_factor": round(tempo, 4),
         "fps": 32,
         "width": 1280,
         "height": 720,
