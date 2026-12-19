@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from generate_story import extract_message_text, load_fallback, parse_json_object, validate_story
+from generate_story import extract_message_text, load_fallback, normalize_story_fields, parse_json_object, validate_story
 
 
 FALLBACK = ROOT / "story-library" / "plant-pot-mystery.json"
@@ -32,6 +32,38 @@ class LongFormStoryContractTests(unittest.TestCase):
         story["lines"][10]["text"] = story["lines"][9]["text"]
         with self.assertRaises(ValueError):
             validate_story(story)
+
+
+    def test_small_model_word_count_drift_is_accepted(self):
+        story = load_fallback(FALLBACK)
+        added = 0
+        for index, line in enumerate(story["lines"]):
+            while added < 270 and len(line["text"].split()) < 30:
+                token = f"অতিরিক্ততথ্য{index}_{added}"
+                line["text"] += " " + token
+                added += 1
+        self.assertEqual(added, 270)
+        count, words = validate_story(story)
+        self.assertGreater(words, 1350)
+        self.assertLessEqual(words, 1450)
+        self.assertEqual(count, len(story["lines"]))
+
+    def test_model_enum_aliases_are_normalized_without_losing_story_text(self):
+        story = load_fallback(FALLBACK)
+        first = story["lines"][0]
+        original_text = first["text"]
+        first["speaker"] = "Rafi"
+        first["scene"] = "market"
+        first["action"] = "thinking"
+        first["bubble"] = "this is an excessively long speech bubble"
+        normalized = normalize_story_fields(story)
+        self.assertEqual(normalized["lines"][0]["speaker"], "boy")
+        self.assertEqual(normalized["lines"][0]["scene"], "shop")
+        self.assertEqual(normalized["lines"][0]["action"], "look")
+        self.assertEqual(normalized["lines"][0]["text"], original_text)
+        self.assertLessEqual(len(normalized["lines"][0]["bubble"]), 38)
+        self.assertLessEqual(len(normalized["lines"][0]["bubble"].split()), 5)
+        self.assertEqual(validate_story(normalized)[0], len(normalized["lines"]))
 
     def test_json_response_parser_accepts_model_wrappers(self):
         parsed = parse_json_object('Result: {"title":"গল্প","lines":[]}')
