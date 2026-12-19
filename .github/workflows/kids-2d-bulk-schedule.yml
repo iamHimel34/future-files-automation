@@ -205,7 +205,7 @@ jobs:
               schedule_result = os.environ.get("SCHEDULE_RESULT", "")
               run_id = os.environ.get("GITHUB_RUN_ID", "")
               upload_limit_hit = False
-              if schedule_result in {"failure", "cancelled"} and run_id:
+              if schedule_result == "failure" and run_id:
                   try:
                       failed_logs = subprocess.run(
                           ["gh", "run", "view", run_id, "--log-failed"],
@@ -226,12 +226,14 @@ jobs:
                   print("DAILY_BATCH_SUCCESS: today's two-pair batch is complete; next batch will run after the next daily reset window.")
               elif upload_limit_hit:
                   print("YOUTUBE_UPLOAD_LIMIT_REACHED: no same-day retry; the daily recovery cron will resume after the limit resets.")
-              elif schedule_result in {"failure", "cancelled"} and retry_round < 1:
+              elif schedule_result == "cancelled":
+                  print("BATCH_CANCELLED: this run was intentionally replaced; no automatic retry will be dispatched.")
+              elif schedule_result == "failure" and retry_round < 1:
                   import time
                   print("TRANSIENT_BATCH_FAILURE: one bounded retry will run after 90 seconds.")
                   time.sleep(90)
                   dispatch_retry_round = 1
-              elif schedule_result in {"failure", "cancelled"}:
+              elif schedule_result == "failure":
                   print("RETRY_LIMIT_REACHED: daily cron remains enabled as the next recovery path.")
               if dispatch_retry_round is not None:
                   repo = os.environ["GITHUB_REPOSITORY"]
