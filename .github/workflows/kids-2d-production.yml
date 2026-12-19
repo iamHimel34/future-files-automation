@@ -21,7 +21,7 @@ on:
       story_slot_index:
         description: "Unique story premise slot for a bulk-scheduled episode"
         required: true
-        type: number
+        type: string
       batch_day_index:
         description: "Daily batch number for the conservative bulk scheduler"
         required: false
@@ -71,11 +71,11 @@ jobs:
         run: python -m pip install --disable-pip-version-check CairoSVG edge-tts Pillow
 
       - name: Install YouTube upload client for scheduled publishing
-        if: github.event_name == 'schedule' || inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || inputs.story_slot_index != '' && inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         run: python -m pip install --disable-pip-version-check -r requirements-youtube.txt
 
       - name: Verify YouTube OAuth and upload scope before rendering
-        if: github.event_name == 'schedule' || inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || inputs.story_slot_index != '' && inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -200,7 +200,7 @@ jobs:
           PY
 
       - name: Publish Short now and schedule the long episode for tomorrow
-        if: github.event_name == 'schedule' || inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
+        if: github.event_name == 'schedule' || inputs.story_slot_index != '' && inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]'))
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -211,7 +211,7 @@ jobs:
             --long-publish-at "${{ inputs.long_publish_at || '' }}"
 
       - name: Persist unique scheduled YouTube pair record
-        if: success() && (github.event_name == 'schedule' || inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]')))
+        if: success() && (github.event_name == 'schedule' || inputs.story_slot_index != '' && inputs.story_slot_index != null || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[manual-publish]')))
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
