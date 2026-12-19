@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-19-kids-104-slot-voice-mix-v2-rebuild-v15a",
-  "intent": "Rebuild the full 104-pair, 52-week Bengali Kids 2D schedule using the verified voice-mix-v2 pipeline (loop fix included). Ignore all legacy records without quality_version=voice-mix-v2 because the owner is removing those old quiet scheduled videos. Up to two new complete Short+Long pairs per daily batch, two parallel renders, four total video uploads/day; next batch from the 16:15 Asia/Dhaka cron. Tuesday/Saturday Shorts at 08:00, Long next day 08:00. Voice mix target -16 LUFS, music -29dB relative level, 0.45s turn gaps, +4% TTS, no time-stretch. Require end-to-end audio QC before bulk renders. Keep workflows enabled."
+  "batch": "2026-12-19-kids-104-slot-voice-mix-v2-clean-rebuild-v15b",
+  "intent": "Start clean one-year voice-mix-v2 rebuild now. Replace the pre-fix in-progress legacy batch, and ignore all old records that lack quality_version=voice-mix-v2. Generate up to two complete Short+Long pairs in the daily batch, two parallel renders, four uploads/day; next batch via 16:15 Asia/Dhaka cron. Short Tuesday/Saturday 08:00 Dhaka, Long next day 08:00 Dhaka. Audio: measured mean -17 dB, peak -1.5 dB, 0.45s turn gaps, +4% TTS, no time-stretch; real audio QC passed. Persist quality_version=voice-mix-v2. Keep the scheduler enabled."
 }
