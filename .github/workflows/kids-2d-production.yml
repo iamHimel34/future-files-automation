@@ -47,7 +47,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_MODEL_CHAIN: gemini-3.1-flash-lite,gemini-3.5-flash-lite
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      OPENROUTER_MODEL: openrouter/free
+      OPENROUTER_MODEL: meta/muse-ember-1.1:free
       STORY_SEED: ${{ github.event.inputs.story_seed || '' }}
       STORY_SLOT_INDEX: ${{ inputs.story_slot_index }}
       STORY_BATCH_DAY: ${{ inputs.batch_day_index }}
