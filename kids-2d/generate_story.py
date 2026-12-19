@@ -331,14 +331,13 @@ def load_fallback(path: Path) -> dict:
 
 def generate_from_model(seed: str) -> dict:
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    default_model = "meta/muse-ember-1.1:free"
+    default_model = "openrouter/free"
     model = os.environ.get("OPENROUTER_MODEL", default_model).strip() or default_model
-    # Every fallback is explicitly a $0 model. Choose providers from different
-    # pools so a Google/GLM capacity spike does not stall the whole batch.
+    # OpenRouter free-model router provides provider diversity; keep one
+    # explicit $0 text model as a deterministic backup.
     fallback_models = [
+        "openrouter/free",
         "meta/muse-ember-1.1:free",
-        "google/gemma-4-31b-it:free",
-        "google/gemma-4-26b-a4b-it:free",
     ]
     model_chain = [model] + [x for x in fallback_models if x != model]
     print(f"STORY_MODEL_CHAIN: {' -> '.join(model_chain)}")
@@ -617,7 +616,7 @@ Editorial and structure requirements:
                     f"(finish_reason={finish_reason!r}, usage={envelope.get('usage')!r}, "
                     f"message_keys={sorted(message.keys())})."
                 ) from exc
-            story = parse_json_object(message_text)
+            story = normalize_story_fields(parse_json_object(message_text))
             count, words = validate_story(story)
             story["line_count"] = count
             story["word_count"] = words
@@ -635,14 +634,16 @@ Editorial and structure requirements:
             detail = f"HTTP {exc.code}: {upstream_detail or exc.reason}"
             if exc.code in {400, 401, 403}:
                 raise RuntimeError(f"OpenRouter request rejected: {detail}") from exc
-            if exc.code == 429 and "free-models-per-day" in upstream_detail:
+            if exc.code == 429:
                 raise RuntimeError(
-                    "OpenRouter free daily quota is exhausted; stop now and retry after reset "
-                    "instead of wasting retries."
+                    "OpenRouter free route or upstream provider returned HTTP 429; "
+                    "stop now and retry at the next scheduled batch instead of wasting quota."
                 ) from exc
             last_error = RuntimeError(detail)
         except (URLError, TimeoutError, KeyError, IndexError, ValueError, json.JSONDecodeError) as exc:
             last_error = exc
+            if isinstance(exc, ValueError):
+                break
         if attempt < 2:
             delay = 10 * (attempt + 1)
             print(
