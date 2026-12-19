@@ -54,8 +54,8 @@ jobs:
           root = Path("kids-2d/audio-quality-test")
           report = (root / "volume-report.txt").read_text(encoding="utf-8", errors="replace")
           timing = json.loads((root / "dialogue_timing.json").read_text(encoding="utf-8"))
-          mean_match = re.search(r"mean_volume:\\s*(-?\\d+(?:\\.\\d+)?) dB", report)
-          peak_match = re.search(r"max_volume:\\s*(-?\\d+(?:\\.\\d+)?) dB", report)
+          mean_match = re.search(r"mean_volume:\s*(-?\d+(?:\.\d+)?) dB", report)
+          peak_match = re.search(r"max_volume:\s*(-?\d+(?:\.\d+)?) dB", report)
           if not mean_match or not peak_match:
               raise SystemExit("FFmpeg did not report measured audio volume.")
           mean_db = float(mean_match.group(1))
