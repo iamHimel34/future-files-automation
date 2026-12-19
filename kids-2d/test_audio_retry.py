@@ -47,6 +47,7 @@ class AudioRetryTests(unittest.IsolatedAsyncioTestCase):
             (uploads / "partial-short-existing.json").write_text(
                 '''
                 {
+                  "quality_version": "voice-mix-v2",
                   "short": {
                     "video_id": "existingShort123",
                     "privacy": "private",
@@ -63,12 +64,33 @@ class AudioRetryTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNotNone(found)
             self.assertEqual(found["video_id"], "existingShort123")
 
+    def test_legacy_short_from_old_quiet_audio_is_not_reused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uploads = Path(tmp)
+            (uploads / "legacy.json").write_text(
+                '''
+                {
+                  "short": {
+                    "video_id": "oldQuietShort",
+                    "privacy": "private",
+                    "published": false,
+                    "scheduled_for": "2027-01-02T02:00:00Z"
+                  },
+                  "long": null
+                }
+                ''',
+                encoding="utf-8",
+            )
+            short_at = datetime.fromisoformat("2027-01-02T08:00:00+06:00")
+            self.assertIsNone(find_existing_scheduled_short(short_at, uploads))
+
     def test_partial_short_for_another_slot_is_not_reused(self):
         with tempfile.TemporaryDirectory() as tmp:
             uploads = Path(tmp)
             (uploads / "partial-short-existing.json").write_text(
                 '''
                 {
+                  "quality_version": "voice-mix-v2",
                   "short": {
                     "video_id": "existingShort123",
                     "privacy": "private",
