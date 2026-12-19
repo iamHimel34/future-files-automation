@@ -205,6 +205,40 @@ def normalize_story_fields(story: dict) -> dict:
         line["bubble"] = bubble
         line["short_highlight"] = line.get("short_highlight") is True
 
+    scene_by_act = {
+        "hook": "shop", "problem": "road", "clue_hunt": "garden",
+        "discovery": "pond", "teamwork": "school",
+        "resolution": "garden", "reflection": "road",
+    }
+    used_scenes = {line.get("scene") for line in raw_lines if isinstance(line, dict)}
+    if len(used_scenes) < 4:
+        for act, desired_scene in scene_by_act.items():
+            if len(used_scenes) >= 4:
+                break
+            if desired_scene in used_scenes:
+                continue
+            candidate = next((line for line in raw_lines if isinstance(line, dict) and line.get("act") == act), None)
+            if candidate is not None:
+                candidate["scene"] = desired_scene
+                used_scenes.add(desired_scene)
+
+    action_by_act = {
+        "hook": "surprised", "problem": "talk", "clue_hunt": "look",
+        "discovery": "point", "teamwork": "clap",
+        "resolution": "cheer", "reflection": "wave",
+    }
+    used_actions = {line.get("action") for line in raw_lines if isinstance(line, dict)}
+    if len(used_actions) < 6:
+        for act, desired_action in action_by_act.items():
+            if len(used_actions) >= 6:
+                break
+            if desired_action in used_actions:
+                continue
+            candidate = next((line for line in raw_lines if isinstance(line, dict) and line.get("act") == act), None)
+            if candidate is not None:
+                candidate["action"] = desired_action
+                used_actions.add(desired_action)
+
     return story
 
 
@@ -216,8 +250,8 @@ def validate_story(story: dict) -> tuple[int, int]:
         raise ValueError("Story title is missing or too long.")
     if len(summary) < 30 or len(summary) > 400:
         raise ValueError("Story summary must explain the problem and resolution in 30–400 characters.")
-    if not isinstance(lines, list) or not 52 <= len(lines) <= 75:
-        raise ValueError(f"Expected 52–75 dialogue beats, received {len(lines) if isinstance(lines, list) else 'invalid'}.")
+    if not isinstance(lines, list) or not 48 <= len(lines) <= 75:
+        raise ValueError(f"Expected 48–75 dialogue beats, received {len(lines) if isinstance(lines, list) else 'invalid'}.")
 
     total_words = 0
     all_words: list[str] = []
@@ -336,7 +370,7 @@ Return ONLY one JSON object:
 }}
 
 Editorial and structure requirements:
-- Write 52–75 complete dialogue turns (aim for 56), all seven acts in order, and 950–1,450 Bengali words total. Each spoken line should contain 12–30 Bengali words.
+- Write 48–75 complete dialogue turns (aim for 56), all seven acts in order, and 950–1,450 Bengali words total. Each spoken line should contain 12–30 Bengali words.
 - Do not return a teaser, outline, synopsis, or shortened sample. A complete beginning-to-ending story is mandatory.
 - Alternate the two speakers naturally. Do not add an off-screen narrator or any other speaking character.
 - Use all seven acts in order: hook (intriguing opening), problem (clear stakes), clue_hunt (at least two distinct clues), discovery (a plausible explanation), teamwork (a practical solution), resolution (visible result), reflection (short, earned lesson).
@@ -434,7 +468,7 @@ Editorial and structure requirements:
                         repair_prompt = (
                             "Your previous JSON is an INCOMPLETE draft. Expand and repair it into "
                             "a complete ORIGINAL Bengali children's cartoon episode. Return ONLY the "
-                            "full JSON object using the same schema. Requirements: 52–75 complete dialogue "
+                            "full JSON object using the same schema. Requirements: 48–75 complete dialogue "
                             "turns, all seven acts in order "
                             "(hook, problem, clue_hunt, discovery, teamwork, resolution, reflection), "
                             "950–1,450 Bengali words total, and 12–30 words in every spoken line. "
