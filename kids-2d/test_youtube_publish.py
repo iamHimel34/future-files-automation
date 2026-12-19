@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from youtube_publish import build_video_body, next_day_publish_time, verify_upload_response
+from youtube_publish import build_video_body, load_story_metadata, next_day_publish_time, verify_upload_response
 
 DHAKA = ZoneInfo("Asia/Dhaka")
 
@@ -30,6 +30,46 @@ class PublishingScheduleTests(unittest.TestCase):
             next_day_publish_time(now),
             datetime(2026, 12, 10, 8, 0, tzinfo=DHAKA),
         )
+
+
+    def test_missing_story_json_is_reconstructed_from_validated_dialogue_timing(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            lines = [
+                {
+                    "speaker": "boy" if i % 2 == 0 else "shopkeeper",
+                    "text": f"বাংলা গল্পের পরীক্ষামূলক সংলাপ নম্বর {i} যা প্রয়োজনীয় তথ্য বহন করে।",
+                    "act": "hook",
+                    "scene": "shop",
+                    "action": "talk",
+                    "bubble": "গল্পের সূত্র",
+                    "short_highlight": i == 27,
+                }
+                for i in range(56)
+            ]
+            (root / "dialogue_timing.json").write_text(
+                json.dumps({"title": "হারানো নীল ছাতা", "fps": 32,
+                            "duration_seconds": 600, "lines": lines},
+                           ensure_ascii=False),
+                encoding="utf-8",
+            )
+            story = load_story_metadata(root)
+            self.assertEqual(story["title"], "হারানো নীল ছাতা")
+            self.assertEqual(len(story["lines"]), 56)
+            self.assertEqual(story["source"], "reconstructed_from_validated_dialogue_timing")
+            self.assertTrue((root / "story.json").is_file())
+
+    def test_missing_story_and_timing_metadata_fails_closed(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(RuntimeError):
+                load_story_metadata(Path(directory))
 
     def test_naive_datetime_is_rejected(self):
         with self.assertRaises(ValueError):
