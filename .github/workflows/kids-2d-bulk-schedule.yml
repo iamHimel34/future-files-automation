@@ -49,11 +49,18 @@ jobs:
           from zoneinfo import ZoneInfo
 
           already_scheduled_pairs = set()
+          uploads_today = set()
           upload_dir = Path("kids-2d/uploads")
+          today = datetime.now(ZoneInfo("Asia/Dhaka")).date()
           if upload_dir.exists():
               for record_path in upload_dir.glob("*.json"):
                   try:
                       record = json.loads(record_path.read_text(encoding="utf-8"))
+                      uploaded_at = str(record.get("recorded_at") or record.get("published") or "").strip()
+                      if uploaded_at:
+                          uploaded_stamp = datetime.fromisoformat(uploaded_at.replace("Z", "+00:00"))
+                          if uploaded_stamp.astimezone(ZoneInfo("Asia/Dhaka")).date() == today:
+                              uploads_today.add(str(record.get("long", {}).get("video_id") or record.get("short", {}).get("video_id") or record_path.stem))
                       if record.get("quality_version") != "voice-mix-v2":
                           print(f"Treating legacy pre-normalization record as replaceable: {record_path.name}")
                           continue
@@ -77,12 +84,16 @@ jobs:
 
           start_date = date(2026, 12, 18)
           first_tuesday = date(2026, 12, 22)
-          today = datetime.now(ZoneInfo("Asia/Dhaka")).date()
           batch_day = (today - start_date).days
           entries = []
           # Fill the earliest unscheduled slots first. Failed slots remain at
           # the front of the queue and are retried in the next daily batch.
-          if batch_day >= 0:
+          if uploads_today:
+              print(
+                  f"Daily upload guard: {len(uploads_today)} Kids video(s) already recorded today; "
+                  "wait for the next 16:15 Asia/Dhaka scheduler window."
+              )
+          if batch_day >= 0 and not uploads_today:
               for slot_index in range(104):
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,
