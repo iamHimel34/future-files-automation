@@ -68,9 +68,14 @@ class LongFormStoryContractTests(unittest.TestCase):
     def test_scene_and_action_variety_is_restored_from_story_acts(self):
         story = load_fallback(FALLBACK)
         for line in story["lines"]:
+            line["act"] = "hook"
             line["scene"] = "shop"
             line["action"] = "talk"
         normalized = normalize_story_fields(story)
+        self.assertEqual(
+            {line["act"] for line in normalized["lines"]},
+            {"hook", "problem", "clue_hunt", "discovery", "teamwork", "resolution", "reflection"},
+        )
         self.assertGreaterEqual(len({line["scene"] for line in normalized["lines"]}), 4)
         self.assertGreaterEqual(len({line["action"] for line in normalized["lines"]}), 6)
         count, words = validate_story(normalized)
