@@ -163,16 +163,30 @@ def upload_one(youtube, video_path: Path, body: dict) -> str:
 
     if not video_path.is_file() or video_path.stat().st_size < 100_000:
         raise RuntimeError(f"Video file is missing or unexpectedly small: {video_path}")
-    response = youtube.videos().insert(
-        part="snippet,status",
-        body=body,
-        media_body=MediaFileUpload(
-            str(video_path),
-            mimetype="video/mp4",
-            chunksize=8 * 1024 * 1024,
-            resumable=True,
-        ),
-    ).execute(num_retries=5)
+    try:
+        response = youtube.videos().insert(
+            part="snippet,status",
+            body=body,
+            media_body=MediaFileUpload(
+                str(video_path),
+                mimetype="video/mp4",
+                chunksize=8 * 1024 * 1024,
+                resumable=True,
+            ),
+        ).execute(num_retries=5)
+    except Exception as exc:
+        detail = str(exc)
+        raw_content = getattr(exc, "content", b"")
+        if isinstance(raw_content, bytes):
+            detail += " " + raw_content.decode("utf-8", errors="replace")
+        if "uploadLimitExceeded" in detail:
+            print(
+                "YOUTUBE_DAILY_UPLOAD_LIMIT_REACHED: YouTube rejected this upload "
+                "because this channel reached its current daily upload allowance. "
+                "Do not retry again until the next daily recovery window."
+            )
+            raise RuntimeError("YOUTUBE_DAILY_UPLOAD_LIMIT_REACHED") from exc
+        raise
     video_id = str(response.get("id", "")).strip()
     if not video_id:
         raise RuntimeError("YouTube upload response did not include a video ID")
@@ -183,6 +197,37 @@ def upload_one(youtube, video_path: Path, body: dict) -> str:
         f"publishAt={response['status'].get('publishAt', 'immediate')}"
     )
     return video_id
+
+
+
+def find_existing_scheduled_short(
+    short_at: datetime | None,
+    uploads_dir: Path = Path("kids-2d/uploads"),
+) -> dict | None:
+    """Reuse a previously uploaded Short when its companion Long needs retrying."""
+    if short_at is None or not uploads_dir.is_dir():
+        return None
+    expected = short_at.astimezone(ZoneInfo("UTC"))
+    for record_path in sorted(uploads_dir.glob("*.json")):
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            short = record.get("short") or {}
+            scheduled = str(short.get("scheduled_for", "")).strip()
+            if (
+                not short.get("video_id")
+                or short.get("privacy") != "private"
+                or short.get("published") is not False
+                or not scheduled
+            ):
+                continue
+            actual = datetime.fromisoformat(scheduled.replace("Z", "+00:00"))
+            if actual.tzinfo is None:
+                continue
+            if actual.astimezone(ZoneInfo("UTC")) == expected:
+                return short
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+    return None
 
 
 def parse_publish_time(value: str | None) -> datetime | None:
@@ -271,16 +316,26 @@ def publish(
     # Batch mode schedules both files privately in advance. Normal weekly mode
     # retains the established Short-now / Long-tomorrow behaviour.
     short_body = build_video_body(story, "short", short_at)
-    short_id = upload_one(youtube, short_path, short_body)
-    record = {
-        "story_title": story["title"],
-        "short": {
+    existing_short = find_existing_scheduled_short(short_at)
+    if existing_short:
+        short_id = str(existing_short["video_id"])
+        print(
+            f"KIDS_SHORT_REUSED: {short_id} "
+            f"publishAt={existing_short.get('scheduled_for')}"
+        )
+        short_record = dict(existing_short)
+    else:
+        short_id = upload_one(youtube, short_path, short_body)
+        short_record = {
             "video_id": short_id,
             "url": f"https://youtube.com/shorts/{short_id}",
             "privacy": "private" if short_at else "public",
             "published": short_at is None,
             "scheduled_for": short_body["status"].get("publishAt"),
-        },
+        }
+    record = {
+        "story_title": story["title"],
+        "short": short_record,
         "long": None,
         "timezone": "Asia/Dhaka",
     }
