@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-19-kids-104-pair-workflowcall-build-guard-v9",
-  "intent": "Continue the active 104-pair, 52-week Kids 2D queue. Use string slot indexes including zero, schedule the Short on Tuesday/Saturday 08:00 Asia/Dhaka and the Long the next day. Two pair jobs per run, two parallel renders. Reusable workflow calls must run story, audio, render and YouTube publish steps. Reconstruct missing story metadata only from validated dialogue timing. Persist both confirmed YouTube publishAt IDs; skip completed pairs; keep workflows enabled."
+  "batch": "2026-12-19-kids-104-slot-two-pair-nonempty-slot-guard-v10",
+  "intent": "Continue the 104-pair, 52-week Bengali Kids 2D schedule. Use two pair jobs per run, two parallel renders. The reusable production workflow must test the non-empty STORY_SLOT_INDEX environment value so numeric slot zero also generates story/audio/video and schedules both files. Schedule Short Tuesday/Saturday 08:00 Asia/Dhaka and Long next day, persist both confirmed publishAt IDs, skip complete pairs, keep workflows enabled."
 }
