@@ -77,6 +77,28 @@ class LongFormStoryContractTests(unittest.TestCase):
         self.assertGreaterEqual(count, 52)
         self.assertGreaterEqual(words, 950)
 
+    def test_audio_pipeline_minimum_48_turn_story_is_supported(self):
+        story = load_fallback(FALLBACK)
+        targets = {
+            "hook": 5,
+            "problem": 7,
+            "clue_hunt": 12,
+            "discovery": 7,
+            "teamwork": 7,
+            "resolution": 5,
+            "reflection": 5,
+        }
+        selected = []
+        for act, amount in targets.items():
+            act_lines = [line for line in story["lines"] if line["act"] == act]
+            selected.extend(act_lines[:amount])
+        story["lines"] = selected
+        for index, line in enumerate(story["lines"]):
+            line["text"] += f" অতিরিক্ততথ্য{index}"
+        count, words = validate_story(normalize_story_fields(story))
+        self.assertEqual(count, 48)
+        self.assertGreaterEqual(words, 950)
+
     def test_json_response_parser_accepts_model_wrappers(self):
         parsed = parse_json_object('Result: {"title":"গল্প","lines":[]}')
         self.assertEqual(parsed["title"], "গল্প")
