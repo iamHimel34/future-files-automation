@@ -60,7 +60,9 @@ jobs:
                       if uploaded_at:
                           uploaded_stamp = datetime.fromisoformat(uploaded_at.replace("Z", "+00:00"))
                           if uploaded_stamp.astimezone(ZoneInfo("Asia/Dhaka")).date() == today:
-                              uploads_today.add(str(record.get("long", {}).get("video_id") or record.get("short", {}).get("video_id") or record_path.stem))
+                              long_info = record.get("long") or {}
+                              short_info = record.get("short") or {}
+                              uploads_today.add(str(long_info.get("video_id") or short_info.get("video_id") or record_path.stem))
                       if record.get("quality_version") != "voice-mix-v2":
                           print(f"Treating legacy pre-normalization record as replaceable: {record_path.name}")
                           continue
