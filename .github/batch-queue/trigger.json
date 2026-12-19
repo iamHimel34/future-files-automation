@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-19-kids-104-pair-free-router-2-pair-retry-v7",
-  "intent": "Start the corrected 104-pair, 52-week Kids 2D queue. Generate 48–75 complete Bengali story turns with field normalization, act-based visual diversity, one bounded repair pass, Gemini Flash-Lite first and OpenRouter free-model router fallback. Schedule at most two complete Short+Long pairs per run; require YouTube publishAt confirmation for both files; persist records; keep scheduler enabled."
+  "batch": "2026-12-19-kids-104-pair-slot0-string-metadata-recovery-v8",
+  "intent": "Retry the active 104-pair, 52-week Kids 2D queue after QA. Use string slot indexes including zero, repair missing story metadata only from validated dialogue timing, use Gemini Flash-Lite then OpenRouter/free fallback, and stop on provider HTTP 429. Generate and schedule two Short+Long pairs per run at 08:00 Asia/Dhaka; persist YouTube publishAt confirmations for both; keep workflows enabled."
 }
