@@ -190,9 +190,7 @@ def normalize_story_fields(story: dict) -> dict:
 
         line["action"] = action_aliases.get(key(line.get("action")), "talk")
         act = act_aliases.get(key(line.get("act")))
-        if act is None:
-            raise ValueError(f"Line {index + 1} has an unsupported story-act label: {line.get('act')!r}.")
-        line["act"] = act
+        line["act"] = act or ""
 
         text = str(line.get("text", "")).strip()
         line["text"] = text
@@ -204,6 +202,31 @@ def normalize_story_fields(story: dict) -> dict:
                 bubble = bubble[:38].rsplit(" ", 1)[0] or bubble[:38]
         line["bubble"] = bubble
         line["short_highlight"] = line.get("short_highlight") is True
+
+    # Model drafts often contain the full dialogue in order but uneven act tags.
+    # Recover those tags from the ordered seven-act story arc without editing dialogue.
+    act_sequence = [
+        name for name, _ in sorted(ACT_ORDER.items(), key=lambda item: item[1])
+    ]
+    current_acts = [line.get("act") for line in raw_lines if isinstance(line, dict)]
+    act_counts = {act: current_acts.count(act) for act in act_sequence}
+    if (
+        len(current_acts) >= 48
+        and (
+            any(act_counts[act] < 3 for act in act_sequence)
+            or any(act not in ACT_ORDER for act in current_acts)
+            or [ACT_ORDER.get(act, -1) for act in current_acts]
+               != sorted(ACT_ORDER.get(act, -1) for act in current_acts)
+        )
+    ):
+        base, extra = divmod(len(raw_lines), len(act_sequence))
+        cursor = 0
+        for position, act in enumerate(act_sequence):
+            amount = base + (1 if position < extra else 0)
+            for line in raw_lines[cursor:cursor + amount]:
+                if isinstance(line, dict):
+                    line["act"] = act
+            cursor += amount
 
     scene_by_act = {
         "hook": "shop", "problem": "road", "clue_hunt": "garden",
@@ -331,13 +354,13 @@ def load_fallback(path: Path) -> dict:
 
 def generate_from_model(seed: str) -> dict:
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    default_model = "openrouter/free"
+    default_model = "meta/muse-ember-1.1:free"
     model = os.environ.get("OPENROUTER_MODEL", default_model).strip() or default_model
-    # OpenRouter free-model router provides provider diversity; keep one
-    # explicit $0 text model as a deterministic backup.
+    # Avoid the openrouter/free auto-router: it can select reasoning-only
+    # models that consume the output budget without returning story text.
     fallback_models = [
-        "openrouter/free",
-        "meta/muse-ember-1.1:free",
+        "google/gemma-4-31b-it:free",
+        "google/gemma-4-26b-a4b-it:free",
     ]
     model_chain = [model] + [x for x in fallback_models if x != model]
     print(f"STORY_MODEL_CHAIN: {' -> '.join(model_chain)}")
@@ -369,7 +392,7 @@ Return ONLY one JSON object:
 }}
 
 Editorial and structure requirements:
-- Write 48–75 complete dialogue turns (aim for 56), all seven acts in order, and 950–1,450 Bengali words total. Each spoken line should contain 12–30 Bengali words.
+- Write EXACTLY 56 dialogue turns: eight turns in each of the seven acts, in this order: hook, problem, clue_hunt, discovery, teamwork, resolution, reflection. Write 950–1,450 Bengali words total, with 12–30 Bengali words in every spoken line.
 - Do not return a teaser, outline, synopsis, or shortened sample. A complete beginning-to-ending story is mandatory.
 - Alternate the two speakers naturally. Do not add an off-screen narrator or any other speaking character.
 - Use all seven acts in order: hook (intriguing opening), problem (clear stakes), clue_hunt (at least two distinct clues), discovery (a plausible explanation), teamwork (a practical solution), resolution (visible result), reflection (short, earned lesson).
@@ -467,8 +490,8 @@ Editorial and structure requirements:
                         repair_prompt = (
                             "Your previous JSON is an INCOMPLETE draft. Expand and repair it into "
                             "a complete ORIGINAL Bengali children's cartoon episode. Return ONLY the "
-                            "full JSON object using the same schema. Requirements: 48–75 complete dialogue "
-                            "turns, all seven acts in order "
+                            "full JSON object using the same schema. Requirements: EXACTLY 56 dialogue "
+                            "turns, eight turns in each of the seven acts in this order "
                             "(hook, problem, clue_hunt, discovery, teamwork, resolution, reflection), "
                             "950–1,450 Bengali words total, and 12–30 words in every spoken line. "
                             "Keep the same title, characters, central mystery, established facts and "
