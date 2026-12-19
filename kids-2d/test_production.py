@@ -65,6 +65,18 @@ class LongFormStoryContractTests(unittest.TestCase):
         self.assertLessEqual(len(normalized["lines"][0]["bubble"].split()), 5)
         self.assertEqual(validate_story(normalized)[0], len(normalized["lines"]))
 
+    def test_scene_and_action_variety_is_restored_from_story_acts(self):
+        story = load_fallback(FALLBACK)
+        for line in story["lines"]:
+            line["scene"] = "shop"
+            line["action"] = "talk"
+        normalized = normalize_story_fields(story)
+        self.assertGreaterEqual(len({line["scene"] for line in normalized["lines"]}), 4)
+        self.assertGreaterEqual(len({line["action"] for line in normalized["lines"]}), 6)
+        count, words = validate_story(normalized)
+        self.assertGreaterEqual(count, 52)
+        self.assertGreaterEqual(words, 950)
+
     def test_json_response_parser_accepts_model_wrappers(self):
         parsed = parse_json_object('Result: {"title":"গল্প","lines":[]}')
         self.assertEqual(parsed["title"], "গল্প")
