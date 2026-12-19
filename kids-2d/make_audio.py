@@ -248,7 +248,7 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
     timeline = []
     cursor = 0.35
     highlight_start = 0.0
-    for source, clip in zip(source_lines, clip_paths):
+    for index, (source, clip) in enumerate(zip(source_lines, clip_paths)):
         duration = probe_duration(clip)
         item = {
             "speaker": source["speaker"],
