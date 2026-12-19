@@ -48,41 +48,28 @@ def choose_audio_timing(
     line_count: int,
     target_duration: float | None,
 ) -> tuple[float, float]:
-    """Fill long-form runtime with natural visual holds before changing speech speed."""
+    """Keep dialogue conversational; never stretch speech or insert long holds."""
     if line_count < 1 or not raw_durations:
         raise ValueError("At least one dialogue line and one audio duration are required.")
     if len(raw_durations) != line_count:
         raise ValueError("Audio duration count must match the dialogue line count.")
-    if target_duration is None:
-        return 0.38, 1.0
+    if any(not math.isfinite(float(value)) or float(value) <= 0 for value in raw_durations):
+        raise ValueError("Every speech clip must have a positive finite duration.")
+    if target_duration is not None:
+        target = float(target_duration)
+        if not math.isfinite(target) or target <= 0:
+            raise ValueError("Target duration must be a positive finite number.")
 
-    target = float(target_duration)
-    if not math.isfinite(target) or target <= 0:
-        raise ValueError("Target duration must be a positive finite number.")
-
-    leading_and_trailing = 0.90
-    raw_speech_duration = sum(raw_durations)
-    if line_count > 1:
-        natural_gap = (
-            target - leading_and_trailing - raw_speech_duration
-        ) / (line_count - 1)
-        gap_seconds = min(4.0, max(0.28, natural_gap))
-    else:
-        gap_seconds = 0.28
-
-    target_speech_duration = (
-        target - leading_and_trailing - gap_seconds * max(0, line_count - 1)
-    )
-    if target_speech_duration <= 0:
-        raise RuntimeError("The target duration leaves no time for dialogue.")
-    tempo = raw_speech_duration / target_speech_duration
-    if not 0.80 <= tempo <= 1.25:
+    # 450 ms is enough to separate turns without making the characters sound
+    # like they are waiting several seconds after every sentence.
+    gap_seconds = 0.45
+    natural_duration = sum(raw_durations) + gap_seconds * max(0, line_count - 1) + 1.0
+    if natural_duration > 660:
         raise RuntimeError(
-            f"Natural dialogue total is {raw_speech_duration:.1f}s; even with "
-            f"{gap_seconds:.2f}s visual holds, reaching {target:.1f}s would require "
-            f"an unsuitable speech-speed factor ({tempo:.2f}x). Regenerate the script."
+            f"Natural episode duration is {natural_duration:.1f}s, over the 11-minute "
+            "render limit. Shorten the dialogue; do not slow it down or add artificial gaps."
         )
-    return gap_seconds, tempo
+    return gap_seconds, 1.0
 
 
 def probe_duration(path: Path) -> float:
@@ -225,7 +212,7 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
             raise ValueError(f"Dialogue line {index} is empty or too short.")
         clip = clips_dir / f"line-{index:03}.mp3"
         async with semaphore:
-            await synthesize_line(text, VOICES[speaker], clip, rate="+0%")
+            await synthesize_line(text, VOICES[speaker], clip, rate="+4%")
         duration = probe_duration(clip)
         if index % 12 == 0 or index == len(source_lines):
             print(f"VOICE_CLIPS_READY {index}/{len(source_lines)}")
@@ -279,13 +266,18 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         timeline.append(item)
         if item["short_highlight"]:
             highlight_start = max(0.0, item["start"] - 7.0)
-        cursor = item["end"] + gap_seconds
+        cursor = item["end"]
+        if index < len(source_lines) - 1:
+            cursor += gap_seconds
 
-    spoken_duration = round(cursor + 0.55, 3)
-    if target_duration is not None:
-        total_duration = float(target_duration)
-    else:
-        total_duration = spoken_duration
+    # Use the actual natural runtime. The target is an upper guard, not a reason
+    # to slow down every voice clip or pad every dialogue turn with silence.
+    spoken_duration = round(cursor + 0.65, 3)
+    total_duration = spoken_duration
+    if total_duration < 300:
+        raise RuntimeError(
+            f"Natural episode is only {total_duration:.1f}s; expand the story rather than adding silence."
+        )
 
     timing = {
         "title": story.get("title", "দোকানের ছোট্ট উপহার"),
@@ -315,11 +307,13 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         filters.append(f"[{index}:a]adelay={delay_ms}|{delay_ms},volume=1.0[v{index}]")
     music_index = len(clip_paths)
     inputs.extend(["-i", str(music)])
-    filters.append(f"[{music_index}:a]volume=0.10[bg]")
+    filters.append(f"[{music_index}:a]volume=0.035[bg]")
     mix_inputs = "".join(f"[v{i}]" for i in range(len(clip_paths))) + "[bg]"
     filters.append(
-        f"{mix_inputs}amix=inputs={len(clip_paths)+1}:duration=longest:dropout_transition=0,"
-        "alimiter=limit=0.96[a]"
+        f"{mix_inputs}amix=inputs={len(clip_paths)+1}:duration=longest:"
+        "dropout_transition=0:normalize=0,"
+        "loudnorm=I=-16:TP=-1.5:LRA=9,"
+        "alimiter=limit=0.95[a]"
     )
     mixed = outdir / "dialogue_mix.mp3"
     run([
@@ -332,6 +326,7 @@ async def build(outdir: Path, story_path: Path | None = None, target_duration: f
         raise RuntimeError("Final dialogue mix was not created or is unexpectedly small.")
     print(
         f"AUDIO_READY duration={total_duration:.2f}s spoken={spoken_duration:.2f}s "
+        f"gap={gap_seconds:.2f}s tempo={tempo:.2f}x loudness_target=-16LUFS "
         f"fps=32 lines={len(timeline)} voice_clips={len(clip_paths)}"
     )
 
