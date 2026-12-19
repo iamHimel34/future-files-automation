@@ -387,6 +387,7 @@ Editorial and structure requirements:
                 f"{gemini_model}:generateContent"
             )
             for attempt in range(3):
+                repair_attempted = False
                 request = Request(
                     endpoint,
                     data=gemini_body,
@@ -419,6 +420,7 @@ Editorial and structure requirements:
                     try:
                         count, words = validate_story(story)
                     except ValueError as contract_error:
+                        repair_attempted = True
                         # Flash-Lite sometimes returns a valid but abbreviated
                         # draft. Ask it to repair that exact draft into the full
                         # episode before switching models or failing the job.
@@ -493,6 +495,12 @@ Editorial and structure requirements:
                     )
                     return story
                 except HTTPError as exc:
+                    if repair_attempted:
+                        gemini_errors.append(
+                            f"Gemini {gemini_model} story repair HTTP {exc.code}; "
+                            "stopping this model to avoid repeated quota calls."
+                        )
+                        break
                     try:
                         detail_body = exc.read().decode("utf-8", errors="replace")[:900]
                     except Exception:
@@ -507,7 +515,7 @@ Editorial and structure requirements:
                         break
                 except (URLError, TimeoutError, ValueError, KeyError, IndexError, json.JSONDecodeError) as exc:
                     gemini_errors.append(f"Gemini {gemini_model}: {exc}")
-                    if attempt == 2:
+                    if repair_attempted or attempt == 2:
                         break
                 if attempt < 2:
                     delay = 8 * (attempt + 1)
