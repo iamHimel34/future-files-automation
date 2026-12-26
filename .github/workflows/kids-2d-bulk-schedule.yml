@@ -63,9 +63,8 @@ jobs:
                               long_info = record.get("long") or {}
                               short_info = record.get("short") or {}
                               uploads_today.add(str(long_info.get("video_id") or short_info.get("video_id") or record_path.stem))
-                      if record.get("quality_version") != "voice-mix-v2":
-                          print(f"Treating legacy pre-normalization record as replaceable: {record_path.name}")
-                          continue
+                      # Persisted private YouTube IDs and scheduled timestamps are authoritative;
+                      # older complete records must not be treated as replaceable.
                       short_video = record.get("short") or {}
                       long_video = record.get("long") or {}
                       short_scheduled = str(short_video.get("scheduled_for", "")).strip()
@@ -167,6 +166,8 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
 
+          schedule_result = os.environ.get("SCHEDULE_RESULT", "unknown")
+
           first_tuesday = date(2026, 12, 22)
           expected = set()
           for i in range(104):
@@ -187,8 +188,7 @@ jobs:
               for path in root.glob("*.json"):
                   try:
                       record = json.loads(path.read_text(encoding="utf-8"))
-                      if record.get("quality_version") != "voice-mix-v2":
-                          continue
+                      # Count complete persisted pairs regardless of quality-version metadata.
                       short_video = record.get("short") or {}
                       long_video = record.get("long") or {}
                       short_scheduled = short_video.get("scheduled_for")
@@ -223,5 +223,5 @@ jobs:
               else:
                   print(f"QUEUE_PENDING: schedule result={schedule_result!r}; missing slots remain queued for the next daily run.")
           else:
-              print("All 104 voice-mix-v2 pairs are confirmed. Scheduler workflows remain ENABLED; an empty queue is a no-op.")
+              print("All 104 complete pairs are confirmed. Scheduler workflows remain ENABLED; an empty queue is a no-op.")
           PY
